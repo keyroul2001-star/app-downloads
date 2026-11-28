@@ -1,8 +1,8 @@
 {
-  "version": "2.1.9",
-  "versionCode": 23,
-  "apk": "MyGf-2.1.9.apk",
-  "sha256": "dbcd022d3c545797a1d02a2f4c2379c32863108a6004966f6614d9737d6bd081",
-  "size": 469182,
-  "notes": "Tema seramik putih untuk seluruh aplikasi, empat palet warna baharu dan pilihan ikon bank dalam Tetapan Akaun."
+  "version": "2.1.10",
+  "versionCode": 24,
+  "apk": "MyGf-2.1.10.apk",
+  "sha256": "a426c09c2c40280ec8fa82a2a7f62ecf3a4d45e9d78b58eeb8f1f54205d044e8",
+  "size": 628926,
+  "notes": "Navigasi leret, pembaikan bahasa, susun atur Ringkasan, ikon berbulu, widget baharu dan 20 logo bank tambahan."
 }

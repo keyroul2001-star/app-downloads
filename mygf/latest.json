@@ -1,8 +1,9 @@
 {
-  "version": "2.1.10",
-  "versionCode": 24,
-  "apk": "MyGf-2.1.10.apk",
-  "sha256": "a426c09c2c40280ec8fa82a2a7f62ecf3a4d45e9d78b58eeb8f1f54205d044e8",
+  "version": "2.1.11",
+  "versionCode": 25,
+  "apk": "MyGf-2.1.11.apk",
+  "sha256": "a565e4bfa70c9457aa8dfaf5eb8f155b571185fe1fdfa0059bb5602b200bfed7",
   "size": 628926,
-  "notes": "Navigasi leret, pembaikan bahasa, susun atur Ringkasan, ikon berbulu, widget baharu dan 20 logo bank tambahan."
+  "notes": "Dialog kemas kini ikut pilihan bahasa MyGf. Termasuk 20 logo bank tambahan, navigasi leret, ikon berbulu dan widget transaksi.",
+  "notes_en": "Update dialogs follow your language in MyGf. Includes 20 additional bank logos, swipe navigation, the plush icon and transaction widgets."
 }

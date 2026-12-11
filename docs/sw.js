@@ -1,6 +1,6 @@
 'use strict';
 
-const cacheName = 'mydompet-app-1.2.3-web1';
+const cacheName = 'mydompet-app-1.2.4-web1';
 const files = ['index.html', 'style.css', 'core.js', 'strings.js', 'app.js', 'mygf-icon.png',
   'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp'];
 const scope = new URL(self.registration.scope);

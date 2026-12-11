@@ -179,22 +179,42 @@ main{gap:12px}
   --surface:#f8f6f1;
   --secondary-surface:#eeece6;
   --line:#dedbd4;
-  --green:#084fca;
-  --accent:#2468dd;
-  --tint:#dce8fd;
+  --green:#2f536c;
+  --accent:#436780;
+  --tint:#e2edf3;
+  --palette-primary:#7e9fb6;
+  --palette-secondary:#efeee8;
   --menu-accent:var(--green);
   --raised-shadow:inset 1px 2px 2px #fffc, 0 3px 6px #554c401c, 0 8px 17px #554c4010;
   --active-shadow:inset 0 1px 2px #ffffff45, 0 3px 6px #1527392d;
 }
+:root[data-theme="honey"] {
+  --green:#74480c;
+  --accent:#8e5a13;
+  --tint:#f0dfc2;
+  --palette-primary:#b9812a;
+  --palette-secondary:#ebd7b8;
+}
 :root[data-theme="sage"] {
-  --green:#28654f;
-  --accent:#38775e;
-  --tint:#ddece2;
+  --green:#484f34;
+  --accent:#5d6545;
+  --tint:#e8decc;
+  --palette-primary:#66694b;
+  --palette-secondary:#d7c1a3;
 }
 :root[data-theme="purple"] {
-  --green:#624185;
-  --accent:#78579c;
-  --tint:#eae1f3;
+  --green:#502139;
+  --accent:#6f354f;
+  --tint:#edcdbb;
+  --palette-primary:#55233c;
+  --palette-secondary:#a45b35;
+}
+:root[data-theme="blush"] {
+  --green:#773f47;
+  --accent:#93545d;
+  --tint:#f2dedd;
+  --palette-primary:#c9908e;
+  --palette-secondary:#f1e9de;
 }
 body { min-height:100vh; }
 #wallpaper {
@@ -371,7 +391,14 @@ button.danger { color:var(--unpaid); }
 .week-strip button[aria-pressed="true"] small { color:#fff; }
 .commitment-hero progress { accent-color:var(--green); }
 .palette-preview { display:flex; gap:5px; margin-top:8px; }
-.palette-preview svg { flex:1; max-width:42px; }
+.palette-preview span {
+  width:42px;
+  height:10px;
+  border:1px solid #22293422;
+  border-radius:8px;
+  background:var(--palette-primary);
+}
+.palette-preview span + span { background:var(--palette-secondary); }
 
 
 main { touch-action:pan-y pinch-zoom; }

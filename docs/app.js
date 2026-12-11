@@ -3,7 +3,7 @@
 const core = MyDompet;
 const android = window.MyDompetAndroid;
 const analyticsAvailable = !document.querySelector('meta[name="mydompet-static"]');
-const appVersion = android ? '1.2.2' : '1.2.3';
+const appVersion = '1.2.4';
 const appName = 'MyDompet';
 const feedbackAddress = 'ddf2554@gmail.com';
 const localSettings = key => {
@@ -55,14 +55,17 @@ const otherCategory = 'Lain-lain';
 const categoryIcon = value => '<span class="category-icon" aria-hidden="true">' +
   esc(categories.get(categoryKey(value)) || categories.get(otherCategory)) + '</span>';
 const themes = {
-  blue: ['Biru Kobalt', 'Cobalt Blue', ['#084FCA', '#528AEA', '#DCE8FD', '#F3F0EA', '#222934']],
-  sage: ['Hijau Sage', 'Sage Green', ['#28654F', '#66A287', '#DDECE2', '#F3F0EA', '#222934']],
-  purple: ['Ungu Plum', 'Plum Violet', ['#624185', '#9878BD', '#EAE1F3', '#F3F0EA', '#222934']],
+  honey: 'Golden Honey · Champagne Cream',
+  sage: 'Sage Olive · Warm Sand',
+  purple: 'Royal Plum · Burnt Amber',
+  blush: 'Blush Rose · Pearl Ivory',
+  blue: 'Arctic Blue · Cloud White',
 };
 const legacyThemes = {
-  gold: 'blue', navy: 'blue', midnight: 'blue', slate: 'blue', ice: 'blue', amber: 'blue',
+  navy: 'blue', midnight: 'blue', slate: 'blue', ice: 'blue',
+  gold: 'honey', amber: 'honey',
   warm: 'sage', forest: 'sage', mint: 'sage', teal: 'sage',
-  plum: 'purple', rose: 'purple',
+  plum: 'purple', rose: 'blush',
 };
 const bankNames = core.bankNames;
 let prefs = readPreferences();
@@ -419,10 +422,8 @@ function settingsPanel(title, body, subtitle = '') {
 
 function settings() {
   const languages = option('ms', 'Bahasa Melayu', prefs.language) + option('en', 'English', prefs.language);
-  const languageIndex = prefs.language === 'en' ? 1 : 0;
-  const themeOptions = Object.entries(themes).map(([key, labels]) => option(key, labels[languageIndex], prefs.theme)).join('');
-  const palette = '<div class="palette-preview" aria-hidden="true">' + themes[prefs.theme][2]
-    .map(color => '<svg viewBox="0 0 32 10" width="32" height="10"><rect width="32" height="10" rx="5" fill="' + color + '"/></svg>').join('') + '</div>';
+  const themeOptions = Object.entries(themes).map(([key, label]) => option(key, label, prefs.theme)).join('');
+  const palette = '<div class="palette-preview" aria-hidden="true"><span></span><span></span></div>';
   const times = prefs.language === 'en' ? '10:30 AM · 2:00 PM · 7:00 PM · 11:00 PM' : '10:30 pagi · 2:00 petang · 7:00 malam · 11:00 malam';
   const permissions = prefs.reminders && !prefs.canNotify ?
     '<p class="muted">' + t('Benarkan notifikasi pada telefon untuk menerima peringatan.') + '</p>' +
@@ -439,7 +440,7 @@ function settings() {
         accountBadge(accountIconKey(account)) + '<span class="line">' + esc(account.name) + '</span>' +
         '<small>' + t('Ikon akaun') + '</small></button>').join('') + '</div>' : '')) +
     settingsPanel(t('Paparan'), select('language', t('Bahasa'), languages) + select('theme', t('Tema warna'), themeOptions) + palette,
-      themes[prefs.theme][languageIndex]) +
+      themes[prefs.theme]) +
     (android ? settingsPanel(t('Peringatan harian'), '<p class="muted">' + times + '</p>' +
       button('reminders', t(prefs.reminders ? 'Matikan peringatan' : 'Aktifkan peringatan'), prefs.reminders ? '' : 'primary') +
       permissions) : '') +

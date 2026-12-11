@@ -1,16 +1,16 @@
 'use strict';
 
 const release = {
-  version: '1.2.1',
-  notes: 'Wallpaper tekstur lembut dengan jalur halus mengikut palet warna.',
+  version: '1.2.2',
+  notes: 'Latar gading lembut seperti versi 1.2.0.',
   notesByLanguage: {
-    ms: 'Wallpaper tekstur lembut dengan jalur halus mengikut palet warna.',
-    en: 'Soft textured wallpaper with fine stripes that follow the colour palette.',
+    ms: 'Latar gading lembut seperti versi 1.2.0.',
+    en: 'Restored the soft ivory background from version 1.2.0.',
   },
 };
 const cacheName = 'mydompet-app-' + release.version + '-web1';
 const files = ['index.html', 'style.css', 'core.js', 'strings.js', 'app.js', 'mygf-icon.png',
-  'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp', 'striata-wallpaper.webp'];
+  'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp'];
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope);
 const cachedUrls = new Set(files.map(path => new URL(path, self.registration.scope).href));

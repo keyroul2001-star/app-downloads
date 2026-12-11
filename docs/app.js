@@ -3,7 +3,7 @@
 const core = MyDompet;
 const android = window.MyDompetAndroid;
 const analyticsAvailable = !document.querySelector('meta[name="mydompet-static"]');
-const appVersion = '1.2.1';
+const appVersion = '1.2.2';
 const appName = 'MyDompet';
 const feedbackAddress = 'ddf2554@gmail.com';
 const localSettings = key => {

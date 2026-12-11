@@ -182,7 +182,6 @@ main{gap:12px}
   --green:#084fca;
   --accent:#2468dd;
   --tint:#dce8fd;
-  --wallpaper-stripe:#528aea32;
   --menu-accent:var(--green);
   --raised-shadow:inset 1px 2px 2px #fffc, 0 3px 6px #554c401c, 0 8px 17px #554c4010;
   --active-shadow:inset 0 1px 2px #ffffff45, 0 3px 6px #1527392d;
@@ -191,13 +190,11 @@ main{gap:12px}
   --green:#28654f;
   --accent:#38775e;
   --tint:#ddece2;
-  --wallpaper-stripe:#66a28734;
 }
 :root[data-theme="purple"] {
   --green:#624185;
   --accent:#78579c;
   --tint:#eae1f3;
-  --wallpaper-stripe:#9878bd36;
 }
 body { min-height:100vh; }
 #wallpaper {
@@ -205,24 +202,7 @@ body { min-height:100vh; }
   inset:0;
   z-index:0;
   pointer-events:none;
-  overflow:hidden;
-  background:var(--paper);
-}
-#wallpaper::before {
-  content:"";
-  position:absolute;
-  inset:-5px;
-  background-image:repeating-linear-gradient(124deg, transparent 0 19px,
-      var(--wallpaper-stripe) 20px 24px, transparent 25px 38px),
-    linear-gradient(145deg, var(--tint), var(--paper) 78%),
-    url("striata-wallpaper.webp");
-  background-position:center;
-  background-repeat:no-repeat;
-  background-size:auto, auto, cover;
-  background-blend-mode:multiply;
-  opacity:.56;
-  /* A 15% softening preset on a 0–10px blur scale. */
-  filter:blur(1.5px);
+  background:linear-gradient(150deg, #faf8f3, var(--paper) 48%, #efebe4);
 }
 .page-viewport { overflow:hidden; }
 main {

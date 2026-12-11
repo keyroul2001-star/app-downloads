@@ -1,7 +1,7 @@
 {
-  "version": "1.2.1",
-  "versionCode": 5,
-  "apk": "MyDompet-1.2.1.apk",
-  "sha256": "de6b4ceb5959e3765e12cd15d3d37d77495a6f5f828179075db9b75d9fb3202a",
-  "size": 727313
+  "version": "1.2.2",
+  "versionCode": 6,
+  "apk": "MyDompet-1.2.2.apk",
+  "sha256": "624583f82826db5b991fefc2e5f9370fee6ffd84ba3d2ce3734fff0f015613fa",
+  "size": 444614
 }

@@ -1,14 +1,6 @@
 'use strict';
 
-const release = {
-  version: '1.2.2',
-  notes: 'Latar gading lembut seperti versi 1.2.0.',
-  notesByLanguage: {
-    ms: 'Latar gading lembut seperti versi 1.2.0.',
-    en: 'Restored the soft ivory background from version 1.2.0.',
-  },
-};
-const cacheName = 'mydompet-app-' + release.version + '-web1';
+const cacheName = 'mydompet-app-1.2.3-web1';
 const files = ['index.html', 'style.css', 'core.js', 'strings.js', 'app.js', 'mygf-icon.png',
   'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp'];
 const scope = new URL(self.registration.scope);
@@ -16,8 +8,11 @@ const shell = new URL('index.html', scope);
 const cachedUrls = new Set(files.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll(files.map(path => new Request(path, { cache: 'reload' })))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(files.map(path => new Request(path, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -27,11 +22,6 @@ self.addEventListener('activate', event => {
     }
     await self.clients.claim();
   })());
-});
-
-self.addEventListener('message', event => {
-  if (event.data?.type === 'activate-update') event.waitUntil(self.skipWaiting());
-  if (event.data?.type === 'version') event.ports[0]?.postMessage(release);
 });
 
 self.addEventListener('fetch', event => {

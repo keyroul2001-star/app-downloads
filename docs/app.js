@@ -3,7 +3,7 @@
 const core = MyDompet;
 const android = window.MyDompetAndroid;
 const analyticsAvailable = !document.querySelector('meta[name="mydompet-static"]');
-const appVersion = '1.2.2';
+const appVersion = android ? '1.2.2' : '1.2.3';
 const appName = 'MyDompet';
 const feedbackAddress = 'ddf2554@gmail.com';
 const localSettings = key => {
@@ -461,9 +461,7 @@ function settings() {
       t('Jika dihidupkan, MyDompet menghantar ID pemasangan rawak, platform, versi dan masa dibuka. Rekod kewangan kekal pada peranti.') +
       '</p>' + button('analytics', t(localSettings('analytics') === 'on' ? 'Matikan analitik' : 'Hidupkan analitik'))) : '') +
     settingsPanel(t('Tentang & Kemas Kini'), '<p class="muted">' + t('Rekod disimpan pada peranti ini.') +
-      '</p>' + (availableUpdate ? '<p>' + esc(availableUpdate.version) + ' · ' + esc(availableUpdate.notesByLanguage?.[prefs.language] || availableUpdate.notes) + '</p>' +
-      button('apply-update', t('Kemas kini baharu'), 'primary') : '') +
-      ((android || 'serviceWorker' in navigator) ? button('check-update', t('Semak kemas kini')) : ''), appName + ' ' + appVersion);
+      '</p>' + ((android || 'serviceWorker' in navigator) ? button('check-update', t('Semak kemas kini')) : ''), appName + ' ' + appVersion);
 }
 
 window.refreshAndroidPreferences = () => {
@@ -509,7 +507,7 @@ function modal(title, html, submit, text = t("Simpan")) {
 function closeDialog() {
   if (typeof dialog.close === 'function') dialog.close();
   else dialog.removeAttribute('open');
-  setTimeout(offerUpdate, 0);
+  setTimeout(reloadWebWhenIdle, 0);
 }
 
 form.addEventListener('submit', event => {
@@ -760,7 +758,6 @@ const actions = {
   suggestion: () => openFeedback('Suggestion'),
   guide: openGuide,
   'skip-guide': finishGuide,
-  'apply-update': applyUpdate,
   'check-update': () => checkUpdate(true),
   analytics: () => {
     const enabled = localSettings('analytics') !== 'on';
@@ -950,9 +947,10 @@ function openQuickEntry(kind) {
   editEntry('', '', kind);
 }
 
-let availableUpdate;
+const webWorkers = android ? null : navigator.serviceWorker;
 let webRegistration;
-let checkedOnOpen = false;
+let currentWebWorker = webWorkers?.controller;
+let pendingWebReload = false;
 let analyticsSent = false;
 let currentDate = core.today();
 
@@ -1026,26 +1024,20 @@ function openGuide() {
     }, t('Tambah akaun'));
 }
 
-function applyUpdate() {
-  if (!availableUpdate) return;
-  if (!webRegistration?.waiting) return;
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-  webRegistration.waiting.postMessage({ type: 'activate-update' });
+function reloadWebWhenIdle() {
+  if (!pendingWebReload || document.hidden || dialog.open) return;
+  pendingWebReload = false;
+  location.reload();
 }
 
-function offerUpdate() {
-  if (!availableUpdate || checkedOnOpen || dialog.open || document.hidden) return;
-  checkedOnOpen = true;
-  modal(t('Kemas kini baharu'), '<p>' + esc(availableUpdate.version) + '</p><p>' +
-    esc(availableUpdate.notesByLanguage?.[prefs.language] || availableUpdate.notes) + '</p>' + button('later-update', t('Nanti')),
-    applyUpdate, t('Kemas kini sekarang'));
-}
+webWorkers?.addEventListener('controllerchange', () => {
+  const next = webWorkers.controller;
+  if (currentWebWorker && next && next !== currentWebWorker) pendingWebReload = true;
+  currentWebWorker = next;
+  reloadWebWhenIdle();
+});
 
-function updateReady(update) {
-  availableUpdate = update;
-  if (page === 'settings') render();
-  offerUpdate();
-}
+dialog.addEventListener('close', reloadWebWhenIdle);
 
 async function checkUpdate(manual = false) {
   if (document.hidden) return;
@@ -1053,34 +1045,22 @@ async function checkUpdate(manual = false) {
     if (manual || !dialog.open) android.checkUpdate(manual);
     return;
   }
-  if (!('serviceWorker' in navigator)) return;
+  if (!webWorkers) return;
+  if (!navigator.onLine) {
+    if (manual) notify(t('Semakan kemas kini gagal. Cuba lagi apabila dalam talian.'));
+    return;
+  }
   try {
     if (!webRegistration) {
-      webRegistration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-      webRegistration.addEventListener('updatefound', () => {
-        const worker = webRegistration.installing;
-        worker?.addEventListener('statechange', inspectWebUpdate);
-      });
+      webRegistration = await webWorkers.register('sw.js', { updateViaCache: 'none' });
     }
-    inspectWebUpdate();
     await webRegistration.update();
-    if (manual && !webRegistration.installing && !webRegistration.waiting) {
+    if (manual && !pendingWebReload && !webRegistration.installing && !webRegistration.waiting) {
       notify(t('MyDompet sudah menggunakan versi web terkini.'));
     }
   } catch (_) {
     if (manual) notify(t('Semakan kemas kini gagal. Cuba lagi apabila dalam talian.'));
   }
-}
-
-function inspectWebUpdate() {
-  if (!navigator.serviceWorker.controller || !webRegistration?.waiting) return;
-  if (availableUpdate) { offerUpdate(); return; }
-  const channel = new MessageChannel();
-  channel.port1.onmessage = event => {
-    channel.port1.close();
-    updateReady(event.data);
-  };
-  webRegistration.waiting.postMessage({ type: 'version' }, [channel.port2]);
 }
 
 async function sendAnalytics() {
@@ -1114,9 +1094,8 @@ function refreshDate() {
 function reopened() {
   refreshDate();
   if (!document.hidden) {
-    checkedOnOpen = false;
     analyticsSent = false;
-    offerUpdate();
+    reloadWebWhenIdle();
     checkUpdate();
     sendAnalytics();
   }
@@ -1125,8 +1104,8 @@ function reopened() {
 window.resumeMyDompet = reopened;
 window.myGfAnalyticsFailed = () => { analyticsSent = false; };
 window.myGfBackupSaved = () => { if (page === 'settings' && !dialog.open) render(); };
-actions['later-update'] = closeDialog;
 document.addEventListener('visibilitychange', () => { if (!android) reopened(); });
+window.addEventListener('pageshow', event => { if (!android && event.persisted) reopened(); });
 window.addEventListener('online', () => { checkUpdate(); sendAnalytics(); });
 setInterval(refreshDate, 15000);
 render();

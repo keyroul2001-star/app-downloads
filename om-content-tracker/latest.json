@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
-  "versionCode": 23,
-  "apk": "OM-Content-Tracker-1.5.0.apk",
-  "sha256": "6361023c1c9e60262e61377abf59f379e1afdd141f188de9a3ba699fd7b5406c",
-  "size": 414472,
-  "notes": "Log masuk melalui Tetapan \u2192 Sync Pasukan untuk berkongsi status shoot dan undo. Tanda lama kekal peribadi."
+  "version": "1.6.0",
+  "versionCode": 24,
+  "apk": "OM-Content-Tracker-1.6.0.apk",
+  "sha256": "ff4121a4b7a81d6e37f5a45e3fa167950e8b7b21d3583084bacc822203472e93",
+  "size": 516872,
+  "notes": "Prism Glass dengan ikon OM baharu, cincin kemajuan harian dan leretan antara Utama, Konten dan Skrip."
 }

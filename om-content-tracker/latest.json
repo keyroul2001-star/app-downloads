@@ -1,8 +1,8 @@
 {
-  "version": "1.4.15",
-  "versionCode": 21,
-  "apk": "OM-Content-Tracker-1.4.15.apk",
-  "sha256": "46bfc22a6a26998a79abdf82805301aab7f347e6382b80383e7471078710f84c",
+  "version": "1.4.16",
+  "versionCode": 22,
+  "apk": "OM-Content-Tracker-1.4.16.apk",
+  "sha256": "ea3e796c90c1e480951327375bbc8a08c6be828b58d2e7ea86e53e20fdf790fb",
   "size": 287436,
-  "notes": "Mod baca sahaja. Ubah Status Shoot di Google Sheets dan tekan Segar semula. Tanda lama pada telefon tidak dihantar."
+  "notes": "Tekan status untuk tanda atau batal pada telefon ini sahaja. Status kosong dipaparkan sebagai Belum Shoot."
 }

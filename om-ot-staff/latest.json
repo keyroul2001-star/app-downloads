@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
-  "versionCode": 2,
-  "apk": "OM-OT-Staff-1.0.1.apk",
-  "sha256": "105d7653b8ad7a5ea69f481e40fbadfa3cb133dd541c22e65f8c5bc1e1219ea8",
-  "size": 381869,
-  "notes": "Pilihan waktu digital AM/PM untuk tambah dan edit OT. Ruang rehat dibuang. Rekod baharu dikira penuh."
+  "version": "1.1.0",
+  "versionCode": 3,
+  "apk": "OM-OT-Staff-1.1.0.apk",
+  "sha256": "87ac75fe27ba570f65361fe3f7ee0b9512b12c84f326cc3df73b95ed3c7d68de",
+  "size": 660397,
+  "notes": "Profil bergambar, tema 3D, gerakan lancar, sandaran, masa lalai dan semakan kemas kini."
 }

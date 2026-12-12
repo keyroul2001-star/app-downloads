@@ -1,8 +1,8 @@
 {
-  "version": "1.6.0",
-  "versionCode": 24,
-  "apk": "OM-Content-Tracker-1.6.0.apk",
-  "sha256": "ff4121a4b7a81d6e37f5a45e3fa167950e8b7b21d3583084bacc822203472e93",
+  "version": "1.6.1",
+  "versionCode": 25,
+  "apk": "OM-Content-Tracker-1.6.1.apk",
+  "sha256": "5acc0dd5a4d60c4b8bed9fba86f2952d0416eb6ecc1583b38a36cd1ccd3b9639",
   "size": 516872,
-  "notes": "Prism Glass dengan ikon OM baharu, cincin kemajuan harian dan leretan antara Utama, Konten dan Skrip."
+  "notes": "Skrip hari ini sahaja mengikut waktu Malaysia. Pilih tarikh lain melalui kalendar."
 }

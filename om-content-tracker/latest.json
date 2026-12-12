@@ -1,8 +1,8 @@
 {
-  "version": "1.4.14",
-  "versionCode": 20,
-  "apk": "OM-Content-Tracker-1.4.14.apk",
-  "sha256": "a2836265dbcd9563799022776860dcbbdf58dcbdfdcfcf2c7a4842d7127939a9",
-  "size": 291532,
-  "notes": "Tema Indigo 3D dengan kad biru lembut dan navigasi atas."
+  "version": "1.4.15",
+  "versionCode": 21,
+  "apk": "OM-Content-Tracker-1.4.15.apk",
+  "sha256": "46bfc22a6a26998a79abdf82805301aab7f347e6382b80383e7471078710f84c",
+  "size": 287436,
+  "notes": "Mod baca sahaja. Ubah Status Shoot di Google Sheets dan tekan Segar semula. Tanda lama pada telefon tidak dihantar."
 }

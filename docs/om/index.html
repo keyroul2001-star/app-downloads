@@ -498,6 +498,10 @@ dialog{padding-bottom:max(16px,env(safe-area-inset-bottom))}
 button{touch-action:manipulation}
 .install-note{font-size:.86rem;line-height:1.55;color:var(--muted)}
 @media(display-mode:standalone){.install-note{display:none}}
+.creator-credit{display:flex;align-items:center;gap:12px;padding:16px;margin:18px 0 10px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--ink)}
+.creator-credit h2{font-size:.8rem;letter-spacing:0;font-weight:500;color:var(--muted);margin:0 0 2px}
+.creator-credit strong{font-size:1.06rem;letter-spacing:-.02em}
+[data-theme=prism] .creator-credit{border-color:transparent;background:linear-gradient(125deg,#14354b,#182138 52%,#32234b) padding-box,var(--rim) border-box;box-shadow:var(--glass-depth)}
 </style>
 <header><div class="bar"><img class="logo" src="logo.png" alt="OneMart"><span class="app-name">OM Content Tracker</span><button type="button" class="gear header-calendar" id="header-calendar" data-calendar aria-haspopup="dialog" hidden></button><button class="gear" id="settings-button" data-page="Tetapan" aria-label="Tetapan"></button></div></header>
 <nav aria-label="Menu utama"></nav>

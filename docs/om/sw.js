@@ -1,4 +1,4 @@
-const version='om-ios-1.6.1-1';
+const version='om-ios-1.6.2-1';
 const shell=['index.html','app.js','team.js','ios.js','logo.png','apple-touch-icon.png','icon-512.png','manifest.webmanifest'];
 const root=self.registration.scope;
 const urls=new Set(shell.map(f=>new URL(f,root).href));

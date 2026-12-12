@@ -177,7 +177,11 @@ function renderSettings(container){
  ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets · Script Content','content',sources)}
  ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · '+(activeUiStyle()[0]!=='glass'?activeUiStyle()[1]:tr(...(themes.find(([id])=>id===prefs.theme)||themes[0]).slice(1))),'palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
- ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.1','info',update)}`;
+ ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.2','info',update)}
+ <section class="creator-credit" aria-labelledby="creator-label">
+ <span class="section-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2"/></svg></span>
+ <div><h2 id="creator-label">${tr('Pencipta aplikasi','App creator')}</h2><strong>Khairul Al Amin</strong></div>
+ </section>`;
  const groups=[...container.querySelectorAll('details.group')];
  for(const detail of groups){
   detail.querySelector('summary').onclick=e=>{

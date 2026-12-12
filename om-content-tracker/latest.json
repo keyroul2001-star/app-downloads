@@ -1,8 +1,8 @@
 {
-  "version": "1.6.1",
-  "versionCode": 25,
-  "apk": "OM-Content-Tracker-1.6.1.apk",
-  "sha256": "5acc0dd5a4d60c4b8bed9fba86f2952d0416eb6ecc1583b38a36cd1ccd3b9639",
+  "version": "1.6.2",
+  "versionCode": 26,
+  "apk": "OM-Content-Tracker-1.6.2.apk",
+  "sha256": "1013fa26783e203739784bde025f53a2517a999f713c7c259a6e231011977f2e",
   "size": 516872,
-  "notes": "Skrip hari ini sahaja mengikut waktu Malaysia. Pilih tarikh lain melalui kalendar."
+  "notes": "Skrip hari ini sahaja mengikut waktu Malaysia. Pilih tarikh lain melalui kalendar. Bahagian pencipta aplikasi ditambah dalam Tetapan."
 }

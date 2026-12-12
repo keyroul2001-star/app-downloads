@@ -1,8 +1,8 @@
 {
-  "version": "1.6.2",
-  "versionCode": 26,
-  "apk": "OM-Content-Tracker-1.6.2.apk",
-  "sha256": "1013fa26783e203739784bde025f53a2517a999f713c7c259a6e231011977f2e",
+  "version": "1.6.3",
+  "versionCode": 27,
+  "apk": "OM-Content-Tracker-1.6.3.apk",
+  "sha256": "07a01225f6d9e9934e1a55c85c5eb0c639baf8493be7eb45d63f0cd6fea906e1",
   "size": 516872,
-  "notes": "Skrip hari ini sahaja mengikut waktu Malaysia. Pilih tarikh lain melalui kalendar. Bahagian pencipta aplikasi ditambah dalam Tetapan."
+  "notes": "Sandaran jadual dan skrip, pemulihan luar talian, semakan sumber dan sambungan semula automatik."
 }

@@ -1,8 +1,8 @@
 {
-  "version": "1.4.16",
-  "versionCode": 22,
-  "apk": "OM-Content-Tracker-1.4.16.apk",
-  "sha256": "ea3e796c90c1e480951327375bbc8a08c6be828b58d2e7ea86e53e20fdf790fb",
-  "size": 287436,
-  "notes": "Tekan status untuk tanda atau batal pada telefon ini sahaja. Status kosong dipaparkan sebagai Belum Shoot."
+  "version": "1.5.0",
+  "versionCode": 23,
+  "apk": "OM-Content-Tracker-1.5.0.apk",
+  "sha256": "6361023c1c9e60262e61377abf59f379e1afdd141f188de9a3ba699fd7b5406c",
+  "size": 414472,
+  "notes": "Log masuk melalui Tetapan \u2192 Sync Pasukan untuk berkongsi status shoot dan undo. Tanda lama kekal peribadi."
 }

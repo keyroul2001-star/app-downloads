@@ -48,4 +48,3 @@ document.addEventListener('click',e=>{
  if(action==='backup')downloadOM();
  if(action==='update')checkVersion();
 });
-window.addEventListener('online',()=>{if(cfg.sheet)refresh('sheet',true);});

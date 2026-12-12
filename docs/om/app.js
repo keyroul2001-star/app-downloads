@@ -1,22 +1,76 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const get=(k,d)=>JSON.parse(localStorage.getItem('om.'+k)||JSON.stringify(d)),put=(k,v)=>localStorage.setItem('om.'+k,JSON.stringify(v));
+let storageWarning=false,sheetFailed=false,scriptsFailed=false,scriptRequest=0,saveRequest=0;
+const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function validRows(v){
+ return Array.isArray(v)&&v.every(r=>Array.isArray(r)&&r.length>=4&&r.length<=7&&/^\d{4}-\d\d-\d\d$/.test(r[0])&&
+  r.every((x,i)=>typeof x==='string'||(i>=4&&x===null))&&(!r[5]||validDoc(r[5])));
+}
+function validScripts(v){
+ return record(v)&&(!Object.keys(v).length||(typeof v.sheet==='string'&&record(v.items)&&
+  Object.values(v.items).every(x=>record(x)&&typeof x.title==='string'&&typeof x.body==='string'&&typeof (x.note??'')==='string')));
+}
+function get(k,d){
+ try{
+  const raw=localStorage.getItem('om.'+k);
+  if(raw==null)return d;
+  const v=JSON.parse(raw);
+  if(typeof v!==typeof d||(record(d)&&!record(v))||(k==='rows'&&!validRows(v))||
+    (k==='sheetScripts'&&!validScripts(v))||(k==='settings'&&
+    ((v.sheet&&!validSheetLink(v.sheet))||(v.scriptSheet&&!validSheetLink(v.scriptSheet))||(v.doc&&!validDoc(v.doc))))||
+    (k==='checklist'&&Object.values(v).some(x=>typeof x!=='boolean')))throw Error();
+  return v;
+ }catch{storageWarning=true;return d;}
+}
+function commit(values){
+ const old=[];
+ try{
+  for(const [key,value] of Object.entries(values)){
+   const k='om.'+key,raw=localStorage.getItem(k),next=JSON.stringify(value);
+   if(raw===next)continue;
+   localStorage.setItem(k,next);old.push([k,raw]);
+  }
+ }catch{
+  for(const [k,v] of old.reverse())try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}
+  storageWarning=true;health();
+  throw Error(tr('Gagal menyimpan. Semak ruang telefon.','Save failed. Check device storage.'));
+ }
+}
+function put(k,v){commit({[k]:v});}
+function health(){
+ const warnings=[];
+ if(storageWarning)warnings.push(tr('Semak ruang dan data telefon. Buat sandaran sebelum memulihkan data.','Check device storage and data. Back up before restoring.'));
+ for(const [failed,key,label] of [[sheetFailed,'sheetSync',tr('Jadual','Schedule')],[scriptsFailed,'scriptSheetSync',tr('Skrip','Scripts')]]){
+  if(!failed)continue;
+  const stamp=get(key,0);
+  warnings.push(label+tr(' gagal disegar. ',' refresh failed. ')+(stamp?tr('Salinan terakhir ','Last copy ')+new Date(stamp).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur'}):tr('Semak internet dan sumber.','Check connection and source.')));
+ }
+ const node=$('#health');if(node)node.textContent=warnings.join(' · ');
+}
+async function readText(url,options){
+ const ctrl=typeof AbortController==='function'?new AbortController():null;
+ const timer=ctrl&&setTimeout(()=>ctrl.abort(),25000);
+ try{
+  const response=await fetch(url,{...options,signal:ctrl?.signal});
+  if(!response.ok)throw Error(tr('Sumber tidak dapat dibaca.','Cannot read source.'));
+  return await response.text();
+ }finally{if(timer)clearTimeout(timer);}
+}
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
 const themes=[['forest','Hijau Hutan','Forest Green'],['ocean','Biru Laut','Ocean Blue'],['plum','Ungu Plum','Plum Purple'],['clay','Jingga Tanah','Terracotta'],['slate','Kelabu Arang','Charcoal']];
 const uiStyles=[['prism','Prism Glass'],['indigo','Indigo 3D'],['glass','Liquid Glass'],['silver','Silver 3D']];
 if (!get('prismThemeIntroduced',false)) {
  prefs.uiStyle='prism';
- put('preferences',prefs);
- put('prismThemeIntroduced',true);
+ try{commit({preferences:prefs,prismThemeIntroduced:true});}catch{}
 }
 const activeUiStyle=()=>uiStyles.find(([id])=>id===prefs.uiStyle)||uiStyles[0];
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 // The private setup link is never part of the public build or sent to the host.
 const setup=new URLSearchParams(location.hash.slice(1)).get('source');
 if(setup&&/^[A-Za-z0-9_-]{15,150}$/.test(setup)&&!get('settings',{}).sheet){
- put('settings',{sheet:'https://docs.google.com/spreadsheets/d/'+setup+'/edit#gid=0'});
+ try{put('settings',{sheet:'https://docs.google.com/spreadsheets/d/'+setup+'/edit#gid=0'});}catch{}
 }
 let cfg=get('settings',{}),rows=cfg.sheet?get('rows',[]):[];
-localStorage.removeItem('om.syncConfig');
+try{localStorage.removeItem('om.syncConfig');}catch{storageWarning=true;}
 let page='Utama',settingsGroup='',host='',kind='',status='',query='',message='',refreshId=0;
 const dateFilters={Konten:'',Skrip:''};
 let scriptDay=today();
@@ -60,6 +114,7 @@ function teamLabel(){
  if(!cfg.sheet)return tr('Pilih sumber konten','Choose a content source');
  if(failed)return tr('Semak akses pasukan','Check team access');
  if(waiting)return tr('Pasukan · Menunggu sync','Team · Pending sync');
+ if(offline&&!teamReady)return tr('Perlu internet untuk sahkan pasukan','Connect to verify team access');
  if(!teamReady)return tr('Menyambung ke pasukan…','Connecting to team…');
  if(offline)return tr('Pasukan · Luar talian','Team · Offline');
  return tr('Pasukan · Bersambung','Team · Connected');
@@ -139,7 +194,12 @@ function connectTeam(){
   pipe=cloud.open(staff.uid,book,tab,(values,cached,pending)=>{
    if(ticket!==epoch)return;
    // Require server confirmation for each new login/source before showing cached team data.
-   if(cached&&!teamReady)return;
+   if(cached&&!teamReady){
+    waiting=pending;offline=true;
+    $('#team-banner').textContent=teamLabel();
+    if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
+    return;
+   }
    shared=values;offline=cached;waiting=pending;teamReady=true;
    $('#team-banner').textContent=teamLabel();
    if(page==='Utama'||page==='Konten')render();
@@ -170,14 +230,18 @@ function renderSettings(container){
  const storage=`<p>${tr('Telefon menyimpan salinan jadual terakhir untuk bacaan luar talian.','The last schedule is cached for offline viewing.')}</p>
  <button class="action" type="button" data-ios="backup">${tr('Eksport sandaran','Export backup')}</button>
  <button class="action" type="button" data-ios="restore">${tr('Pulihkan sandaran','Restore backup')}</button>
- <p id="backup-status" role="status"></p>`;
+ <p>${tr('Sandaran mengandungi pautan, jadual, skrip Sheets dan tanda telefon. Simpan secara sulit. Status pasukan kekal di Firebase.','Backups include links, schedule, Sheets scripts and local ticks. Keep private. Team status stays in Firebase.')}</p>
+ <h3>${tr('Panduan staf','Staff guide')}</h3>
+ <p>${tr('Telefon ini sahaja bermakna tanda tidak dikongsi. Untuk berkongsi, daftar e-mel yang diluluskan, sahkan melalui e-mel dan log masuk dengan sumber yang sama. Tunggu Pasukan · Bersambung sebelum log keluar.','This phone only means your ticks are private. To share, register an approved email, verify it and sign in with the same source. Wait for Team · Connected before signing out.')}</p>
+ <p>${tr('Jika jadual gagal disegar, sambung internet dan tekan Segar semula. Semak akses Sheets dan Content ID unik pada kedua-dua tab. Jangan padam data aplikasi.','If refresh fails, reconnect and tap Refresh. Check Sheets access and unique Content IDs on both tabs. Keep app data intact.')}</p>
+ <p id="backup-status"  role="status"></p>`;
  const update=`<p class="install-note">${tr('Dalam Safari, tekan Kongsi → Tambah ke Skrin Utama. Buka ikon OM Tracker untuk menyediakan sumber konten.','In Safari, select Share → Add to Home Screen. Open OM Tracker to set up your source.')}</p><button class="action" type="button" data-ios="update">${tr('Semak kemas kini','Check for updates')}</button>`;
  container.innerHTML=`<h1>${tr('Tetapan','Settings')}</h1>
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
  ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets · Script Content','content',sources)}
  ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · '+(activeUiStyle()[0]!=='glass'?activeUiStyle()[1]:tr(...(themes.find(([id])=>id===prefs.theme)||themes[0]).slice(1))),'palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
- ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.2','info',update)}
+ ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.3','info',update)}
  <section class="creator-credit" aria-labelledby="creator-label">
  <span class="section-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2"/></svg></span>
  <div><h2 id="creator-label">${tr('Pencipta aplikasi','App creator')}</h2><strong>Khairul Al Amin</strong></div>
@@ -200,7 +264,7 @@ function renderSettings(container){
   field.onchange=()=>{
    const draft=[$('#sheet').value,$('#doc').value];
    prefs[key]=field.value;
-   put('preferences',prefs);
+   try{put('preferences',prefs);}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
    render();
    [$('#sheet').value,$('#doc').value]=draft;
   };
@@ -251,18 +315,17 @@ function parseGviz(text){
  if(data.status==='error'||!data.table)throw Error('Tab Script Content tidak dapat dibaca');
  return data.table;
 }
-async function loadSheetScripts(){
- const id=sheetId();
+async function readScripts(id){
  if(!id)return;
- const response=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&sheet=Script%20Content',{cache:'no-store',credentials:'omit'});
- if(!response.ok)throw Error('Tidak dapat mengakses tab Script Content');
- const table=parseGviz(await response.text());
+ const body=await readText('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&sheet=Script%20Content',{cache:'no-store',credentials:'omit'});
+ const table=parseGviz(body);
  const cols=table.cols.map(c=>String(c.label||'').trim().toLowerCase());
  const index=(re,fallback)=>{const n=cols.findIndex(x=>re.test(x));return n<0?fallback:n;};
  const idCol=index(/^(content id|id konten|id kandungan)$/,0);
  const titleCol=index(/^(tajuk skrip|script title|tajuk)$/,1);
  const bodyCol=index(/^(skrip penuh|full script|isi skrip|skrip)$/,2);
  const noteCol=index(/^(nota|notes)$/,3);
+ if(!cols.some(c=>/^(content id|id konten|id kandungan)$/.test(c))||cols.length<3||new Set([idCol,titleCol,bodyCol]).size!==3||!Array.isArray(table.rows))throw Error('Semak lajur Script Content.');
  const found=Object.create(null);
  for(const row of table.rows||[]){
   const cell=n=>String(row.c?.[n]?.v??row.c?.[n]?.f??'');
@@ -271,10 +334,22 @@ async function loadSheetScripts(){
   if(found[key])throw Error('Content ID berulang dalam Script Content: '+key);
   found[key]={title:cell(titleCol),body:cell(bodyCol),note:cell(noteCol)};
  }
- sheetScripts={sheet:id,items:found};
- put('sheetScripts',sheetScripts);
- put('scriptSheetSync',Date.now());
- scriptLoadError='';
+ return {sheet:id,items:found};
+}
+async function loadSheetScripts(){
+ const id=sheetId(),ticket=++scriptRequest;
+ if(!id)return false;
+ try{
+  const next=await readScripts(id);
+  if(ticket!==scriptRequest||id!==sheetId())return false;
+  const changed=JSON.stringify(sheetScripts)!==JSON.stringify(next);
+  commit({sheetScripts:next,scriptSheetSync:Date.now()});
+  sheetScripts=next;scriptLoadError='';scriptsFailed=false;health();
+  return changed?'changed':'same';
+ }catch(error){
+  if(ticket!==scriptRequest||id!==sheetId())return false;
+  scriptsFailed=true;health();throw error;
+ }
 }
 async function openSheetScript(row){
  const id=String(row[4]||'').trim();
@@ -298,8 +373,8 @@ function focusScript(id){
 function cards(items){
  if(!items.length)return '';
  return `<div class="card-list">${items.map(({row,key,state})=>{
-  const completed=state==='done';
-  const status=completed?tr('Sudah shoot','Shot'):tr('Belum shoot','To shoot');
+  const uncertain=authLoading||(staff&&!teamReady),completed=!uncertain&&state==='done';
+  const status=!row[4]?tr('Semak ID','Check ID'):uncertain?tr('Belum disahkan','Unverified'):completed?tr('Sudah shoot','Shot'):tr('Belum shoot','To shoot');
   return `<div class="card">
   ${['prism','indigo'].includes(activeUiStyle()[0])?'<span class="card-mark" aria-hidden="true">'+icon('video')+'</span>':''}
   <button type="button" class="item-title" data-detail="${esc(key)}"><b>${esc(row[2])}</b><span class="meta">${[row[1],row[3]].filter(Boolean).map(esc).join(' · ')}</span></button>
@@ -384,7 +459,7 @@ function selectDate(date){
 }
 function render(){
  scriptObserver?.disconnect();
- connectTeam();
+ health();connectTeam();
  if(cloud){$('#team-banner').textContent=teamLabel();$('#team-banner').classList?.toggle('live',teamReady&&!offline&&!waiting);}
  const container=$('#app');
  document.documentElement.lang=prefs.lang||'ms';
@@ -745,9 +820,7 @@ async function loadSheet(url){
  const gid=u.href.match(/[?#&]gid=(\d+)/)?.[1]||'0';
  let data;
  try{
-  const response=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&gid='+gid,{credentials:'omit',cache:'no-store'});
-  if(!response.ok)throw Error();
-  const body=await response.text();
+  const body=await readText('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&gid='+gid,{credentials:'omit',cache:'no-store'});
   data=JSON.parse(body.slice(body.indexOf('{'),body.lastIndexOf('}')+1));
   if(!data.table)throw Error();
  }catch{
@@ -763,7 +836,8 @@ async function loadSheet(url){
   const cell=i=>row.c[i]?.v??row.c[i]?.f??'';
   const [d,k,t,h]=indices.map(cell);
   if(d)date=typeof d==='number'&&d>0&&d<100000?new Date(Date.UTC(1899,11,30)+Math.floor(d)*86400000).toISOString().slice(0,10):parseDate(d);
-  if(!date||!t)return [];
+  if(t&&(!date||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw Error(tr('Semak tarikh dalam jadual.','Check schedule dates.'));
+  if(!t)return [];
   const values=[date,k,t,h].map(String);
   if(idCol!==-1||scriptCol!==-1||statusCol!==-1){
    const link=String(cell(scriptCol));
@@ -785,29 +859,25 @@ async function save(event){
  button.disabled=true;
  $('#msg').textContent=tr('Menyemak pautan…','Checking links…');
  try{
-  if(sheet&&!validSheetLink(sheet))throw Error('Pautan Google Sheets Konten tidak sah.');
-  if(scriptSheet&&!validSheetLink(scriptSheet))throw Error('Pautan Google Sheets Skrip tidak sah.');
-  ++refreshId;
-  if(sheet!==cfg.sheet){rows=[];put('rows',[]);put('sheetSync',0);}
-   if((scriptSheet||sheet)!==(cfg.scriptSheet||cfg.sheet)){sheetScripts={};put('sheetScripts',{});}
-  cfg={...cfg,sheet,scriptSheet,doc:''};
-  put('settings',cfg);
+  if(waiting)throw Error(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));
+  if(!validSheetLink(sheet)||(scriptSheet&&!validSheetLink(scriptSheet)))throw Error(tr('Semak pautan Google Sheets.','Check Google Sheets links.'));
+  const ticket=++saveRequest;
+  const next=await loadSheet(sheet);
+  if(!next.length&&rows.length)throw Error(tr('Jadual kosong. Sumber lama dikekalkan.','Empty schedule. Previous source retained.'));
+  const sid=(scriptSheet||sheet).match(/\/spreadsheets\/d\/([\w-]+)/)[1];
+  const scripts=scriptSheet?await readScripts(sid):null;
+  if(ticket!==saveRequest)return;
+  if(waiting)throw Error(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));
+  const settings={...cfg,sheet,scriptSheet,doc:''},changes={settings,rows:next,sheetSync:Date.now()};
+  if(scripts||sid!==sheetId())Object.assign(changes,{sheetScripts:scripts||{},scriptSheetSync:scripts?Date.now():0});
+  commit(changes);
+  ++refreshId;++scriptRequest;
+  cfg=settings;rows=next;sheetScripts=changes.sheetScripts||sheetScripts;
+  sheetFailed=scriptsFailed=false;
   host=kind=status=query='';
   message=tr('Tetapan disimpan.','Settings saved.');
-  const id=refreshId;
-  if(sheet){
-   try{
-    const next=await loadSheet(sheet);
-    if(id!==refreshId)return;
-    rows=next;
-    put('rows',rows);put('sheetSync',Date.now());
-   }catch(error){
-    if(id!==refreshId)return;
-    message+=` ${error.message}`;
-   }
-  }
   if(page==='Tetapan')render();
-  if(scriptSheet||sheet)refresh('scripts',true);
+  if(!scripts)refresh('scripts',true);
  }catch(error){
   message=error.message||tr('Jadual gagal dibaca. Semak akses pautan dan internet.','Could not read the sheet. Check its access and your connection.');
   if(page==='Tetapan')$('#msg').textContent=message;
@@ -816,7 +886,7 @@ async function save(event){
 
 async function refresh(type,quiet=false){
  if(type==='scripts'){
-  try{await loadSheetScripts();if(page==='Skrip')render();if(!quiet)showNotice('Skrip Google Sheets dikemas kini.');}catch(error){if(!quiet)showNotice('Sync skrip gagal: '+error.message);}
+  try{if(!quiet&&cfg.sheet)await refresh('sheet',true);const result=await loadSheetScripts();if(!result)return;if(page==='Skrip'&&result==='changed')render();if(!quiet)showNotice('Skrip Google Sheets dikemas kini.');}catch(error){if(!quiet)showNotice('Sync skrip gagal: '+error.message);}
   return;
  }
  if(type==='doc'){
@@ -828,12 +898,14 @@ async function refresh(type,quiet=false){
  const id=++refreshId,source=cfg.sheet;
  try{
   const next=await loadSheet(source);
+  if(!next.length&&rows.length)throw Error(tr('Jadual kosong. Semak sumber.','Empty schedule. Check source.'));
   if(id!==refreshId||cfg.sheet!==source)return;
-  rows=next;
-  put('rows',rows);
-  put('sheetSync',Date.now());
-  if(page==='Utama'||page==='Konten'||page==='Skrip')render();
+  commit({rows:next,sheetSync:Date.now()});
+  const changed=JSON.stringify(rows)!==JSON.stringify(next);
+  rows=next;sheetFailed=false;health();
+  if(page==='Utama'||page==='Konten'||(page==='Skrip'&&changed))render();
  }catch(error){
+  if(id===refreshId){sheetFailed=true;health();}
   if(id===refreshId&&!quiet)showNotice(error.message);
  }
 }
@@ -852,9 +924,9 @@ async function showScripts(id){
  const hasCache=cached.id===id&&cached.body;
  if(!hasCache)box.textContent=tr('Memuatkan skrip…','Loading scripts…');
  try{
-  const response=await fetch('https://docs.google.com/document/d/'+id+'/export?format=txt',{cache:'no-store'});
-  const next=await response.text();
-  if(!response.ok||/^\s*</.test(next))throw Error();
+  const body=await readText('https://docs.google.com/document/d/'+id+'/export?format=txt',{cache:'no-store'});
+  const next=body;
+  if(/^\s*</.test(next))throw Error();
   if(cfg.doc?.match(/document\/d\/([\w-]+)/)?.[1]!==id)return;
   put('scriptCache',{id,body:next});put('docSync',Date.now());
   if(box.isConnected){
@@ -871,11 +943,10 @@ function refreshListDate(){
  if(page==='Skrip'&&scriptDay!==today()){
   setScriptDate();render();
   if($('#calendar-dialog').open)renderCalendar();
-  if(cfg.sheet)refresh('sheet',true);
-  if(sheetId())refresh('scripts',true);
+  refreshSources(true);
   return;
  }
- if((page==='Utama'||page==='Konten')&&listDate!==today())render();
+ if((page==='Utama'||page==='Konten')&&listDate!==today()){render();refreshSources();}
 }
 document.addEventListener('visibilitychange',refreshListDate);
 globalThis.addEventListener?.('pageshow',refreshListDate);
@@ -884,17 +955,27 @@ render();
 if(cloud)cloud.observe(user=>{
  staff=user;authLoading=false;showNotice('');render();
 });
-refresh('sheet',rows.length>0);
-if(cfg.sheet&&!sheetScripts.items)refresh('scripts',true);
+let lastAttempt=0;
+function refreshSources(force=false){
+ if(document.hidden||(!force&&Date.now()-lastAttempt<300000))return;
+ lastAttempt=Date.now();
+ if(cfg.sheet)refresh('sheet',true);
+ if(sheetId()&&!cfg.doc)refresh('scripts',true);
+}
+globalThis.addEventListener?.('online',()=>refreshSources(true));
+document.addEventListener('visibilitychange',()=>refreshSources());
+globalThis.addEventListener?.('pageshow',()=>refreshSources());
+refreshSources(true);
 
 function exportBackup(){
- return JSON.stringify({format:1,checklist,settings:cfg,preferences:{lang:prefs.lang,theme:prefs.theme,uiStyle:prefs.uiStyle}});
+ return JSON.stringify({format:1,cache:{rows,sheetScripts,sheetSync:get("sheetSync",0),scriptSheetSync:get("scriptSheetSync",0)},checklist,settings:cfg,preferences:{lang:prefs.lang,theme:prefs.theme,uiStyle:prefs.uiStyle}});
 }
 function backupResult(ok){
  showNotice(ok?tr('Sandaran disimpan.','Backup saved.'):tr('Sandaran gagal diproses.','Could not process the backup.'));
 }
 function restoreBackup(raw){
  try{
+  if(waiting){showNotice(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));return;}
   const data=JSON.parse(raw);
   if(data?.format==='om-sources-v1'){
    const {sheet,doc}=data.settings;
@@ -905,10 +986,11 @@ function restoreBackup(raw){
    const current=cfg.sheet&&new URL(cfg.sheet);
    const key=url=>[url.pathname.match(/^\/spreadsheets\/d\/([\w-]+)/)?.[1],url.href.match(/[?#&]gid=(\d+)/)?.[1]||'0'].join('/');
    const sameSheet=current&&current.origin===source.origin&&key(current)===key(source);
-   ++refreshId;
-   if(!sameSheet){rows=[];put('rows',[]);put('sheetSync',0);}
-   cfg={sheet:sameSheet?cfg.sheet:sheet,doc};
-   put('settings',cfg);put('scriptTabs',{document,tabs:data.scripts});
+   const settings={sheet:sameSheet?cfg.sheet:sheet,doc};
+   commit({settings,scriptTabs:{document,tabs:data.scripts},sheetScripts:{},scriptSheetSync:0,...(sameSheet?{}:{rows:[],sheetSync:0})});
+   ++refreshId;++scriptRequest;++saveRequest;
+   cfg=settings;sheetScripts={};if(!sameSheet)rows=[];
+   sheetFailed=scriptsFailed=false;
    host=kind=status=query='';
    settingsGroup='sources';
    message=tr('Sumber dan tab skrip diimport.','Sources and script tabs imported.');
@@ -929,22 +1011,29 @@ function restoreBackup(raw){
   if(data.checklist!==undefined){
    const saved=data.checklist;
    if(!saved||typeof saved!=='object'||Array.isArray(saved)||Object.entries(saved).some(([k,v])=>!k.startsWith('[')||typeof v!=='boolean'))throw Error();
-   put('checklist',saved);
-   checklist=saved;
   }
-  const sourcesChanged=sheet!==cfg.sheet||doc!==cfg.doc||scriptSheet!==(cfg.scriptSheet||'');
-  ++refreshId;
-  if(sourcesChanged){
-   rows=[];
-   put('rows',[]);put('scriptCache',{});put('sheetSync',0);put('docSync',0);
+  const settings={sheet,doc,scriptSheet},preferences={
+   lang:data.preferences.lang==='en'?'en':'ms',
+   theme:themes.some(([id])=>id===data.preferences.theme)?data.preferences.theme:'forest',
+   uiStyle:uiStyles.some(([id])=>id===data.preferences.uiStyle)?data.preferences.uiStyle:'prism'
+  };
+  const changes={settings,preferences,checklist:data.checklist??checklist};
+  const changed=sheet!==cfg.sheet||doc!==cfg.doc||scriptSheet!==(cfg.scriptSheet||'');
+  if(changed)Object.assign(changes,{rows:[],sheetScripts:{},scriptCache:{},scriptTabs:{},sheetSync:0,scriptSheetSync:0,docSync:0});
+  if(data.cache!==undefined){
+   const c=data.cache;
+   if(!validRows(c.rows)||!validScripts(c.sheetScripts)||!Number.isFinite(c.sheetSync)||!Number.isFinite(c.scriptSheetSync)||
+    (c.sheetScripts.sheet&&c.sheetScripts.sheet!==(scriptSheet||sheet).match(/\/spreadsheets\/d\/([\w-]+)/)?.[1]))throw Error();
+   if(changed||!rows.length||c.sheetSync>=get('sheetSync',0))Object.assign(changes,{rows:c.rows,sheetSync:c.sheetSync});
+   if(changed||!sheetScripts.items||c.scriptSheetSync>=get('scriptSheetSync',0))Object.assign(changes,{sheetScripts:c.sheetScripts,scriptSheetSync:c.scriptSheetSync});
   }
-  cfg={sheet,doc,scriptSheet};
-  prefs.lang=data.preferences.lang==='en'?'en':'ms';
-  prefs.theme=themes.some(([id])=>id===data.preferences.theme)?data.preferences.theme:'forest';
-  prefs.uiStyle=uiStyles.some(([id])=>id===data.preferences.uiStyle)?data.preferences.uiStyle:'prism';
-  put('settings',cfg);put('preferences',prefs);
+  commit(changes);
+  ++refreshId;++scriptRequest;++saveRequest;
+  cfg=settings;checklist=changes.checklist;Object.assign(prefs,preferences);
+  rows=changes.rows??rows;sheetScripts=changes.sheetScripts??sheetScripts;
+  sheetFailed=scriptsFailed=false;host=kind=status=query='';
   render();
   showNotice(tr('Sandaran dipulihkan.','Backup restored.'));
-  refresh('sheet',true);
+  refreshSources(true);
  }catch{backupResult(false);}
 }

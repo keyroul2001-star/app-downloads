@@ -19,6 +19,12 @@ let cfg=get('settings',{}),rows=cfg.sheet?get('rows',[]):[];
 localStorage.removeItem('om.syncConfig');
 let page='Utama',settingsGroup='',host='',kind='',status='',query='',message='',refreshId=0;
 const dateFilters={Konten:'',Skrip:''};
+let scriptDay=today();
+const scriptDate=()=>dateFilters.Skrip||today();
+function setScriptDate(date=''){
+ dateFilters.Skrip=date===today()?'':date;
+ scriptQuery='';focusedScriptId='';scriptLimit=36;scrollPositions.Skrip=0;
+}
 let calendarMonth='',scriptQuery='',listDate='',focusedScriptId='';
 let sheetScripts=get('sheetScripts',{}),scriptLoadError='';
 const scrollPositions={};
@@ -171,7 +177,7 @@ function renderSettings(container){
  ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets · Script Content','content',sources)}
  ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · '+(activeUiStyle()[0]!=='glass'?activeUiStyle()[1]:tr(...(themes.find(([id])=>id===prefs.theme)||themes[0]).slice(1))),'palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
- ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.0','info',update)}`;
+ ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.1','info',update)}`;
  const groups=[...container.querySelectorAll('details.group')];
  for(const detail of groups){
   detail.querySelector('summary').onclick=e=>{
@@ -269,15 +275,13 @@ async function loadSheetScripts(){
 async function openSheetScript(row){
  const id=String(row[4]||'').trim();
  if(!id){showNotice('Content ID tidak ditemui');return;}
- focusedScriptId=id;scriptLimit=36;
- dateFilters.Skrip='';
- scriptQuery='';
- go('Skrip');
+ go('Skrip','',0,row[0],id);
+ if(page!=='Skrip'||scriptDate()!==row[0])return;
  if(sheetScripts.sheet!==sheetId()||!sheetScripts.items?.[id]){
   try{await loadSheetScripts();}catch(error){scriptLoadError=error.message;showNotice('Skrip gagal disegar: '+error.message);}
   if(page==='Skrip')render();
  }
- focusScript(id);
+ if(focusedScriptId===id&&scriptDate()===row[0])focusScript(id);
 }
 function focusScript(id){
  if(page!=='Skrip')return;
@@ -328,7 +332,7 @@ function moveCalendarMonth(offset){
  renderCalendar();
 }
 function renderCalendar(){
- const now=today(),selected=dateFilters[page],monthStart=new Date(monthDate(calendarMonth));
+ const now=today(),selected=page==='Skrip'?scriptDate():dateFilters[page],monthStart=new Date(monthDate(calendarMonth));
  const intl=new Intl.DateTimeFormat(tr('ms-MY','en-MY'),{month:'long',year:'numeric',timeZone:'UTC'});
  const week=new Intl.DateTimeFormat(tr('ms-MY','en-MY'),{weekday:'short',timeZone:'UTC'});
  const weekdays=Array.from({length:7},(_,i)=>`<span aria-hidden="true">${week.format(Date.UTC(2024,0,i+1))}</span>`);
@@ -349,7 +353,7 @@ function renderCalendar(){
  <button data-month="1" aria-label="${tr('Bulan seterusnya','Next month')}">›</button>
  </div><div class="calendar-grid">${[...weekdays,...blanks,...days].join('')}</div>
  <div class="calendar-actions"><button class="action" data-day="${now}">${tr('Hari ini','Today')}</button>
- <button data-day="">${page==='Konten'?tr('Paparan asal','Default view'):tr('Semua tarikh','All dates')}</button>
+ ${page==='Konten'?'<button data-day="">'+tr('Paparan asal','Default view')+'</button>':''}
  <button data-calendar-close>${tr('Tutup','Close')}</button></div>`;
 }
 function renderHeader(){
@@ -363,15 +367,16 @@ function renderHeader(){
  calendar.classList?.toggle('selected',Boolean(selected));
 }
 function selectedDate(){
- const date=dateFilters[page];
+ const date=page==='Skrip'?scriptDate():dateFilters[page];
  return date?`<time class="date selected-date" datetime="${date}">${fmt(date)}</time>`:'';
 }
 function selectDate(date){
- dateFilters[page]=date;if(page==='Skrip'){scriptLimit=36;focusedScriptId='';}
+ if(page==='Skrip')setScriptDate(date);else dateFilters[page]=date;
  const dialog=$('#calendar-dialog');
  if(dialog.open)dialog.close();
  render();
  $('[data-calendar]')?.focus();
+ if(page==='Skrip')globalThis.scrollTo?.(0,0);
 }
 function render(){
  scriptObserver?.disconnect();
@@ -517,8 +522,8 @@ function scriptSections(){
  return sections.map(section=>({...section,text:section.lines.join('\n').trim()})).filter(section=>section.text);
 }
 function displayScripts(box){
- const search=scriptQuery.trim().toLowerCase(), date=dateFilters.Skrip;
- const sections=scriptSections().filter(section=>(!date||section.date===date)&&
+ const search=scriptQuery.trim().toLowerCase(), date=scriptDate();
+ const sections=scriptSections().filter(section=>section.date===date&&
   [section.title,section.text].some(value=>value.toLowerCase().includes(search)));
  box.innerHTML=sections.map(section=>`<details class="script-entry" ${date?'open':''}><summary>${icon('script')}<strong>${esc(section.title)}</strong></summary>
  <article>${section.link?`<a href="${esc(section.link)}">${tr('Buka tab asal','Open original tab')}</a>\n\n`:''}${esc(section.text)}</article></details>`).join('')
@@ -526,9 +531,9 @@ function displayScripts(box){
 }
 let scriptObserver=null,scriptLimit=36;
 function renderSheetScriptList(container){
- const date=dateFilters.Skrip;
+ const date=scriptDate();
  const entries=rows.filter(row=>row[4]&&sheetScripts.sheet===sheetId()&&sheetScripts.items?.[row[4]])
-  .filter(row=>(!date||row[0]===date));
+  .filter(row=>row[0]===date);
  container.innerHTML=selectedDate()+'<div class="script-tools">'+refreshControl('scripts')+'</div>'
   +'<div class="search script-search">'+icon('search')+'<input id="script-search" type="search" value="'+esc(scriptQuery)+'" aria-label="'+tr('Cari skrip','Search scripts')+'" placeholder="'+tr('Cari skrip','Search scripts')+'"></div>'
   +'<div id="scripts"></div>';
@@ -548,7 +553,7 @@ function renderSheetScriptList(container){
    const index=matches.findIndex(r=>r[4]===focusedScriptId);
    if(index>0)matches.unshift(...matches.splice(index,1));
   }
-  box.innerHTML=matches.slice(0,scriptLimit).map(entryHTML).join('')||empty(tr('Tiada skrip sepadan dalam tab Script Content.','No matching scripts in Script Content.'));
+  box.innerHTML=matches.slice(0,scriptLimit).map(entryHTML).join('')||empty(term?tr('Tiada skrip sepadan pada tarikh ini.','No matching scripts on this date.'):tr('Tiada skrip pada tarikh ini. Pilih tarikh lain melalui kalendar.','No scripts for this date. Choose another date in the calendar.'));
   if(matches.length<=scriptLimit)return;
   const more=document.createElement('button');
   more.className='action secondary';more.textContent=tr('Lagi skrip','More scripts');box.append(more);
@@ -568,6 +573,7 @@ function renderSheetScriptList(container){
  draw();
 }
 function renderScripts(container){
+ scriptDay=today();
  if(cfg.scriptSheet||cfg.sheet){renderSheetScriptList(container);return;}
  container.innerHTML=selectedDate();
  if(!cfg.doc){container.innerHTML+=empty(tr('Sumber skrip belum disediakan.','The script source has not been set.'),'doc');return;}
@@ -593,10 +599,16 @@ let slide=null,ghost=null,drag=null,suppressUntil=0,previousPage='Utama';
 function stopSlide(){
  slide?.cancel();slide=null;ghost?.remove();ghost=null;
 }
-function go(target,open='',offset=0){
+function go(target,open='',offset=0,requestedDate='',requestedId=''){
  const main=$('#app'),order=tabOrder(),from=page;
  if(from==='Skrip'&&target!==from)scriptObserver?.disconnect();
  if(target===from&&target==='Tetapan')target=previousPage;
+ if(target==='Skrip'){
+  const chosen=requestedDate&&(requestedDate===today()||dateFilters.Konten===requestedDate);
+  setScriptDate(chosen?requestedDate:'');
+  if(chosen)focusedScriptId=requestedId;
+  if(from==='Skrip')render();
+ }
  if(target===from&&!open){main.style.transform='';scrollTo({top:0,behavior:reduced()?'instant':'smooth'});return;}
  stopSlide();
  const dir=target==='Tetapan'?1:from==='Tetapan'?-1:Math.sign(order.indexOf(target)-order.indexOf(from));
@@ -618,6 +630,11 @@ function go(target,open='',offset=0){
  page=target;
  render();
  scrollTo(0,open?0:scrollPositions[page]||0);
+ if(target==='Skrip'&&requestedDate&&requestedDate!==scriptDate()){
+  calendarMonth=requestedDate.slice(0,7);
+  renderCalendar();
+  $('#calendar-dialog').showModal();
+ }
  if(page==='Skrip'&&!focusedScriptId&&sheetId()&&sheetScripts.sheet!==sheetId())refresh('scripts',true);
  if(motion){
   const old=ghost;
@@ -704,7 +721,7 @@ document.onclick=e=>{
  if(!match)return;
  const [date,type,title,owner]=match.row;
  if(item.dataset.sheetScript){openSheetScript(match.row);return;}
-  if(item.dataset.script){dateFilters.Skrip=date;scriptQuery='';go('Skrip');return;}
+  if(item.dataset.script){go('Skrip','',0,date);return;}
  $('#detail-body').textContent=[title,fmt(date),type,owner].filter(Boolean).join(' · ');
  $('#detail-close').textContent=tr('Tutup','Close');
  $('#detail').showModal();
@@ -847,9 +864,17 @@ async function showScripts(id){
  }
 }
 function refreshListDate(){
+ if(page==='Skrip'&&scriptDay!==today()){
+  setScriptDate();render();
+  if($('#calendar-dialog').open)renderCalendar();
+  if(cfg.sheet)refresh('sheet',true);
+  if(sheetId())refresh('scripts',true);
+  return;
+ }
  if((page==='Utama'||page==='Konten')&&listDate!==today())render();
 }
 document.addEventListener('visibilitychange',refreshListDate);
+globalThis.addEventListener?.('pageshow',refreshListDate);
 setInterval(refreshListDate,15000);
 render();
 if(cloud)cloud.observe(user=>{

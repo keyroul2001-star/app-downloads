@@ -1,9 +1,9 @@
 'use strict';
 
-const cacheName = 'mydompet-app-1.3.1-web1-0ee45d10482b';
+const cacheName = 'mydompet-app-1.3.3-web1-2fba2cae13f5';
 const files = ['index.html', 'style.css', 'core.js', 'strings.js', 'app.js', 'ui.js',
-  'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp'];
-const fingerprints = {"index.html":"e93823dbd094fb8e9cdee550c5fdd8b76860e8b94b7dff6f9d218a6f2fbd6d65","style.css":"43258a28ace312bc29f6d2090e3ca3156762aa293d9569ae2e9d69a210f55662","ui.js":"7038812ccf7583c007fe67dd16ff3fd5d31c1af4a3da6189c67b422a46a1ba30","app.js":"3709f78a9d5edca2bd5083df806ab61a534cb39f05e142fcd2f2c27ea2683034","core.js":"98d0ad7d26edbd52c3217b538c2a3b4b02ab1c1ac1f2960148384134dc55400d","strings.js":"0568bd3a18306230370c26933054f776a274109e867f7c4ca7d1d23302136d66","bank-icons.webp":"2d758c6fb2343ef74be5d4c8ac07618c42d062d3b340f486778b7f3aacbf9c17","apple-touch-icon.png":"856641127b17f9132a2e165aae279ec3e87b58c6d9e6eb7f4f76bfe085268468","app-icon.png":"0292eac089ee1c014c0437f102b4dbd78edf900bfc92b436b194a7a06ad2e2c8","manifest.webmanifest":"24b3c73100dc2df28c5611d49ac5d16471dff28e461af7cbb1d6eb54aec7e91c"}; // Replaced by build-ios-web.sh for the published bundle.
+  'manifest.webmanifest', 'apple-touch-icon.png', 'app-icon.png', 'bank-icons.webp', 'cash-icon.webp'];
+const fingerprints = {"index.html":"e93823dbd094fb8e9cdee550c5fdd8b76860e8b94b7dff6f9d218a6f2fbd6d65","style.css":"79882932c0cf1d5c70975decb0ebc0d43ca5e4e1fc6578acfbea1577626d34c2","ui.js":"7038812ccf7583c007fe67dd16ff3fd5d31c1af4a3da6189c67b422a46a1ba30","app.js":"3bff3427cd5aae111597cb3c098d33352f9893982078d7a901f247c913e944e1","core.js":"7c0e4a4c554b2a5921f12e5d82edcfd8297719fa70eeb7e943b8ec89d124e3ee","strings.js":"0568bd3a18306230370c26933054f776a274109e867f7c4ca7d1d23302136d66","bank-icons.webp":"2d758c6fb2343ef74be5d4c8ac07618c42d062d3b340f486778b7f3aacbf9c17","cash-icon.webp":"72989b099daf0bde2250fc9cbb667cf2bb5c34a86b4316dd9fb540169c79be61","apple-touch-icon.png":"856641127b17f9132a2e165aae279ec3e87b58c6d9e6eb7f4f76bfe085268468","app-icon.png":"0292eac089ee1c014c0437f102b4dbd78edf900bfc92b436b194a7a06ad2e2c8","manifest.webmanifest":"24b3c73100dc2df28c5611d49ac5d16471dff28e461af7cbb1d6eb54aec7e91c"}; // Replaced by build-ios-web.sh for the published bundle.
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope);
 const cachedUrls = new Set(files.map(path => new URL(path, scope).href));

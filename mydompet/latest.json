@@ -1,9 +1,9 @@
 {
-  "version": "1.3.2",
-  "versionCode": 10,
-  "apk": "MyDompet-1.3.2.apk",
-  "sha256": "89fc74fa7ce3056261416245668f02114b9f7bfa8219478b0d4a769ffa1eaa05",
-  "size": 247729,
-  "notes": "Semakan kemas kini ketika aplikasi dibuka semula, dengan percubaan semula jika sambungan terganggu. Tujuh tema dan pecahan anggaran harian. Pasang di atas versi sedia ada.",
-  "notes_en": "Native update checks on reopening with a retry for interrupted connections. Seven themes and a daily spending breakdown. Update your existing installation."
+  "version": "1.3.3",
+  "versionCode": 11,
+  "apk": "MyDompet-1.3.3.apk",
+  "sha256": "b31320f485540f5c7f2287b10f80becc1e0d8829cceb2efa63295cd8a4ac84d4",
+  "size": 251892,
+  "notes": "Pilih Cash semasa tambah akaun untuk merekod wang tunai. Ikon dompet tersedia luar talian.",
+  "notes_en": "Choose Cash when adding an account to track cash. The wallet icon is available offline."
 }

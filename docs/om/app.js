@@ -17,7 +17,8 @@ function get(k,d){
   if(typeof v!==typeof d||(record(d)&&!record(v))||(k==='rows'&&!validRows(v))||
     (k==='sheetScripts'&&!validScripts(v))||(k==='settings'&&
     ((v.sheet&&!validSheetLink(v.sheet))||(v.scriptSheet&&!validSheetLink(v.scriptSheet))||(v.doc&&!validDoc(v.doc))))||
-    (k==='checklist'&&Object.values(v).some(x=>typeof x!=='boolean')))throw Error();
+    (k==='checklist'&&Object.values(v).some(x=>typeof x!=='boolean'))||
+    (k==='teamQueue'&&Object.values(v).some(q=>!record(q)||Object.values(q).some(x=>typeof x!=='boolean'))))throw Error();
   return v;
  }catch{storageWarning=true;return d;}
 }
@@ -56,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.6.5';
+const version='1.6.6';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -107,21 +108,34 @@ function group(id,title,subtitle,glyph,body){
 
 const cloud=globalThis.omTeam;
 let staff=null,authLoading=!!cloud,activeSource='',pipe=null,shared=new Map();
-let teamReady=false,offline=false,waiting=false,failed=false,epoch=0;
+let teamReady=false,offline=false,waiting=false,failed=false,epoch=0,snapshot=0;
+let teamQueue=get('teamQueue',{}),writesPaused=false;
+const sending=new Set();
+function teamSource(){
+ const sheet=sheetReference(cfg.sheet);
+ if(!cloud||!staff?.emailVerified||!sheet)return null;
+ const {id:book,gid:tab='0'}=sheet;
+ return {book,tab,key:JSON.stringify([staff.uid,book,tab])};
+}
+function queuedTeamMarks(){
+ return Object.keys(teamQueue[activeSource]||{}).length>0;
+}
 function teamLabel(){
  if(authLoading)return tr('Menyemak akaun…','Checking account…');
  if(!staff)return tr('Telefon ini sahaja','This phone only');
  if(!staff.emailVerified)return tr('Sahkan e-mel','Verify email');
  if(!cfg.sheet)return tr('Pilih sumber konten','Choose a content source');
- if(failed)return tr('Semak akses pasukan','Check team access');
+ if(failed)return tr('Akses pasukan belum disahkan','Team access not verified');
+ if(writesPaused)return tr('Status menunggu semakan akses','Status awaiting an access check');
  if(waiting)return tr('Pasukan · Menunggu sync','Team · Pending sync');
  if(offline&&!teamReady)return tr('Perlu internet untuk sahkan pasukan','Connect to verify team access');
  if(!teamReady)return tr('Menyambung ke pasukan…','Connecting to team…');
  if(offline)return tr('Pasukan · Luar talian','Team · Offline');
+ if(queuedTeamMarks())return tr('Pasukan · Menunggu sync','Team · Pending sync');
  return tr('Pasukan · Bersambung','Team · Connected');
 }
 function renderTeamBanner(){
- if(cloud)$('#team-banner').textContent=waiting||offline||failed?teamLabel():'';
+ if(cloud)$('#team-banner').textContent=waiting||offline||failed||writesPaused||queuedTeamMarks()?teamLabel():'';
 }
 function teamPanel(){
  if(!cloud)return '<p>'+tr('Firebase belum dikonfigurasi.','Firebase is not configured.')+'</p>';
@@ -130,7 +144,8 @@ function teamPanel(){
  ${staff.emailVerified?'':`<p>${tr('Buka pautan pengesahan dalam e-mel, kemudian tekan Semak pengesahan.','Open the verification link in your email, then check verification.')}</p>
  <button class="action" id="team-verify">${tr('Semak pengesahan','Check verification')}</button>
  <button class="action secondary" id="team-resend">${tr('Hantar semula e-mel','Resend email')}</button>`}
- ${failed?`<button class="action" id="team-retry">${tr('Cuba lagi','Retry')}</button>`:''}<button id="team-out" class="action secondary" type="button">${tr('Log keluar','Sign out')}</button>`;
+ ${failed||writesPaused?`<p class="note">${tr('Tanda baharu disimpan pada telefon. Tanda akan dikongsi selepas akaun ini mendapat akses pasukan untuk fail Sheets semasa.','New marks are saved on this phone. They will sync once this account has team access for the current Sheets file.')}</p>
+ <button class="action" id="team-retry">${tr('Semak akses semula','Check access again')}</button>`:''}<button id="team-out" class="action secondary" type="button">${tr('Log keluar','Sign out')}</button>`;
  return `<form id="team-in"><label for="team-email">${tr('E-mel staf','Staff email')}</label>
  <input type="email" required autocomplete="username" id="team-email">
  <label for="team-pass">${tr('Kata laluan','Password')}</label>
@@ -172,30 +187,35 @@ function bindTeam(){
   if(user.uid!==staff?.uid)return;
   staff=user;render();showNotice(staff.emailVerified?'':tr('E-mel belum disahkan.','Email not verified yet.'));
  });
- action('#team-retry',()=>{activeSource='';showNotice('');render();});
+ action('#team-retry',async()=>{
+  const uid=staff?.uid;
+  try{
+   const user=await cloud.verify();
+   if(user.uid===staff?.uid)staff=user;
+  }finally{
+   if(uid&&staff?.uid===uid){activeSource='';showNotice('');render();}
+  }
+ });
  if(out)out.onclick=async()=>{
   if(waiting){showNotice(tr('Tunggu sync selesai sebelum log keluar.','Wait for sync before signing out.'));return;}
   try{await cloud.logout();}catch{showNotice(tr('Log keluar gagal.','Sign-out failed.'));}
  };
 }
 function connectTeam(){
- const source=staff&&staff.emailVerified&&cfg.sheet?JSON.stringify([staff.uid,cfg.sheet]):'';
+ const target=teamSource(),source=target?.key||'';
  if(source===activeSource)return;
  activeSource=source;
  const ticket=++epoch;
  pipe?.stop();pipe=null;shared=new Map();
- teamReady=offline=waiting=failed=false;
- if(!source)return;
- const book=cfg.sheet.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1];
- const tab=cfg.sheet.match(/[?#&]gid=(\d+)/)?.[1]||'0';
- if(!book){failed=true;return;}
+ teamReady=offline=waiting=failed=writesPaused=false;
+ if(!target)return;
  const denied=()=>{
   if(ticket!==epoch)return;
   failed=true;teamReady=waiting=false;shared=new Map();render();
-  showNotice(tr('Akses ditolak. Semak akaun dan pautan Sheets.','Access denied. Check account and Sheets link.'));
+  showNotice(tr('Akses pasukan belum disahkan. Kau masih boleh tanda pada telefon ini.','Team access is unverified. You can still mark items on this phone.'));
  };
  try{
-  pipe=cloud.open(staff.uid,book,tab,(values,cached,pending)=>{
+  pipe=cloud.open(staff.uid,target.book,target.tab,(values,cached,pending)=>{
    if(ticket!==epoch)return;
    // Require server confirmation for each new login/source before showing cached team data.
    if(cached&&!teamReady){
@@ -204,12 +224,50 @@ function connectTeam(){
     if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
     return;
    }
-   shared=values;offline=cached;waiting=pending;teamReady=true;
+   shared=values;offline=cached;waiting=pending;teamReady=true;snapshot++;
    renderTeamBanner();
    if(page==='Utama'||page==='Konten')render();
    else if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
+   flushTeamQueue();
   },denied);
+  flushTeamQueue();
  }catch{denied();}
+}
+
+function saveTeamQueue(source,marks){
+ const next={...teamQueue};
+ if(Object.keys(marks).length)next[source]=marks;
+ else delete next[source];
+ put('teamQueue',next);
+ teamQueue=next;
+}
+
+async function flushTeamQueue(){
+ const source=activeSource,sink=pipe,ticket=epoch;
+ if(!sink||!teamReady||offline||failed||writesPaused||sending.has(source))return;
+ const entry=Object.entries(teamQueue[source]||{})[0];
+ if(!entry)return;
+ const [id,done]=entry,seen=snapshot;
+ sending.add(source);
+ try{
+  await sink.write(id,done);
+  if(ticket===epoch&&seen===snapshot)shared.set(id,done);
+  const marks={...teamQueue[source]};
+  if(marks[id]===done){delete marks[id];saveTeamQueue(source,marks);}
+ }catch{
+  if(ticket===epoch){
+   writesPaused=true;
+   showNotice(tr('Tanda tersimpan pada telefon. Semak semula akses pasukan.','Mark saved on this phone. Check team access again.'));
+  }
+ }finally{
+  sending.delete(source);
+  if(activeSource===source){
+   if(page==='Tetapan'&&writesPaused)render();
+   else if(page==='Utama'||page==='Konten')render();
+   else renderTeamBanner();
+  }
+ }
+ flushTeamQueue();
 }
 
 function platformAction(kind,label,secondary=false){
@@ -272,11 +330,13 @@ function makeItems(){
  const source=cfg.sheet||'';
  const book=source.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1]||source;
  const gid=source.match(/[?#&]gid=(\d+)/)?.[1]||'0';
+ const team=teamSource(),marks=team?teamQueue[team.key]:null;
  return rows.map((row,index)=>{
   const key=row[4]?JSON.stringify([book,gid,row[4]]):String(index);
   const original=row[6]==='done';
-  const done=staff?(shared.get(row[4])??original):(checklist[key]??original);
-  return {row,key,original,state:done?'done':'pending'};
+  const queued=!!marks&&Object.prototype.hasOwnProperty.call(marks,row[4]);
+  const done=team?(queued?marks[row[4]]:shared.get(row[4])??original):(checklist[key]??original);
+  return {row,key,original,queued,state:done?'done':'pending'};
  });
 }
 function toggleShoot(key){
@@ -285,15 +345,18 @@ function toggleShoot(key){
   showNotice(tr('Perlu Content ID yang unik dalam Google Sheets.','A unique Content ID is required in Google Sheets.'));
   return;
  }
- if(authLoading||(staff&&!teamReady)){showNotice(teamLabel());return;}
- if(staff){
-  const id=item.row[4],ticket=epoch;
+ const team=teamSource(),done=item.state!=='done';
+ if(team){
+  const id=item.row[4];
   if(id.includes('/')||id==='.'||id==='..'){showNotice(tr('Content ID tidak sah.','Invalid Content ID.'));return;}
-  const rejected=()=>{if(epoch===ticket)showNotice(tr('Gagal menyimpan status pasukan.','Team status could not be saved.'));};
-  try{pipe.write(id,item.state!=='done').catch(rejected);}catch{rejected();}
+  try{saveTeamQueue(team.key,{...teamQueue[team.key],[id]:done});}
+  catch{showNotice(tr('Tanda gagal disimpan. Semak ruang telefon.','Unable to save. Check device storage.'));return;}
+  render();
+  if(!teamReady||offline||writesPaused)showNotice(tr('Disimpan pada telefon · menunggu sync pasukan','Saved on this phone · awaiting team sync'));
+  flushTeamQueue();
   return;
  }
- const next={...checklist},done=item.state!=='done';
+ const next={...checklist};
  if(done===item.original)delete next[key];
  else next[key]=done;
  try{put('checklist',next);}
@@ -393,9 +456,10 @@ async function openSheetScript(row){
 
 function cards(items){
  if(!items.length)return '';
- return `<div class="card-list">${items.map(({row,key,state})=>{
-  const uncertain=authLoading||(staff&&!teamReady),completed=!uncertain&&state==='done';
-  const label=!row[4]?tr('Semak ID','Check ID'):uncertain?tr('Belum disahkan','Unverified'):completed?tr('Sudah shoot','Shot'):tr('Belum shoot','To shoot');
+ return `<div class="card-list">${items.map(({row,key,state,queued})=>{
+  const completed=state==='done';
+  const label=!row[4]?tr('Semak ID','Check ID'):completed?tr('Siap shoot','Shot'):tr('Belum shoot','To shoot');
+  const syncLabel=queued?' · '+tr('Menunggu sync','Pending sync'):'';
   const scriptLabel=tr('Buka skrip','Open script');
   const script=row[4]?`<button type="button" class="script-link" data-sheet-script="${esc(key)}" aria-label="${scriptLabel}">${icon('script')}</button>`
    :row[5]?`<a class="script-link" href="${esc(row[5])}" aria-label="${scriptLabel}">${icon('script')}</a>`
@@ -403,7 +467,7 @@ function cards(items){
   return `<div class="card">
    <button type="button" class="item-title" data-detail="${esc(key)}"><b>${esc(row[2])}</b>
    <span class="meta">${[row[3],row[1]].filter(Boolean).map(esc).join(' · ')}</span>
-   <span class="card-state ${completed?'done':''}">${label}</span></button>
+   <span class="card-state ${completed?'done':''}">${label}${syncLabel}</span></button>
    ${script||'<span></span>'}
    <button type="button" class="shoot-status ${completed?'is-shot':''}" data-shoot="${esc(key)}" aria-pressed="${completed}" aria-label="${esc(label+' · '+row[2])}"><span class="tick-box" aria-hidden="true">${icon('check')}</span></button>
   </div>`;
@@ -562,7 +626,7 @@ function drawContent(){
   (!term||row.slice(1,5).join(' ').toLowerCase().includes(term)));
  const visible=matches.filter(({row})=>selected?row[0]===selected:row[0]>=listDate&&row[0]<=limit);
  const done=visible.filter(item=>item.state==='done').length;
- const options=[['',tr('Semua','All'),visible.length],['pending',tr('Belum shoot','To shoot'),visible.length-done],['done',tr('Sudah shoot','Shot'),done]];
+ const options=[['',tr('Semua','All'),visible.length],['pending',tr('Belum shoot','To shoot'),visible.length-done],['done',tr('Siap shoot','Shot'),done]];
  $('#status-filters').innerHTML=options.map(([value,label,count])=>`<button type="button" data-status="${value}" aria-pressed="${status===value}">${label} ${count}</button>`).join('');
  const byDate=new Map();
  for(const item of visible){
@@ -990,7 +1054,7 @@ async function loadSheet(url){
   }
   const value=cell(statusCol);
   const label=sheetHeader(value);
-  values[6]=value===true||label==='sudah shoot'||(planLayout&&['edit','uploaded'].includes(label))?'done':'pending';
+  values[6]=value===true||label==='sudah shoot'||label==='siap shoot'||(planLayout&&['edit','uploaded'].includes(label))?'done':'pending';
   return [values];
  });
  const seen=new Set(),duplicates=new Set();

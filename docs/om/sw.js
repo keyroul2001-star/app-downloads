@@ -1,4 +1,4 @@
-const version='om-ios-1.6.5-2';
+const version='om-ios-1.6.6';
 const root=self.registration.scope;
 const shell=['index.html','app.css','app.js','team.js','ios.js','logo.png','mark.png',
  'apple-touch-icon.png','icon-512.png','manifest.webmanifest','mart-front.jpg','mart-truck.jpg','mart-delivery.jpg'];

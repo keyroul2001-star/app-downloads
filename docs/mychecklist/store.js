@@ -56,17 +56,17 @@ async function writeWeb(diff){
   tx.onabort=()=>fail(Error(conflict?'CONFLICT':'Simpanan gagal'));
  });
 }
-export async function read(onlyIfIdle=false){
+export async function read(onlyIfIdle=false,accept=()=>true){
  const start=edits;
  const data=native?await call('read'):await readWeb();
- if(onlyIfIdle&&(edits!==start||busy()))return null;
+ if(onlyIfIdle&&(edits!==start||busy()||!accept()))return null;
  const result=validate(data);
  rev=data.revision;
  return result;
 }
 export const busy=()=>pending>0||error;
 export const flush=async()=>{await queue;if(error||failedSave)throw Error('Simpanan belum selesai')};
-export function save(folders,changed,onError,onSuccess){
+export function save(folders,changed,onError,onSuccess,committed){
  edits++;
  const copy=window.structuredClone||((x)=>JSON.parse(JSON.stringify(x)));
  const diff={changes:copy(changed?[changed]:folders),all:!changed,order:folders.map(f=>f.id)};
@@ -76,6 +76,7 @@ export function save(folders,changed,onError,onSuccess){
   diff.revision=rev;
   rev=native?await call('write',diff):await writeWeb(diff);
   failedSave=false;
+  committed?.();
  }).catch(e=>{error=e;failedSave=e.message!=='CONFLICT'}).finally(async()=>{
   if(--pending)return;
   if(error){

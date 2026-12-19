@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.*;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import org.json.*;
 
 final class ChecklistStore extends SQLiteOpenHelper {
@@ -23,18 +25,28 @@ final class ChecklistStore extends SQLiteOpenHelper {
     private long version(SQLiteDatabase db) {
         return android.database.DatabaseUtils.longForQuery(db,"SELECT revision FROM meta WHERE id=1",null);
     }
+    // An imported folder can exceed the CursorWindow row limit. Read UTF-8
+    // bytes in bounded chunks and decode only after reassembling the value.
+    private String text(SQLiteDatabase db,String column,String source,String[] args){
+        final int chunk=512*1024;
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        for(int pos=1;;pos+=chunk){
+            String sql="SELECT substr(CAST("+column+" AS BLOB),"+pos+","+chunk+") FROM "+source;
+            try(Cursor c=db.rawQuery(sql,args)){
+                if(!c.moveToFirst()||c.isNull(0))throw new SQLiteException("Incomplete folder");
+                byte[] part=c.getBlob(0);
+                bytes.write(part,0,part.length);
+                if(part.length<chunk)return new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+            }
+        }
+    }
     JSONObject read() throws Exception {
         SQLiteDatabase db=getReadableDatabase();
-        JSONArray order;
-        try(Cursor c=db.rawQuery("SELECT ordering FROM meta WHERE id=1",null)){
-            c.moveToFirst();order=new JSONArray(c.getString(0));
-        }
+        JSONArray order=new JSONArray(text(db,"ordering","meta WHERE id=1",null));
         JSONArray result=new JSONArray();
         for(int i=0;i<order.length();i++){
-            try(Cursor c=db.rawQuery("SELECT data FROM folders WHERE id=?",new String[]{order.getString(i)})){
-                if(!c.moveToFirst()) throw new SQLiteException("Incomplete folder");
-                result.put(new JSONObject(c.getString(0)));
-            }
+            String value=text(db,"data","folders WHERE id=?",new String[]{order.getString(i)});
+            result.put(new JSONObject(value));
         }
         return new JSONObject().put("format",1).put("revision",version(db)).put("folders",result);
     }

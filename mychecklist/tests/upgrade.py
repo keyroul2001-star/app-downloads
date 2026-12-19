@@ -15,7 +15,9 @@ find('2/6')
 if not any(checkbox(n) for n in tree().iter('node')):
     tap(find('2/6'))
 for label,expected in [('MyKad','true'),('Kemeja putih','true'),('Surat tawaran','false')]:
-    assert find(label,True).get('checked')==expected,label
+    item=find(label,True)
+    assert (item.get('checked')=='true' or 'sudah siap' in (item.get('text','')+' '+item.get('content-desc','')).lower())==(expected=='true'),item.attrib
 find('Kemeja putih')
 find('Baki 4')
+find('33%')
 print('PASS: Android in-place upgrade, retained mixed checks and counts')

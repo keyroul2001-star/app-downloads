@@ -21,7 +21,12 @@ assert.ok(signing.includes('certificate SHA-256 digest: '+signer));
 const badging=execFileSync(bt+'aapt',['dump','badging',apk]).toString();
 assert.ok(badging.includes("name='"+info.package+"' versionCode='"+info.code+"' versionName='"+VERSION+"'"));
 assert.ok(badging.includes("sdkVersion:'"+info.minSdk+"'"));
-for(const entry of execFileSync('unzip',['-Z1',apk]).toString().split('\n')){
+const built='build/aligned.apk';
+const contents=file=>execFileSync('unzip',['-Z1',file]).toString().trim().split('\n').filter(f=>!f.startsWith('META-INF/')).sort();
+assert.deepEqual(contents(apk),contents(built),'APK files differ from the release build');
+for(const entry of contents(apk)){
+ const data=execFileSync('unzip',['-p',apk,entry]);
+ assert.equal(hash(data),hash(execFileSync('unzip',['-p',built,entry])),entry+' is not from this build');
  if(entry.startsWith('assets/'))assert.equal(hash(execFileSync('unzip',['-p',apk,entry])),hash(readFileSync('docs/mychecklist/'+entry.slice(7))),entry);
 }
 console.log('Signature, release metadata, package, version, web assets and checksums verified.', info);

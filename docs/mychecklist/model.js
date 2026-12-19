@@ -1,4 +1,4 @@
-export const VERSION='1.0.0', BUILD=1;
+export const VERSION='1.0.1', BUILD=2;
 export const id=()=>crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
 export const icons=['bag',0,1,2,3,4,5,6,7,8,9,10,11,'travel'];
 export const templates=[

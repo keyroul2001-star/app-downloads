@@ -103,20 +103,3 @@ jobs:
           node-version: 22
       - name: Compare public APK, update metadata and Pages assets to the release
         run: node mychecklist/tests/deployed.mjs
-  tools:
-    if: github.ref == 'refs/heads/mychecklist-build'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Prepare unmodified open-source APK signing tools for offline use
-        run: |
-          sudo apt-get -q update >/dev/null
-          mkdir tools
-          cd tools
-          apt-get download apksigner libapksig-java
-          sha256sum *.deb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MyChecklist-offline-tools
-          path: tools/*.deb
-          retention-days: 1

@@ -1,1 +1,1 @@
-Simpan senarai barang dalam folder, tanda barang yang sudah siap dan semak baki walaupun tanpa internet.
+Peratus siap kini dipaparkan di sebelah bar kemajuan. Draf dan perubahan senarai lebih terjaga apabila simpanan terganggu atau dua tetingkap dibuka.

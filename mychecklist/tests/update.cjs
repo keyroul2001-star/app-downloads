@@ -35,7 +35,7 @@ const assert=require('node:assert/strict');
   await click('apply');await loaded;await page.waitForSelector('.hero');
   assert.equal(await page.evaluate(async()=>(await import('./model.js')).VERSION),'10.0.1');
   await page.locator('.hero').click();
-  assert.equal(await page.locator('.tick').first().getAttribute('aria-checked'),'true');
+  assert.equal(await page.locator('.tick').first().isChecked(),true);
   console.log('PASS staged PWA update, defer, apply, reload, persisted item');
  }finally{if(dev)dev.kill();await browser.close();rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});

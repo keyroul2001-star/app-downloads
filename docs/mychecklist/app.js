@@ -20,7 +20,11 @@ const state=fid=>states[fid]??={filter:0,y:0};
 const shortName=f=>f.name==='Barang perlu dibawa ke kursus'?'Kursus':f.name;
 const nameClass=f=>f.name.length>32?'long':'';
 const status=f=>{const s=stats(f);return !s.n?'Belum ada barang':s.ready+'/'+s.n+' siap  ·  '+(s.complete?'Semua siap':'Baki '+s.left)};
-const progress=f=>`<span class="progress" role="progressbar" aria-label="Kemajuan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${stats(f).pct}"><i style="width:${stats(f).pct}%"></i></span>`;
+function progress(f,withPct=false){
+ const {pct,n}=stats(f);
+ const bar=`<span class="progress" role="progressbar" aria-label="Kemajuan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`;
+ return withPct&&n?`<span class="meter">${bar}<b aria-hidden="true" class="percent">${pct}%</b></span>`:bar;
+}
 const duration=n=>reduce.matches?0:n;
 const motion=(el,frames,ms=180)=>!reduce.matches&&el?.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.72,.14,1)'});
 function tell(text,cmd='',fn=null,ms=4700){
@@ -77,7 +81,7 @@ function remember(){
 function persistSession(){
  remember();local.set('view',{current,homeY,states});
 }
-function transaction(f){
+function transaction(f,draftId){
  if(locked)return;
  editSeq++;
  save(folders,f,async err=>{
@@ -91,11 +95,13 @@ function transaction(f){
     const seq=editSeq,original=folders;
     tell('Gagal menyimpan. Rekod asal dipulihkan.','Cuba lagi',()=>{
      if(seq!==editSeq||folders!==original){tell('Senarai sudah berubah. Semak semula perubahan.');return}
-     folders=failed;transaction();render();
+     folders=failed;transaction(null,draftId);render();
     },9000);
    }
   }catch{failPage()}finally{locked=false}
- },()=>{sync?.postMessage('changed');if(dirty)syncRead()});
+ },()=>{sync?.postMessage('changed');if(dirty)syncRead()},()=>{
+  if(draftId&&local.get('draft')?.draftId===draftId)local.set('draft',null);
+ });
 }
 function folderHero(f,example){
  return `<button class="hero" data-a="${example?'use:0':'open:'+f.id}">
@@ -116,14 +122,15 @@ function home(){
  ${list.length<=1&&examples.length&&!local.get('hideTips')?`<div class="subhead"><h2>${first?'Templat pantas':'Templat lain'}</h2>${first?'<button class="minor" data-a="hideTips">Sembunyi</button>':''}</div>${examples.map(t=>folderRow(t.f,t.i)).join('')}`:''}
  </div><div class="foot">${action('new','Folder baharu')}</div></section>`;
 }
+const tickLabel=i=>i.name+(i.q>1?', kuantiti '+i.q:'')+(i.done?', sudah siap':', belum siap');
 function itemRow(i){
- return `<div data-key="${i.id}" class="item ${i.done?'done':''}"><button class="tick" data-a="tick:${i.id}" role="checkbox" aria-checked="${i.done}" aria-label="${esc(i.name)}"><span class="box">${svg('Check')}</span></button><button class="itemName" data-a="edit:${i.id}" aria-label="Sunting ${esc(i.name)}"><span>${esc(i.name)}${i.q>1?' × '+i.q:''}</span>${art(i.icon)}</button></div>`;
+ return `<div data-key="${i.id}" class="item ${i.done?'done':''}"><span class="tickArea"><input type="checkbox" class="tick" data-a="tick:${i.id}" ${i.done?'checked':''} autocomplete="off" aria-label="${esc(tickLabel(i))}"><span class="box">${svg('Check')}</span></span><button class="itemName" data-a="edit:${i.id}" aria-label="Sunting ${esc(i.name)}"><span>${esc(i.name)}${i.q>1?' × '+i.q:''}</span>${art(i.icon)}</button></div>`;
 }
 function overview(f){
  const s=stats(f),pending=state(f.id).filter===1;
  return `<div class="overview"><div class="lead"><h1 class="${nameClass(f)}">${esc(f.name)}</h1>
  ${pending?'<strong class="big">Baki '+s.left+'</strong>':''}
- <span class="status" aria-live="polite">${pending?s.ready+'/'+s.n+' siap':status(f)}</span>${progress(f)}</div>${art(pending?'travel':f.icon)}</div>`;
+ <span class="status" aria-live="polite">${pending&&s.n?s.ready+'/'+s.n+' siap':status(f)}</span>${progress(f,true)}</div>${art(pending?'travel':f.icon)}</div>`;
 }
 function listHtml(f){
  const filter=state(f.id).filter;
@@ -207,15 +214,16 @@ function refresh(f){
 function tick(key,el){
  const f=folder(),item=f.items.find(i=>i.id===key);
  if(!item)return;
- item.done=!item.done;
+ item.done=el.checked;
  const next=item.done;
  transaction(f);
  if(local.get('haptic',true)&&!reduce.matches){if(native)native.pulse();else navigator.vibrate?.(9)}
  if(!state(current).filter){
   const s=stats(f);
-  el.setAttribute('aria-checked',item.done);el.closest('.item').classList.toggle('done',item.done);
+  el.setAttribute('aria-label',tickLabel(item));el.closest('.item').classList.toggle('done',item.done);
   $('.overview .status').textContent=status(f);
   $('.progress i').style.width=s.pct+'%';$('.progress').setAttribute('aria-valuenow',s.pct);
+  const pct=$('.overview .percent');if(pct)pct.textContent=s.pct+'%';
   if(s.complete){tell('Semua siap!');motion($('.overview .art'),[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],260)}
   if(!s.complete){$('.success')?.remove();if(toast.textContent==='Semua siap!')toast.classList.remove('show')}
  }else{
@@ -237,7 +245,9 @@ function choices(icon){
 function captureDraft(){
  const form=$('form',dialog);if(!form||!editing)return;
  const data=Object.fromEntries(new FormData(form));if(!data.name?.trim())return;
- local.set('draft',{...editing,...data,icon:icons[$$('.choice',dialog).findIndex(el=>el.getAttribute('aria-pressed')==='true')]});
+ const draftId=id();
+ local.set('draft',{...editing,...data,draftId,icon:icons[$$('.choice',dialog).findIndex(el=>el.getAttribute('aria-pressed')==='true')]});
+ return draftId;
 }
 function form(kind,key,draft){
  const isItem=kind==='item',f=folder(),edit=isItem?f.items.find(i=>i.id===key):key?folder(key):null;
@@ -284,16 +294,17 @@ function form(kind,key,draft){
   e.preventDefault();if(hold||locked)return;
   const label=name.value.trim();
   if(!label){name.setCustomValidity('Masukkan nama.');name.reportValidity();return}
+  const draftId=captureDraft();
   if(isItem){
    const cat=formEl.elements.cat.value.trim(),q=Number(formEl.elements.q.value),data={name:label,cat,q,icon};
    if(edit)Object.assign(edit,data);else f.items.push({...data,id:id(),done:false});
-   f.closed=f.closed.filter(c=>c!==cat);transaction(f);close(true);
+   f.closed=f.closed.filter(c=>c!==cat);transaction(f,draftId);close(true,false);
    if(!edit){
     state(current).filter=0;state(current).anchor=null;render();
     $('[data-key="'+f.items[f.items.length-1].id+'"]')?.scrollIntoView({block:'nearest'});
    }else refresh(f);
-  }else if(edit){Object.assign(edit,{name:label,icon});transaction(edit);close(true);render()}
-  else{const newF={id:id(),name:label,icon,pin:false,items:[],closed:[]};folders.unshift(newF);transaction();close(true);enter(newF.id)}
+  }else if(edit){Object.assign(edit,{name:label,icon});transaction(edit,draftId);close(true,false);render()}
+  else{const newF={id:id(),name:label,icon,pin:false,items:[],closed:[]};folders.unshift(newF);transaction(null,draftId);close(true,false);enter(newF.id)}
  };
  highlight();
  if(!edit&&!draft)name.focus({preventScroll:true});
@@ -382,7 +393,8 @@ $('#restore').onchange=async e=>{
  }catch{panel('Fail tidak sah','<p>Pilih fail sandaran MyChecklist berformat JSON sehingga 16 MB. Rekod semasa dikekalkan.</p>'+action('dismiss','Faham',null),()=>{})}
 };
 screen.onclick=e=>{
- const btn=e.target.closest('[data-a]');if(!btn||locked||dialog.open||hold||performance.now()<blockUntil)return;
+ const btn=e.target.closest('[data-a]');if(!btn)return;
+ if(locked||dialog.open||hold||performance.now()<blockUntil){e.preventDefault();return}
  const [a,k]=btn.dataset.a.split(':');lastInput=Date.now();
  switch(a){
  case 'open':enter(k);break;
@@ -470,11 +482,23 @@ function dragEnd(e){
 screen.addEventListener('pointerup',dragEnd);screen.addEventListener('pointercancel',dragEnd);
 document.addEventListener('scroll',()=>lastInput=Date.now(),true);
 const sync=!native&&window.BroadcastChannel?new BroadcastChannel('mychecklist-v1'):null;
+let syncing=false,readTimer,epoch=0;
+const canRefresh=()=>booted&&!busy()&&!editing&&!hold&&!gesture&&!dialog.open&&!document.hidden;
 async function syncRead(){
- if(!dirty||busy()||editing||hold||gesture||dialog.open||!booted)return;
- try{const data=await read(true);if(!data||editing||dialog.open||gesture||hold)return;remember();folders=data;dirty=false;render()}catch{tell('Senarai tidak dapat disegerakkan. Buka semula aplikasi.')}
+ if(!dirty||syncing||!booted||dialog.open||document.hidden)return;
+ clearTimeout(readTimer);
+ if(!canRefresh()){readTimer=setTimeout(syncRead,300);return}
+ const stamp=epoch;
+ syncing=true;
+ try{
+  // A read must never advance the stored revision while the view is stale.
+  const data=await read(true,()=>canRefresh()&&stamp===epoch);
+  if(!data)return;
+  remember();folders=data;dirty=false;render();
+ }catch{dirty=false;tell('Senarai tidak dapat disegerakkan. Buka semula aplikasi.')}
+ finally{syncing=false;if(dirty)readTimer=setTimeout(syncRead,250)}
 }
-if(sync)sync.onmessage=()=>{dirty=true;syncRead()};
+if(sync)sync.onmessage=()=>{epoch++;dirty=true;syncRead()};
 dialog.addEventListener('close',()=>syncRead());
 const updater=updates({panel,close,art,action,esc,tell,local,canShow:()=>booted&&!busy()&&!gesture&&!hold&&!dialog.open&&!document.hidden&&Date.now()-lastInput>1600,persistSession});
 function failPage(){

@@ -88,11 +88,13 @@ svg{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2.25;s
 .cat svg{color:var(--soft);width:18px}
 .item{display:flex;align-items:stretch;gap:5px;border-bottom:1px solid var(--line);min-height:clamp(51px,7dvh,73px)}
 .item:last-child{border:0}
-.tick{display:flex;align-items:center;justify-content:center;min-width:49px;margin-left:-9px}
+.tickArea{display:grid;place-items:center;min-width:49px;margin-left:-9px;position:relative}
+input.tick{position:absolute;inset:0;z-index:1;margin:0;padding:0;min-height:0;height:100%;width:100%;appearance:none;-webkit-appearance:none;background:transparent;border:0;cursor:pointer;touch-action:pan-y pinch-zoom}
+input.tick:focus-visible+.box{outline:2px solid var(--sun);outline-offset:3px}
 .box{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;box-shadow:inset 1px 2px 3px #fff3,0 2px 2px #0008;background:#1c1c1d;border:2px solid #888;transition:background .14s,border-color .14s}
 .box svg{opacity:0;transform:scale(.4);color:#101010;width:89%;height:89%;stroke-width:4;transition:opacity .1s,transform .16s var(--ease)}
-.tick[aria-checked=true] .box{background:var(--sun);border-color:var(--sun)}
-.tick[aria-checked=true] svg{opacity:1;transform:none}
+.tick:checked+.box{background:var(--sun);border-color:var(--sun)}
+.tick:checked+.box svg{opacity:1;transform:none}
 .itemName{display:flex;justify-content:space-between;align-items:center;flex:1;min-width:0;font:700 clamp(16px,4.35cqw,20px) var(--bold);letter-spacing:-.035em;overflow-wrap:anywhere;gap:7px;padding:1px 0}
 .itemName .art{width:clamp(46px,14cqw,64px);height:auto;max-height:64px}
 .done .itemName{color:#ddd}
@@ -179,3 +181,10 @@ input:focus,select:focus{border-color:var(--sun)}
 @media(max-height:760px){.pending .overview{margin-top:4px}.pending .itemName .art{width:48px}}
 @media(max-height:600px){.pending .overview>.art,.tabstrip .art{display:none}.pending .overview>.lead{width:100%}.pending .big{margin-top:4px}.pending .overview{min-height:105px}.ftab{min-height:44px;justify-content:center}}
 @media(max-height:420px){.sheethead .overview,.tabsHead .overview{display:none}.sheethead .topline,.tabsHead .topline{min-height:42px}.foot{padding-block:4px}.filters{margin-block:4px}.page .list{min-height:62px}}
+
+.meter{display:flex;align-items:center;gap:9px;width:89%}
+.meter .progress{flex:1;min-width:0}
+.meter .percent{font-size:14px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pending .meter{width:68%}
+.pending .percent{color:var(--sun)}
+@media(max-height:520px){.meter{display:none}}

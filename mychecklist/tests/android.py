@@ -65,7 +65,7 @@ def check_install(*,legacy=False):
     launch()
     find('1/6')
     t=tree()
-    if not any(checkbox(n) for n in t.iter('node')):tap(find('1/6'))
+    if not any(n.get('class')=='android.widget.CheckBox' for n in t.iter('node')):tap(find('1/6'))
     # 'Siap' must include exactly the selected item after the process restart.
     tap(find('Siap'))
     checked=find('MyKad',True)
@@ -78,7 +78,7 @@ def check_install(*,legacy=False):
     tap(find('Semua'))
     assert find('MyKad',True).get('checked')=='false'
     print('PASS: launch / template / tick / SQLite persistence after force-stop')
-    
+
 
 if __name__=='__main__':
     import sys

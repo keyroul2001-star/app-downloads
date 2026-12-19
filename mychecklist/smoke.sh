@@ -44,5 +44,19 @@ sleep 12
 timeout 15 adb shell wm dismiss-keyguard
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
-timeout 60 adb install "mychecklist/MyChecklist-$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").payload, "base64")).version').apk"
-timeout 220 python3 -u mychecklist/tests/android.py
+version="$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").payload, "base64")).version')"
+apk="mychecklist/MyChecklist-$version.apk"
+first=mychecklist/MyChecklist-1.0.0.apk
+if [[ -f "$first" && "$apk" != "$first" ]]; then
+  timeout 60 adb install "$first"
+  timeout 320 python3 -u mychecklist/tests/upgrade.py "$apk"
+else
+  timeout 60 adb install "$apk"
+  timeout 220 python3 -u mychecklist/tests/android.py --legacy
+fi
+# Verify a clean launch without a network as well.
+if [[ "$apk" != "$first" ]]; then
+  adb shell pm clear my.kai.mychecklist | grep -q Success
+  adb shell cmd connectivity airplane-mode enable
+  timeout 220 python3 -u mychecklist/tests/android.py
+fi

@@ -28,8 +28,13 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35'
           fi
           bash mychecklist/build.sh
-          if [[ -e mychecklist/latest.json ]]; then
+          version="$(node -p "require('./docs/mychecklist/model.js').VERSION")"
+          if [[ -e "mychecklist/MyChecklist-$version.apk" ]]; then
             node mychecklist/verify.mjs
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo 'Missing signed build on main' >&2
+            exit 1
           fi
       - uses: actions/upload-artifact@v4
         if: hashFiles('build/aligned.apk') != ''
@@ -38,7 +43,7 @@ jobs:
           path: build/aligned.apk
           retention-days: 5
       - name: Test signed APK on Android 15
-        if: hashFiles('mychecklist/latest.json') != ''
+        if: env.SIGNED == '1'
         run: bash mychecklist/smoke.sh
   web:
     runs-on: ubuntu-24.04
@@ -58,6 +63,7 @@ jobs:
           node mychecklist/dev.mjs --port 4310 &
           server=$!
           trap 'kill "$server" || true' EXIT
+          sleep 1
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4310/ > /dev/null
           node mychecklist/tests/browser.cjs
           node mychecklist/tests/update.cjs
@@ -76,10 +82,6 @@ jobs:
           npm install --ignore-scripts --no-save --no-fund --no-audit --prefix mychecklist playwright@1.62.1
           mychecklist/node_modules/.bin/playwright install --with-deps webkit
           export CHROMIUM_PATH="$(command -v google-chrome)"
-          node mychecklist/dev.mjs --port 4310 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          sleep 1
           node mychecklist/tests/mobile.cjs chromium
           node mychecklist/tests/mobile.cjs webkit
       - uses: actions/upload-artifact@v4
@@ -88,3 +90,33 @@ jobs:
           name: MyChecklist-layouts
           path: build/qa/*.png
           retention-days: 3
+  live:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare public APK, update metadata and Pages assets to the release
+        run: node mychecklist/tests/deployed.mjs
+  tools:
+    if: github.ref == 'refs/heads/mychecklist-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Prepare unmodified open-source APK signing tools for offline use
+        run: |
+          sudo apt-get -q update >/dev/null
+          mkdir tools
+          cd tools
+          apt-get download apksigner libapksig-java
+          sha256sum *.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyChecklist-offline-tools
+          path: tools/*.deb
+          retention-days: 1

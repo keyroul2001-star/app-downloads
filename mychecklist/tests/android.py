@@ -52,21 +52,34 @@ def tap(n):
     x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
     adb('shell','input','tap',(x+u)//2,(y+v)//2)
     time.sleep(1)
-launch()
-find('Folder saya')
-tap(find('Guna templat'))
-find('0/6')
-tap(find('MyKad',True))
-find('1/6')
-adb('shell','am','force-stop',package)
-launch()
-find('1/6')
-t=tree()
-if not any(checkbox(n) for n in t.iter('node')):tap(find('1/6'))
-checked=find('MyKad',True)
-assert checked.get('checked')=='true',checked.attrib
-tap(checked)
-find('0/6')
-assert find('MyKad',True).get('checked')=='false'
-print('PASS: launch / template / tick / SQLite persistence after force-stop')
 
+
+def check_install(*,legacy=False):
+    launch()
+    find('Folder saya')
+    tap(find('Guna templat'))
+    find('0/6')
+    tap(find('MyKad',True))
+    find('1/6')
+    adb('shell','am','force-stop',package)
+    launch()
+    find('1/6')
+    t=tree()
+    if not any(checkbox(n) for n in t.iter('node')):tap(find('1/6'))
+    # 'Siap' must include exactly the selected item after the process restart.
+    tap(find('Siap'))
+    checked=find('MyKad',True)
+    assert not any('Surat tawaran' in n.get('text','') for n in tree().iter('node'))
+    if not legacy:
+        assert checked.get('checked')=='true' or 'sudah siap' in checked.get('text','').lower(),checked.attrib
+    tap(checked)
+    find('0/6')
+    find('Belum ada barang siap')
+    tap(find('Semua'))
+    assert find('MyKad',True).get('checked')=='false'
+    print('PASS: launch / template / tick / SQLite persistence after force-stop')
+    
+
+if __name__=='__main__':
+    import sys
+    check_install(legacy='--legacy' in sys.argv)

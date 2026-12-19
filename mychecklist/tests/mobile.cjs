@@ -2,11 +2,15 @@
 const {chromium,webkit}=require('playwright');
 const {mkdirSync}=require('node:fs');
 const assert=require('node:assert/strict');
-const url=process.env.CHECKLIST_URL||'http://127.0.0.1:4310/';
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const url='http://127.0.0.1:4342/';
 const engine=process.argv[2]||'webkit';
 (async()=>{
  const browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH});
+ const dev=spawn(process.execPath,['mychecklist/dev.mjs','--port','4342']);
  try{
+  await once(dev.stdout,'data');
   mkdirSync('build/qa',{recursive:true});
   console.log(engine,browser.version(),url);
   const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'ms-MY'});
@@ -67,11 +71,17 @@ const engine=process.argv[2]||'webkit';
   await check('0/7');
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await p.evaluate(async()=>await (await import('./store.js')).flush());
-  await p.context().setOffline(true);await p.reload();await check('0/7');
+  // Remove the actual network origin. Some automation drivers bypass service
+  // workers when simulating offline mode, even for cached top-level documents.
+  const exited=once(dev,'exit');
+  dev.kill();
+  await exited;
+  await assert.rejects(fetch(url),/fetch failed/);
+  await p.reload();await check('0/7');
   await ticks.first().tap();await check('1/7');
   await p.evaluate(async()=>await (await import('./store.js')).flush());
   await p.reload();await check('1/7');
   assert.deepEqual(errors,[]);
   console.log('PASS mobile touch, filters, undo, copy, pin, quantity, delete/cancel, small screens, offline persistence');
- }finally{await browser.close()}
+ }finally{if(!dev.killed)dev.kill();await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -56,20 +56,18 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const themes=[['forest','Hijau Hutan','Forest Green'],['ocean','Biru Laut','Ocean Blue'],['plum','Ungu Plum','Plum Purple'],['clay','Jingga Tanah','Terracotta'],['slate','Kelabu Arang','Charcoal']];
-const uiStyles=[['prism','Prism Glass'],['indigo','Indigo 3D'],['glass','Liquid Glass'],['silver','Silver 3D']];
-if (!get('prismThemeIntroduced',false)) {
- prefs.uiStyle='prism';
- try{commit({preferences:prefs,prismThemeIntroduced:true});}catch{}
-}
-const activeUiStyle=()=>uiStyles.find(([id])=>id===prefs.uiStyle)||uiStyles[0];
+const version='1.6.5';
+const webApp=document.documentElement.dataset.platform==='ios';
+const googleOrigin=webApp?'https://docs.google.com':'';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-// The private setup link is never part of the public build or sent to the host.
-const setup=new URLSearchParams(location.hash.slice(1)).get('source');
-if(setup&&/^[A-Za-z0-9_-]{15,150}$/.test(setup)&&!get('settings',{}).sheet){
- try{put('settings',{sheet:'https://docs.google.com/spreadsheets/d/'+setup+'/edit#gid=0'});}catch{}
-}
 let cfg=get('settings',{}),rows=cfg.sheet?get('rows',[]):[];
+if(webApp&&!cfg.sheet){
+ const setup=new URLSearchParams(location.hash.slice(1)).get('source');
+ if(setup&&/^[A-Za-z0-9_-]{15,150}$/.test(setup)){
+  const settings={sheet:'https://docs.google.com/spreadsheets/d/'+setup+'/edit#gid=0'};
+  try{put('settings',settings);cfg=settings;}catch{}
+ }
+}
 try{localStorage.removeItem('om.syncConfig');}catch{storageWarning=true;}
 let page='Utama',settingsGroup='',host='',kind='',status='',query='',message='',refreshId=0;
 const dateFilters={Konten:'',Skrip:''};
@@ -77,10 +75,10 @@ let scriptDay=today();
 const scriptDate=()=>dateFilters.Skrip||today();
 function setScriptDate(date=''){
  dateFilters.Skrip=date===today()?'':date;
- scriptQuery='';focusedScriptId='';scriptLimit=36;scrollPositions.Skrip=0;
+ scriptQuery='';scriptLimit=36;scrollPositions.Skrip=0;
 }
-let calendarMonth='',scriptQuery='',listDate='',focusedScriptId='';
-let sheetScripts=get('sheetScripts',{}),scriptLoadError='';
+let calendarMonth='',scriptQuery='',listDate='';
+let sheetScripts=get('sheetScripts',{});
 const scrollPositions={};
 const pages=[['Konten','Content'],['Utama','Home'],['Skrip','Scripts']];
 
@@ -94,14 +92,17 @@ const iconPaths={
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M7.5 3v4m9-4v4M4 10h16m-12 5h2m4 0h2"/>',
- search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+ chevron:'<path d="m9 6 6 6-6 6"/>',
+ filter:'<path d="M4 7h16M4 17h16M8 4v6m8 4v6"/>',
+ check:'<path d="m5 12 4 4 10-10"/>'
 };
 function icon(name){
  return `<svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
 }
 function group(id,title,subtitle,glyph,body){
  return `<details class="group" data-group="${id}" ${settingsGroup===id?'open':''}>
- <summary><span class="section-icon">${icon(glyph)}</span><span class="group-label"><strong>${title}</strong><small>${subtitle}</small></span></summary><div class="group-body">${body}</div></details>`;
+ <summary><span class="section-icon">${icon(glyph)}</span><span class="group-label"><strong>${title}</strong><small>${subtitle}</small></span>${icon('chevron')}</summary><div class="group-body">${body}</div></details>`;
 }
 
 const cloud=globalThis.omTeam;
@@ -208,44 +209,38 @@ function connectTeam(){
  }catch{denied();}
 }
 
+function platformAction(kind,label,secondary=false){
+ const name='action'+(secondary?' secondary':'');
+ const paths={restore:'restore-backup',backup:'export-backup',update:'install-update'};
+ return webApp?`<button class="${name}" type="button" data-ios="${kind}">${label}</button>`
+  :`<a class="${name}" href="/${paths[kind]}">${label}</a>`;
+}
 function renderSettings(container){
  const sources=`<form id="sources-form">
  <label for="sheet">${tr('Pautan Google Sheets Konten','Content Google Sheets link')}</label>
  <input type="url" id="sheet" value="${esc(cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
  <label for="doc">${tr('Pautan Google Sheets Skrip','Script Google Sheets link')}</label>
  <input type="url" id="doc" value="${esc(cfg.scriptSheet||cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
- <p class="note">${tr('Log masuk untuk berkongsi status. Tanda lama di telefon kekal peribadi.','Sign in to share status. Existing local marks stay private.')}</p>
  <button class="action">${tr('Simpan dan segarkan','Save and refresh')}</button>
  <p id="msg" role="status">${esc(message)}</p></form>
- <button class="action secondary" type="button" data-ios="restore">${tr('Import fail Sumber OM','Import OM source file')}</button>
- <p class="note">${tr('Fail Sumber OM menambah pautan dan salinan tab skrip.','An OM source file adds links and saved script tabs.')}</p>`;
+ ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
- <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
- <label for="ui-style">${tr('Gaya antaramuka','Interface style')}</label>
- <select id="ui-style">${uiStyles.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>
- <div ${activeUiStyle()[0]!=='glass'?'hidden':''}>
- <label for="theme">${tr('Tema warna','Color theme')}</label>
- <select id="theme">${themes.map(([id,ms,en])=>`<option value="${id}">${tr(ms,en)}</option>`).join('')}</select>
- <div class="swatches" aria-hidden="true"><span></span><span></span><span></span></div></div>`;
- const storage=`<p>${tr('Telefon menyimpan salinan jadual terakhir untuk bacaan luar talian.','The last schedule is cached for offline viewing.')}</p>
- <button class="action" type="button" data-ios="backup">${tr('Eksport sandaran','Export backup')}</button>
- <button class="action" type="button" data-ios="restore">${tr('Pulihkan sandaran','Restore backup')}</button>
- <p>${tr('Sandaran mengandungi pautan, jadual, skrip Sheets dan tanda telefon. Simpan secara sulit. Status pasukan kekal di Firebase.','Backups include links, schedule, Sheets scripts and local ticks. Keep private. Team status stays in Firebase.')}</p>
- <h3>${tr('Panduan staf','Staff guide')}</h3>
- <p>${tr('Telefon ini sahaja bermakna tanda tidak dikongsi. Untuk berkongsi, daftar e-mel yang diluluskan, sahkan melalui e-mel dan log masuk dengan sumber yang sama. Tunggu Pasukan · Bersambung sebelum log keluar.','This phone only means your ticks are private. To share, register an approved email, verify it and sign in with the same source. Wait for Team · Connected before signing out.')}</p>
- <p>${tr('Jika jadual gagal disegar, sambung internet dan tekan Segar semula. Semak akses Sheets dan Content ID unik pada kedua-dua tab. Jangan padam data aplikasi.','If refresh fails, reconnect and tap Refresh. Check Sheets access and unique Content IDs on both tabs. Keep app data intact.')}</p>
- <p id="backup-status"  role="status"></p>`;
- const update=`<p class="install-note">${tr('Dalam Safari, tekan Kongsi → Tambah ke Skrin Utama. Buka ikon OM Tracker untuk menyediakan sumber konten.','In Safari, select Share → Add to Home Screen. Open OM Tracker to set up your source.')}</p><button class="action" type="button" data-ios="update">${tr('Semak kemas kini','Check for updates')}</button>`;
- container.innerHTML=`<h1>${tr('Tetapan','Settings')}</h1>
+ <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>`;
+ const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada telefon.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>
+ ${platformAction('backup',tr('Eksport sandaran','Export backup'))}
+ ${platformAction('restore',tr('Pulihkan sandaran','Restore backup'),true)}`;
+ const update=platformAction('update',tr('Semak kemas kini','Check for updates'));
+ container.innerHTML=`<div class="settings-hero">
+ <img src="mart-front.jpg" width="1100" height="619" alt="" decoding="async">
+ <h1>${tr('Tetapan','Settings')}</h1></div>
+ <div class="settings-groups"><h2>${tr('Ruang kerja','Workspace')}</h2>
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
- ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets · Script Content','content',sources)}
- ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · '+(activeUiStyle()[0]!=='glass'?activeUiStyle()[1]:tr(...(themes.find(([id])=>id===prefs.theme)||themes[0]).slice(1))),'palette',appearance)}
+ ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets','script',sources)}
+ <h2>${tr('Tetapan app','App preferences')}</h2>
+ ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart Light','palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
- ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' 1.6.3','info',update)}
- <section class="creator-credit" aria-labelledby="creator-label">
- <span class="section-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2"/></svg></span>
- <div><h2 id="creator-label">${tr('Pencipta aplikasi','App creator')}</h2><strong>Khairul Al Amin</strong></div>
- </section>`;
+ ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' '+version,'info',update)}
+ <p class="creator-credit">${tr('Dicipta oleh','Created by')} Khairul Al Amin</p></div>`;
  const groups=[...container.querySelectorAll('details.group')];
  for(const detail of groups){
   detail.querySelector('summary').onclick=e=>{
@@ -258,17 +253,15 @@ function renderSettings(container){
  }
  if(cloud)bindTeam();
  $('#sources-form').onsubmit=save;
- for(const [id,key,fallback] of [['language','lang','ms'],['ui-style','uiStyle','prism'],['theme','theme','forest']]){
-  const field=$('#'+id);
-  field.value=prefs[key]||fallback;
-  field.onchange=()=>{
-   const draft=[$('#sheet').value,$('#doc').value];
-   prefs[key]=field.value;
-   try{put('preferences',prefs);}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
-   render();
-   [$('#sheet').value,$('#doc').value]=draft;
-  };
- }
+ const language=$('#language');
+ language.value=prefs.lang||'ms';
+ language.onchange=()=>{
+  const draft=[$('#sheet').value,$('#doc').value];
+  prefs.lang=language.value;
+  try{put('preferences',{lang:prefs.lang});}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
+  render();
+  [$('#sheet').value,$('#doc').value]=draft;
+ };
 }
 
 let checklist=get('checklist',{});
@@ -307,82 +300,113 @@ function toggleShoot(key){
  showNotice(tr('Disimpan pada telefon ini sahaja.','Saved on this phone only.'));
 }
 
-function sheetId(){return (cfg.scriptSheet||cfg.sheet)?.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1]||'';}
+function sheetReference(url){
+ const id=url?.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1];
+ return id?{id,gid:url.match(/[?#&]gid=(\d+)/)?.[1]}:null;
+}
+function scriptSource(scriptLink=cfg.scriptSheet,scheduleLink=cfg.sheet){
+ const selected=sheetReference(scriptLink||scheduleLink);
+ if(!selected)return null;
+ const schedule=sheetReference(scheduleLink);
+ const sameAsSchedule=selected.id===schedule?.id&&selected.gid===(schedule?.gid??'0');
+ const gid=scriptLink&&!sameAsSchedule?selected.gid??null:null;
+ return {id:selected.id,gid,key:gid===null?selected.id:selected.id+':'+gid};
+}
 function parseGviz(text){
  const start=text.indexOf('{'),end=text.lastIndexOf('}');
- if(start<0||end<=start)throw Error('Respons Google Sheets tidak sah');
+ if(start<0||end<=start)throw Error(tr('Respons Google Sheets tidak sah.','Invalid Google Sheets response.'));
  const data=JSON.parse(text.slice(start,end+1));
- if(data.status==='error'||!data.table)throw Error('Tab Script Content tidak dapat dibaca');
+ if(data.status==='error'||!Array.isArray(data.table?.cols)||!Array.isArray(data.table?.rows))
+  throw Error(tr('Tab Google Sheets tidak dapat dibaca.','Cannot read the Google Sheets tab.'));
  return data.table;
 }
-async function readScripts(id){
- if(!id)return;
- const body=await readText('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&sheet=Script%20Content',{cache:'no-store',credentials:'omit'});
- const table=parseGviz(body);
- const cols=table.cols.map(c=>String(c.label||'').trim().toLowerCase());
+const sheetRequests=new Map();
+function readSheetTable(id,query){
+ const url=googleOrigin+'/spreadsheets/d/'+id+'/gviz/tq?headers=1&'+query;
+ const inFlight=sheetRequests.get(url);
+ if(inFlight)return inFlight;
+ const request=readText(url,{cache:'no-store',credentials:'omit'})
+  .then(parseGviz).finally(()=>sheetRequests.delete(url));
+ sheetRequests.set(url,request);
+ return request;
+}
+
+const sheetHeader=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
+async function readScripts(source){
+ const {id,gid,key}=source,byLink=gid!==null;
+ const table=await readSheetTable(id,byLink?'gid='+gid:'sheet=Script%20Content');
+ const cols=table.cols.map(c=>sheetHeader(c?.label));
+ if(byLink&&cols.every((label,i)=>!label||label===sheetHeader(table.cols[i]?.id))&&
+  table.rows.every(row=>!(row.c??[]).some(cell=>String(cell?.v??cell?.f??'').trim())))return {sheet:key,items:{}};
  const index=(re,fallback)=>{const n=cols.findIndex(x=>re.test(x));return n<0?fallback:n;};
- const idCol=index(/^(content id|id konten|id kandungan)$/,0);
- const titleCol=index(/^(tajuk skrip|script title|tajuk)$/,1);
- const bodyCol=index(/^(skrip penuh|full script|isi skrip|skrip)$/,2);
- const noteCol=index(/^(nota|notes)$/,3);
- if(!cols.some(c=>/^(content id|id konten|id kandungan)$/.test(c))||cols.length<3||new Set([idCol,titleCol,bodyCol]).size!==3||!Array.isArray(table.rows))throw Error('Semak lajur Script Content.');
+ const idCol=index(/^(content id|id konten|id kandungan)$/,-1);
+ const titleCol=index(/^(tajuk skrip|script title|tajuk)$/,byLink?-1:1);
+ const bodyCol=index(/^(skrip penuh|full script|isi skrip|skrip)$/,byLink?-1:2);
+ const noteCol=index(/^(nota|notes)$/,byLink?-1:3);
+ const required=[idCol,titleCol,bodyCol];
+ if(cols.length<3||required.includes(-1)||new Set(required).size!==required.length)
+  throw Error(tr('Semak lajur Content ID, Tajuk Skrip dan Skrip Penuh.','Check the Content ID, Script Title and Full Script columns.'));
  const found=Object.create(null);
- for(const row of table.rows||[]){
+ for(const row of table.rows){
   const cell=n=>String(row.c?.[n]?.v??row.c?.[n]?.f??'');
-  const key=cell(idCol).trim();
-  if(!key||key.toLowerCase()==='content id'||key.toLowerCase()==='id konten')continue;
-  if(found[key])throw Error('Content ID berulang dalam Script Content: '+key);
-  found[key]={title:cell(titleCol),body:cell(bodyCol),note:cell(noteCol)};
+  const contentId=cell(idCol).trim();
+  if(!contentId||/^(content id|id konten|id kandungan)$/i.test(contentId))continue;
+  if(found[contentId])throw Error(tr('Content ID berulang dalam tab skrip','Duplicate Content ID in the script tab')+' ('+contentId+').');
+  found[contentId]={title:cell(titleCol),body:cell(bodyCol),note:cell(noteCol)};
  }
- return {sheet:id,items:found};
+ return {sheet:key,items:found};
 }
 async function loadSheetScripts(){
- const id=sheetId(),ticket=++scriptRequest;
- if(!id)return false;
+ const source=scriptSource(),ticket=++scriptRequest;
+ if(!source)return false;
  try{
-  const next=await readScripts(id);
-  if(ticket!==scriptRequest||id!==sheetId())return false;
+  const next=await readScripts(source);
+  if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
   const changed=JSON.stringify(sheetScripts)!==JSON.stringify(next);
   commit({sheetScripts:next,scriptSheetSync:Date.now()});
-  sheetScripts=next;scriptLoadError='';scriptsFailed=false;health();
+  sheetScripts=next;scriptsFailed=false;health();
   return changed?'changed':'same';
  }catch(error){
-  if(ticket!==scriptRequest||id!==sheetId())return false;
+  if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
   scriptsFailed=true;health();throw error;
  }
 }
+let readerRequest=0;
 async function openSheetScript(row){
- const id=String(row[4]||'').trim();
- if(!id){showNotice('Content ID tidak ditemui');return;}
- go('Skrip','',0,row[0],id);
- if(page!=='Skrip'||scriptDate()!==row[0])return;
- if(sheetScripts.sheet!==sheetId()||!sheetScripts.items?.[id]){
-  try{await loadSheetScripts();}catch(error){scriptLoadError=error.message;showNotice('Skrip gagal disegar: '+error.message);}
-  if(page==='Skrip')render();
+ const id=row[4],source=scriptSource()?.key,ticket=++readerRequest;
+ if(!id||!source)return;
+ if(sheetScripts.sheet!==source||!sheetScripts.items?.[id]){
+  try{await loadSheetScripts();}
+  catch(error){
+   if(ticket===readerRequest)showNotice(error.message);
+   return;
+  }
  }
- if(focusedScriptId===id&&scriptDate()===row[0])focusScript(id);
+ if(ticket!==readerRequest||scriptSource()?.key!==source)return;
+ const item=sheetScripts.sheet===source&&sheetScripts.items?.[id];
+ if(!item){showNotice(tr('Skrip untuk konten ini belum tersedia.','The script for this content is not ready.'));return;}
+ showReader({title:item.title||row[2],date:row[0],text:item.body,note:item.note});
 }
-function focusScript(id){
- if(page!=='Skrip')return;
- const target=Array.from(document.querySelectorAll('[data-script-id]')).find(el=>el.dataset.scriptId===id);
- if(!target){showNotice('Skrip tidak ditemui untuk Content ID: '+id);return;}
- target.open=true;
- target.classList.add('script-focused');
- requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'smooth'}));
-}
+
 function cards(items){
  if(!items.length)return '';
  return `<div class="card-list">${items.map(({row,key,state})=>{
   const uncertain=authLoading||(staff&&!teamReady),completed=!uncertain&&state==='done';
-  const status=!row[4]?tr('Semak ID','Check ID'):uncertain?tr('Belum disahkan','Unverified'):completed?tr('Sudah shoot','Shot'):tr('Belum shoot','To shoot');
+  const label=!row[4]?tr('Semak ID','Check ID'):uncertain?tr('Belum disahkan','Unverified'):completed?tr('Sudah shoot','Shot'):tr('Belum shoot','To shoot');
+  const scriptLabel=tr('Buka skrip','Open script');
+  const script=row[4]?`<button type="button" class="script-link" data-sheet-script="${esc(key)}" aria-label="${scriptLabel}">${icon('script')}</button>`
+   :row[5]?`<a class="script-link" href="${esc(row[5])}" aria-label="${scriptLabel}">${icon('script')}</a>`
+   :cfg.doc?`<button type="button" class="script-link" data-script="${esc(key)}" aria-label="${scriptLabel}">${icon('script')}</button>`:'';
   return `<div class="card">
-  ${['prism','indigo'].includes(activeUiStyle()[0])?'<span class="card-mark" aria-hidden="true">'+icon('video')+'</span>':''}
-  <button type="button" class="item-title" data-detail="${esc(key)}"><b>${esc(row[2])}</b><span class="meta">${[row[1],row[3]].filter(Boolean).map(esc).join(' · ')}</span></button>
-  <button type="button" class="shoot-status ${completed?'is-shot':''}" data-shoot="${esc(key)}" aria-pressed="${completed}" aria-label="${status} · ${esc(row[2])}"><span aria-hidden="true">${completed?'☑':'☐'}</span> ${status}</button>
-  ${row[4]?`<button type="button" class="script-link" data-sheet-script="${esc(key)}" aria-label="${tr('Buka skrip penuh','Open full script')}">${icon('script')}</button>`:row[5]?`<a class="script-link" href="${esc(row[5])}" aria-label="${tr('Buka skrip','Open script')}">${icon('script')}</a>`:cfg.doc?`<button type="button" class="script-link" data-script="${esc(key)}" aria-label="${tr('Skrip tarikh ini','Scripts for this date')}">${icon('script')}</button>`:''}
+   <button type="button" class="item-title" data-detail="${esc(key)}"><b>${esc(row[2])}</b>
+   <span class="meta">${[row[3],row[1]].filter(Boolean).map(esc).join(' · ')}</span>
+   <span class="card-state ${completed?'done':''}">${label}</span></button>
+   ${script||'<span></span>'}
+   <button type="button" class="shoot-status ${completed?'is-shot':''}" data-shoot="${esc(key)}" aria-pressed="${completed}" aria-label="${esc(label+' · '+row[2])}"><span class="tick-box" aria-hidden="true">${icon('check')}</span></button>
   </div>`;
  }).join('')}</div>`;
 }
+
 function empty(text,source=''){
  return `<div class="empty">${icon(source==='doc'?'script':'content')}<p>${text}</p>${source?`<button class="action" data-page="Tetapan" data-open="sources" data-source="${source}">${source==='doc'?tr('Sambung Google Docs','Connect Google Docs'):tr('Sambung Google Sheets','Connect Google Sheets')}</button>`:''}</div>`;
 }
@@ -410,15 +434,17 @@ function moveCalendarMonth(offset){
  calendarMonth=date.toISOString().slice(0,7);
  renderCalendar();
 }
+
 function renderCalendar(){
- const now=today(),selected=page==='Skrip'?scriptDate():dateFilters[page],monthStart=new Date(monthDate(calendarMonth));
+ const now=today(),selected=page==='Skrip'?scriptDate():dateFilters[page]||now;
+ const monthStart=new Date(monthDate(calendarMonth));
  const intl=new Intl.DateTimeFormat(tr('ms-MY','en-MY'),{month:'long',year:'numeric',timeZone:'UTC'});
  const week=new Intl.DateTimeFormat(tr('ms-MY','en-MY'),{weekday:'short',timeZone:'UTC'});
  const weekdays=Array.from({length:7},(_,i)=>`<span aria-hidden="true">${week.format(Date.UTC(2024,0,i+1))}</span>`);
  const blanks=Array.from({length:(monthStart.getUTCDay()+6)%7},()=>'<span></span>');
  const end=new Date(monthStart);
  end.setUTCMonth(end.getUTCMonth()+1,0);
- const activeDays=new Set(page==='Skrip'?(cfg.sheet?rows.filter(row=>sheetScripts.items?.[row[4]]).map(row=>row[0]):scriptSections().map(section=>section.date)):rows.map(row=>row[0]));
+ const activeDays=new Set(page==='Skrip'?availableScripts().map(entry=>entry.date):rows.map(row=>row[0]));
  const days=Array.from({length:end.getUTCDate()},(_,i)=>{
   const date=calendarMonth+'-'+String(i+1).padStart(2,'0');
   const hasContent=activeDays.has(date);
@@ -432,125 +458,154 @@ function renderCalendar(){
  <button data-month="1" aria-label="${tr('Bulan seterusnya','Next month')}">›</button>
  </div><div class="calendar-grid">${[...weekdays,...blanks,...days].join('')}</div>
  <div class="calendar-actions"><button class="action" data-day="${now}">${tr('Hari ini','Today')}</button>
- ${page==='Konten'?'<button data-day="">'+tr('Paparan asal','Default view')+'</button>':''}
- <button data-calendar-close>${tr('Tutup','Close')}</button></div>`;
+ ${page==='Konten'?'<button data-day="">'+tr('Paparan asal','Default view')+'</button>':''}</div>`;
 }
-function renderHeader(){
- const calendar=$('#header-calendar');
- calendar.hidden=page!=='Konten'&&page!=='Skrip';
- const selected=dateFilters[page];
- const label=selected?tr('Pilih tarikh','Choose a date')+' · '+fmt(selected):tr('Kalendar','Calendar');
- calendar.innerHTML=icon('calendar');
- calendar.setAttribute('aria-label',label);
- calendar.setAttribute('title',label);
- calendar.classList?.toggle('selected',Boolean(selected));
+function openPanel(id){
+ const dialog=$('#'+id);
+ if(dialog&&!dialog.open)dialog.showModal?.();
 }
-function selectedDate(){
- const date=page==='Skrip'?scriptDate():dateFilters[page];
- return date?`<time class="date selected-date" datetime="${date}">${fmt(date)}</time>`:'';
+function shortDate(date,withWeekday=false){
+ return new Date(date+'T12:00:00Z').toLocaleDateString(tr('ms-MY','en-MY'),{
+  ...(withWeekday?{weekday:'long'}:{}),day:'numeric',month:'short',timeZone:'UTC'
+ });
+}
+function pageHeading(title,date,calendarOnly=false){
+ const label=tr('Pilih tarikh','Choose a date');
+ return `<div class="screen-heading"><h1>${title}</h1>
+ <button id="header-calendar" type="button" class="date-picker" data-calendar aria-label="${esc(label+' · '+fmt(date))}" aria-haspopup="dialog">${icon('calendar')}${calendarOnly?'':shortDate(date)}</button></div>`;
 }
 function selectDate(date){
- if(page==='Skrip')setScriptDate(date);else dateFilters[page]=date;
  const dialog=$('#calendar-dialog');
  if(dialog.open)dialog.close();
+ if(page==='Utama'){go('Konten','',0,date);return;}
+ if(page==='Skrip')setScriptDate(date);else dateFilters[page]=date;
  render();
  $('[data-calendar]')?.focus();
  if(page==='Skrip')globalThis.scrollTo?.(0,0);
 }
-function render(){
- scriptObserver?.disconnect();
- health();connectTeam();
- if(cloud){$('#team-banner').textContent=teamLabel();$('#team-banner').classList?.toggle('live',teamReady&&!offline&&!waiting);}
- const container=$('#app');
- document.documentElement.lang=prefs.lang||'ms';
- const [uiStyle]=activeUiStyle();
- const prism=uiStyle==='prism',isIndigo=prism||uiStyle==='indigo';
- document.documentElement.dataset.theme=uiStyle==='glass'?prefs.theme||'forest':uiStyle;
- const themeColor=document.querySelector('meta[name=theme-color]');
- if(themeColor)themeColor.content=prism?'#09111e':isIndigo?'#fbfff1':'#163c31';
- renderHeader();
- $('#settings-button').innerHTML=icon('settings');
- $('#settings-button').setAttribute('aria-label',tr('Tetapan','Settings'));
- $('#settings-button').setAttribute('aria-pressed',page==='Tetapan');
- $('nav').ariaLabel=tr('Menu utama','Main menu');
- const navPages=isIndigo?[pages[1],pages[0],pages[2]]:pages;
- const dock=$('nav');
- if(dock.style){
-  dock.style.setProperty('--slot',String(Math.max(0,tabOrder().indexOf(page))));
-  dock.classList.toggle('away',page==='Tetapan');
- }
- $('nav').innerHTML=navPages.map(([ms,en])=>`<button class="${page===ms?'on':''}" data-page="${ms}" ${page===ms?'aria-current="page"':''}><span class="tab-icon">${icon(ms==='Utama'?'home':ms==='Konten'?(isIndigo?'video':'content'):'script')}</span><span>${tr(ms,en)}</span></button>`).join('');
- if(page==='Tetapan'){renderSettings(container);return;}
- if(page==='Skrip'){renderScripts(container);return;}
- const all=makeItems();
- const currentDate=listDate=today();
- if(page==='Utama'){
-  const daily=all.filter(i=>i.row[0]===currentDate);
-  const done=daily.filter(i=>i.state==='done').length;
-  const progress=daily.length?100*done/daily.length:0;
-  const pct=Math.round(progress);
-  const prismHero=`<section class="hero">
-   <div class="summary-copy"><time class="home-date" datetime="${currentDate}">${fmt(currentDate)}</time>
-   <h2>${daily.length} ${tr('konten','items')}</h2>
-   <div class="legend"><span>${tr('Sudah shoot','Shot')}</span><b>${done}</b></div>
-   <div class="legend pending"><span>${tr('Belum shoot','To shoot')}</span><b>${daily.length-done}</b></div></div>
-   <div class="prism-ring" role="progressbar" aria-label="${tr('Kemajuan shoot','Shoot progress')}" aria-valuenow="${pct}" style="--arc:${progress*3.6}deg"><b>${pct}%</b><small>${tr('Siap','Done')}</small></div>
-  </section>`;
-  container.innerHTML=(prism?prismHero:`<section class="hero">
-  <div class="hero-heading"><h2>${tr('Ringkasan konten','Content summary')}</h2>
-  <time class="home-date" datetime="${currentDate}">${fmt(currentDate)}</time></div>
-  <div class="metrics"><span><b>${daily.length}</b>${tr('Jumlah','Total')}</span><span><b>${daily.length-done}</b>${tr('Belum shoot','To shoot')}</span><span><b>${done}</b>${tr('Sudah shoot','Shot')}</span></div>
-  <div class="progress-row"><div class="progress" role="progressbar" aria-label="${tr('Kemajuan shoot','Shoot progress')}" aria-valuenow="${Math.round(progress)}"><i style="width:${progress}%"></i></div><b>${Math.round(progress)}%</b></div></section>`)+`
-  <div class="schedule-heading"><h2>${isIndigo?tr('Hari Ini','Today'):tr('Jadual hari ini',"Today's schedule")}</h2>
-  ${cfg.sheet&&!isIndigo?refreshControl('sheet'):''}</div>
-  ${daily.length?schedule(daily):empty(cfg.sheet
-    ?tr('Tiada konten hari ini.','No content is available today.')
-    :tr('Sambungkan pautan tab Content dari Google Sheets.','Connect your schedule source.'),!cfg.sheet?'sheet':'')}
-  ${cfg.sheet&&isIndigo?'<div class="home-sync">'+refreshControl('sheet')+'</div>':''}`;
+function weekStrip(date){
+ const anchor=Date.parse(date+'T00:00:00Z');
+ return `<div class="week-strip" aria-label="${tr('Tarikh mengikut minggu','Dates this week')}">${Array.from({length:7},(_,index)=>{
+  const day=new Date(anchor+(index-3)*86400000);
+  const key=day.toISOString().slice(0,10);
+  const label=day.toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'short',timeZone:'UTC'});
+  return `<button type="button" data-view-date="${key}" aria-label="${esc(fmt(key))}" ${key===date?'aria-current="date"':''}><span>${label}</span><b>${day.getUTCDate()}</b></button>`;
+ }).join('')}</div>`;
+}
+function renderHome(container,items,date){
+ const daily=items.filter(item=>item.row[0]===date);
+ const done=daily.filter(item=>item.state==='done').length;
+ const pct=daily.length?Math.round(done*100/daily.length):0;
+ const next=daily.filter(item=>item.state!=='done').slice(0,4);
+ const heading=next.length?tr('Seterusnya','Up next'):tr('Jadual hari ini','Today’s schedule');
+ container.innerHTML=pageHeading(shortDate(date,true),date,true)+weekStrip(date)+`<section class="home-card">
+ <img class="storefront" src="mart-front.jpg" width="1100" height="619" alt="" decoding="async" fetchpriority="high">
+ <div class="shoot-progress">
+ <div><p>${tr('Kemajuan shoot','Shooting progress')}</p><h2>${tr(done+' daripada '+daily.length+' siap',done+' of '+daily.length+' shot')}</h2>
+ <p class="progress-remaining">${tr((daily.length-done)+' lagi untuk shoot',(daily.length-done)+' left to shoot')}</p></div>
+ <div class="progress-ring" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}" style="--arc:${pct}%"><strong>${pct}%</strong></div></div></section>
+ <div class="schedule-heading"><h2>${heading}</h2>${daily.length?`<button type="button" class="text-action" data-view-date="${date}">${tr('Lihat semua','View all')} (${daily.length}) ${icon('chevron')}</button>`:''}</div>
+ ${daily.length?cards(next.length?next:daily.slice(0,4)):empty(cfg.sheet
+  ?tr('Tiada konten hari ini.','No content today.'):tr('Sambungkan sumber jadual.','Connect your schedule source.'),cfg.sheet?'':'sheet')}
+ ${cfg.sheet?refreshControl('sheet'):''}`;
+}
+function renderContent(container){
+ const date=dateFilters.Konten||listDate;
+ const heading=pageHeading(tr('Konten','Content'),date);
+ const art='<img class="content-art" src="mart-truck.jpg" width="1080" height="360" alt="" loading="lazy" decoding="async">';
+ if(!cfg.sheet){
+  container.innerHTML=heading+empty(tr('Sumber jadual belum disediakan.','The schedule source has not been set.'),'sheet')+art;
   return;
  }
- function filter(id,label,options,selected){
-  return `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${options.map(value=>`<option ${value===selected?'selected':''}>${esc(value)}</option>`).join('')}</select>`;
- }
- const filtered=all.filter(({row,state})=>(!dateFilters.Konten||row[0]===dateFilters.Konten)&&(!host||row[3]===host)&&(!kind||row[1]===kind)&&
-  (!status||state===status)&&row.slice(1,4).join(' ').toLowerCase().includes(query.toLowerCase()));
+ const searchLabel=tr('Cari konten','Search content');
+ container.innerHTML=heading+`<div class="list-tools">
+ <div class="search-row"><form id="find-content" class="search" role="search">${icon('search')}
+ <input type="search" id="query" value="${esc(query)}" aria-label="${searchLabel}" placeholder="${searchLabel}"></form>
+ <button type="button" id="open-filters" class="icon-button" data-open-panel="filter-dialog" aria-label="${tr('Tapis konten','Filter content')}" aria-haspopup="dialog">${icon('filter')}</button></div>
+ <div id="status-filters" class="status-filters" role="group" aria-label="${tr('Status shoot','Shooting status')}"></div></div>
+ <div id="content-list"></div>${art}`;
+ const select=(id,label,values,value)=>`<label for="${id}">${label}</label><select id="${id}">
+ <option value="">${tr('Semua','All')}</option>${values.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+ $('#filter-title').textContent=tr('Tapis konten','Filter content');
+ $('#content-filters').innerHTML=select('host',tr('Host','Host'),[...new Set(rows.map(r=>r[3]).filter(Boolean))],host)
+  +select('kind',tr('Jenis','Type'),[...new Set(rows.map(r=>r[1]).filter(Boolean))],kind)
+  +`<button type="submit" class="action">${tr('Guna penapis','Apply filters')}</button>`;
+ $('#content-filters').onsubmit=e=>{
+  e.preventDefault();
+  host=$('#host').value;kind=$('#kind').value;
+  $('#filter-dialog').close();
+  drawContent();
+ };
+ const input=$('#query');
+ let scheduled=false;
+ input.oninput=()=>{
+  query=input.value;
+  if(scheduled)return;
+  scheduled=true;
+  (globalThis.requestAnimationFrame||setTimeout)(()=>{
+   scheduled=false;
+   if(page==='Konten'&&input.isConnected)drawContent();
+  });
+ };
+ $('#find-content').onsubmit=e=>{e.preventDefault();query=input.value.trim();drawContent();};
+ drawContent();
+}
+function drawContent(){
+ const selected=dateFilters.Konten,limit=upcomingLimit(listDate),term=query.trim().toLowerCase();
+ const matches=makeItems().filter(({row})=>(!host||row[3]===host)&&(!kind||row[1]===kind)&&
+  (!term||row.slice(1,5).join(' ').toLowerCase().includes(term)));
+ const visible=matches.filter(({row})=>selected?row[0]===selected:row[0]>=listDate&&row[0]<=limit);
+ const done=visible.filter(item=>item.state==='done').length;
+ const options=[['',tr('Semua','All'),visible.length],['pending',tr('Belum shoot','To shoot'),visible.length-done],['done',tr('Sudah shoot','Shot'),done]];
+ $('#status-filters').innerHTML=options.map(([value,label,count])=>`<button type="button" data-status="${value}" aria-pressed="${status===value}">${label} ${count}</button>`).join('');
  const byDate=new Map();
- for(const item of filtered){
-  if(!byDate.has(item.row[0]))byDate.set(item.row[0],[]);
-  byDate.get(item.row[0]).push(item);
+ for(const item of visible){
+  if(status&&item.state!==status)continue;
+  const day=item.row[0];
+  if(!byDate.has(day))byDate.set(day,[]);
+  byDate.get(day).push(item);
  }
  const dates=[...byDate.keys()].sort();
- const limit=upcomingLimit(currentDate);
- const selected=dateFilters.Konten;
- const upcoming=dates.filter(date=>date>currentDate&&(selected||date<=limit));
- const later=!selected&&dates.find(date=>date>limit);
- const firstDate=byDate.has(currentDate)?currentDate:selected||upcoming[0];
- function dateGroup(title,days){
-  if(!days.length)return '';
-  return (title?`<h2>${title}</h2>`:'')+days.map(date=>{
-   const day=`<time datetime="${date}">${fmt(date)}</time>`;
-   const heading=`<h3>${day}</h3>`;
-   const row=date===firstDate?`<div class="content-date-row">${refreshControl('sheet',heading)}</div>`:heading;
-   return `<section class="date-group">${row}${schedule(byDate.get(date))}</section>`;
-  }).join('');
+ const list=dates.map((date,index)=>{
+  const heading=`<h3><time datetime="${date}">${fmt(date)}</time></h3>`;
+  return `<section class="date-group">${index===0?`<div class="content-date-row">${refreshControl('sheet',heading)}</div>`:heading}${schedule(byDate.get(date))}</section>`;
+ }).join('');
+ const later=!selected&&matches.map(i=>i.row[0]).filter(day=>day>limit).sort()[0];
+ $('#content-list').innerHTML=(list||refreshControl('sheet')+empty(tr('Tiada konten untuk pilihan ini.','No content matches this selection.')))
+  +(later?`<button type="button" class="date-picker more-dates" data-calendar data-calendar-month="${later.slice(0,7)}" aria-haspopup="dialog">${icon('calendar')}${tr('Lihat tarikh seterusnya','See later dates')}</button>`:'');
+}
+function render(){
+ scriptObserver?.disconnect();
+ health();
+ connectTeam();
+ if(cloud){
+  $('#team-banner').textContent=teamLabel();
+  $('#team-banner').classList?.toggle('live',teamReady&&!offline&&!waiting);
  }
- const list=dateGroup(tr('Hari ini','Today'),byDate.has(currentDate)?[currentDate]:[])
-  +dateGroup(tr('Akan datang','Upcoming'),upcoming)
-  +dateGroup('',selected&&selected<currentDate&&byDate.has(selected)?[selected]:[])
-  +(later?`<button type="button" class="date-picker more-dates" data-calendar data-calendar-month="${later.slice(0,7)}" aria-haspopup="dialog"><span class="calendar-icon" aria-hidden="true"></span>${tr('Lihat tarikh seterusnya','See later dates')}</button>`:'');
- container.innerHTML=selectedDate()+(cfg.sheet?`<div class="list-tools">
- <form id="find-content" class="search">${icon('search')}<input type="search" id="query" value="${esc(query)}" aria-label="${tr('Cari konten','Search content')}" placeholder="${tr('Cari konten','Search content')}"><button>${tr('Cari','Search')}</button></form>
- <div class="filters">${filter('host',tr('Host','Host'),[...new Set(rows.map(r=>r[3]).filter(Boolean))],host)}
- ${filter('kind',tr('Jenis','Type'),[...new Set(rows.map(r=>r[1]).filter(Boolean))],kind)}
- <select id="status" aria-label="Status"><option value="">${tr('Status','Status')}</option><option value="pending">${tr('Belum shoot','To shoot')}</option><option value="done">${tr('Sudah shoot','Shot')}</option></select></div></div>
- ${byDate.has(firstDate)?'':`<div class="content-date-row">${refreshControl('sheet')}</div>`}
- ${list||empty(tr('Tiada konten untuk pilihan ini.','No content matches this selection.'))}`:empty(tr('Sumber jadual belum disediakan.','The schedule source has not been set.'),'sheet'));
- if(!cfg.sheet)return;
- $('#status').value=status;
- $('#host').onchange=e=>{host=e.target.value;render();};
- $('#kind').onchange=e=>{kind=e.target.value;render();};
- $('#status').onchange=e=>{status=e.target.value;render();};
- $('#find-content').onsubmit=e=>{e.preventDefault();query=$('#query').value.trim();render();};
+ const lang=prefs.lang||'ms',settings=page==='Tetapan',active=settings?previousPage:page;
+ document.documentElement.lang=lang;
+ document.documentElement.dataset.theme='one-mart';
+ const gear=$('#settings-button');
+ gear.innerHTML=icon('settings');
+ gear.setAttribute('aria-label',tr('Tetapan','Settings'));
+ gear.setAttribute('aria-expanded',settings);
+ const dock=$('nav');
+ dock.ariaLabel=tr('Menu utama','Main menu');
+ if(!dock.dataset||dock.dataset.state!==active+lang){
+  dock.innerHTML=pages.map(([ms,en])=>`<button type="button" class="${active===ms?'on ':''}${ms==='Utama'?'home-tab':''}" data-page="${ms}" ${active===ms?'aria-current="page"':''}><span class="tab-icon">${icon(ms==='Utama'?'home':ms==='Konten'?'video':'script')}</span><span>${tr(ms,en)}</span></button>`).join('');
+  if(dock.dataset)dock.dataset.state=active+lang;
+ }
+ if(settings){
+  $('#settings-dialog').setAttribute('aria-label',tr('Tetapan','Settings'));
+  renderSettings($('#settings-content'));
+  openPanel('settings-dialog');
+  return;
+ }
+ const container=$('#app');
+ listDate=today();
+ if(page==='Skrip'){renderScripts(container);return;}
+ if(page==='Utama'){renderHome(container,makeItems(),listDate);return;}
+ renderContent(container);
 }
 
 const scriptMonths=[
@@ -600,182 +655,265 @@ function scriptSections(){
  }
  return sections.map(section=>({...section,text:section.lines.join('\n').trim()})).filter(section=>section.text);
 }
-function displayScripts(box){
- const search=scriptQuery.trim().toLowerCase(), date=scriptDate();
- const sections=scriptSections().filter(section=>section.date===date&&
-  [section.title,section.text].some(value=>value.toLowerCase().includes(search)));
- box.innerHTML=sections.map(section=>`<details class="script-entry" ${date?'open':''}><summary>${icon('script')}<strong>${esc(section.title)}</strong></summary>
- <article>${section.link?`<a href="${esc(section.link)}">${tr('Buka tab asal','Open original tab')}</a>\n\n`:''}${esc(section.text)}</article></details>`).join('')
-  ||empty(date?tr('Tiada skrip sepadan pada tarikh ini.','No scripts match on this date.'):tr('Tiada skrip sepadan.','No scripts match.'));
+
+function availableScripts(){
+ if(!cfg.scriptSheet&&!cfg.sheet)return scriptSections();
+ const source=scriptSource();
+ if(!source||sheetScripts.sheet!==source.key)return [];
+ return rows.flatMap(row=>{
+  const item=row[4]&&sheetScripts.items?.[row[4]];
+  return item?[{title:item.title||row[2],date:row[0],text:item.body,note:item.note,id:row[4]}]:[];
+ });
+}
+function showReader(entry){
+ $('#reader-title').textContent=entry.title;
+ $('#reader-date').textContent=entry.date?fmt(entry.date):'';
+ $('#reader-body').textContent=entry.text;
+ $('#reader-note').textContent=entry.note||'';
+ const link=$('#reader-source');
+ link.hidden=!entry.link;
+ if(entry.link){
+  link.href=entry.link;
+  link.textContent=tr('Buka tab asal','Open original tab');
+ }else{
+  link.removeAttribute?.('href');
+ }
+ openPanel('script-reader');
+}
+function scriptEmpty(date,entries,term){
+ const next=!term&&entries.map(entry=>entry.date).filter(day=>day>date).sort()[0];
+ const title=term?tr('Tiada skrip sepadan','No matching scripts'):tr('Tiada skrip pada ','No scripts on ')+shortDate(date);
+ return `<div class="empty empty-illustrated">
+ <img src="mart-delivery.jpg" width="900" height="820" alt="" decoding="async">
+ <h2>${title}</h2>
+ ${next?`<p>${tr('Skrip seterusnya pada ','Next scripts on ')}${shortDate(next,true)}.</p>`:''}
+ ${next?`<button class="action" type="button" data-script-date="${next}">${tr('Lihat','View')} ${shortDate(next)}</button>`:''}
+ </div>`;
 }
 let scriptObserver=null,scriptLimit=36;
-function renderSheetScriptList(container){
- const date=scriptDate();
- const entries=rows.filter(row=>row[4]&&sheetScripts.sheet===sheetId()&&sheetScripts.items?.[row[4]])
-  .filter(row=>row[0]===date);
- container.innerHTML=selectedDate()+'<div class="script-tools">'+refreshControl('scripts')+'</div>'
-  +'<div class="search script-search">'+icon('search')+'<input id="script-search" type="search" value="'+esc(scriptQuery)+'" aria-label="'+tr('Cari skrip','Search scripts')+'" placeholder="'+tr('Cari skrip','Search scripts')+'"></div>'
-  +'<div id="scripts"></div>';
- const box=$('#scripts');
- // Search all rows, but only lay out a window of scripts at a time.
- const entryHTML=row=>{const item=sheetScripts.items[row[4]];
-  return '<details class="script-entry" data-script-id="'+esc(row[4])+'" '+(row[4]===focusedScriptId?'open':'')+'><summary>'+icon('script')+'<strong>'+esc(item.title||row[2])+'</strong></summary><article>'+esc(item.body)+(item.note?'\n\nNOTA\n'+esc(item.note):'')+'</article></details>';
+function displayScripts(box){
+ scriptObserver?.disconnect();
+ const date=scriptDate(),term=scriptQuery.trim().toLowerCase(),entries=availableScripts();
+ const matches=entries.filter(entry=>entry.date===date&&(!term||
+  [entry.title,entry.text,entry.note,entry.id].some(value=>String(value||'').toLowerCase().includes(term))));
+ const card=(entry,index)=>`<button class="script-entry" type="button" data-reader-index="${index}" aria-haspopup="dialog">${icon('script')}<strong>${esc(entry.title)}</strong></button>`;
+ box.innerHTML=matches.slice(0,scriptLimit).map(card).join('')||scriptEmpty(date,entries,term);
+ box.onclick=event=>{
+  const button=event.target.closest('[data-reader-index]');
+  if(button){
+   const entry=matches[Number(button.dataset.readerIndex)];
+   if(entry)showReader(entry);
+  }
  };
- function draw(){
-  scriptObserver?.disconnect();
-  const term=scriptQuery.trim().toLowerCase();
-  const matches=term?entries.filter(row=>{
-   const item=sheetScripts.items[row[4]];
-   return [row[2],row[4],item.title,item.body,item.note].some(v=>String(v||'').toLowerCase().includes(term));
-  }):entries.slice();
-  if(focusedScriptId){
-   const index=matches.findIndex(r=>r[4]===focusedScriptId);
-   if(index>0)matches.unshift(...matches.splice(index,1));
-  }
-  box.innerHTML=matches.slice(0,scriptLimit).map(entryHTML).join('')||empty(term?tr('Tiada skrip sepadan pada tarikh ini.','No matching scripts on this date.'):tr('Tiada skrip pada tarikh ini. Pilih tarikh lain melalui kalendar.','No scripts for this date. Choose another date in the calendar.'));
-  if(matches.length<=scriptLimit)return;
-  const more=document.createElement('button');
-  more.className='action secondary';more.textContent=tr('Lagi skrip','More scripts');box.append(more);
-  const extend=()=>{
-   if(!more.isConnected||page!=='Skrip'||box!==$('#scripts'))return;
-   more.insertAdjacentHTML('beforebegin',matches.slice(scriptLimit,scriptLimit+36).map(entryHTML).join(''));
-   scriptLimit+=36;
-   if(matches.length<=scriptLimit){scriptObserver?.disconnect();more.remove();}
-  };
-  more.onclick=extend;
-  if('IntersectionObserver' in globalThis){
-   scriptObserver=new IntersectionObserver(list=>{if(list.some(e=>e.isIntersecting))extend();},{rootMargin:'480px'});
-   scriptObserver.observe(more);
-  }
+ if(matches.length<=scriptLimit)return;
+ const more=document.createElement('button');
+ more.className='action secondary';more.textContent=tr('Lagi skrip','More scripts');
+ box.append(more);
+ const extend=()=>{
+  if(!more.isConnected||page!=='Skrip'||box!==$('#scripts'))return;
+  more.insertAdjacentHTML('beforebegin',matches.slice(scriptLimit,scriptLimit+36)
+   .map((entry,index)=>card(entry,scriptLimit+index)).join(''));
+  scriptLimit+=36;
+  if(matches.length<=scriptLimit){scriptObserver?.disconnect();more.remove();}
+ };
+ more.onclick=extend;
+ if('IntersectionObserver' in globalThis){
+  scriptObserver=new IntersectionObserver(list=>{if(list.some(entry=>entry.isIntersecting))extend();},{rootMargin:'300px'});
+  scriptObserver.observe(more);
  }
- $('#script-search').oninput=e=>{scriptQuery=e.target.value;scriptLimit=36;draw();};
- draw();
 }
 function renderScripts(container){
  scriptDay=today();
- if(cfg.scriptSheet||cfg.sheet){renderSheetScriptList(container);return;}
- container.innerHTML=selectedDate();
- if(!cfg.doc){container.innerHTML+=empty(tr('Sumber skrip belum disediakan.','The script source has not been set.'),'doc');return;}
- const doc=cfg.doc.match(/document\/d\/([\w-]+)/);
- const source=`<p class="script-source">${icon('script')} <a href="${esc(cfg.doc)}">${doc?'Google Docs':'Google Drive'}</a></p>`;
- if(!doc){container.innerHTML+=source;return;}
+ const date=scriptDate();
+ const heading=pageHeading(tr('Skrip','Scripts'),date);
+ const usingSheet=Boolean(cfg.scriptSheet||cfg.sheet);
+ const doc=cfg.doc?.match(/document\/d\/([\w-]+)/);
+ if(!usingSheet&&!cfg.doc){
+  container.innerHTML=heading+empty(tr('Sumber skrip belum disediakan.','The script source has not been set.'),'doc');
+  return;
+ }
+ const label=tr('Cari skrip','Search scripts');
  const saved=get('scriptTabs',{});
- const imported=saved.document===doc[1]&&saved.tabs?.length;
- container.innerHTML+=`<div class="script-tools">${source}${imported?`<p class="note">${tr('Salinan tab semasa import. Buka tab asal untuk versi terkini.','Tab copies from import. Open the original tab for the latest version.')}</p>`:refreshControl('doc')}</div>`;
- container.innerHTML+=`<div class="search script-search">${icon('search')}<input id="script-search" type="search" value="${esc(scriptQuery)}" aria-label="${tr('Cari skrip','Search scripts')}" placeholder="${tr('Cari skrip','Search scripts')}"></div><div id="scripts"></div>`;
- const box=$('#scripts');
- $('#script-search').oninput=e=>{scriptQuery=e.target.value;displayScripts(box);};
+ const imported=doc&&saved.document===doc[1]&&saved.tabs?.length;
+ const source=usingSheet?refreshControl('scripts'):`<p class="script-source"><a href="${esc(cfg.doc)}">${doc?'Google Docs':'Google Drive'}</a></p>${doc&&!imported?refreshControl('doc'):''}`;
+ container.innerHTML=heading+`<div class="search script-search">${icon('search')}<input id="script-search" type="search" value="${esc(scriptQuery)}" aria-label="${label}" placeholder="${label}"></div>
+ <div id="scripts"></div><div class="script-tools">${source}</div>`;
+ const box=$('#scripts'),input=$('#script-search');
+ let scheduled=false;
+ input.oninput=()=>{
+  scriptQuery=input.value;
+  scriptLimit=36;
+  if(scheduled)return;
+  scheduled=true;
+  (globalThis.requestAnimationFrame||setTimeout)(()=>{
+   scheduled=false;
+   if(box.isConnected&&page==='Skrip')displayScripts(box);
+  });
+ };
  displayScripts(box);
- if(!imported)showScripts(doc[1]);
+ if(!usingSheet&&doc&&!imported)showScripts(doc[1]);
 }
 
-// One horizontal gesture changes at most one page. Let the WebView own vertical scroll.
-function tabOrder(){
- return ['prism','indigo'].includes(activeUiStyle()[0])?['Utama','Konten','Skrip']:['Konten','Utama','Skrip'];
-}
+const tabOrder=()=>pages.map(([id])=>id);
 const reduced=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let slide=null,ghost=null,drag=null,suppressUntil=0,previousPage='Utama';
 function stopSlide(){
- slide?.cancel();slide=null;ghost?.remove();ghost=null;
+ slide?.cancel();slide=null;
+ ghost?.remove();ghost=null;
 }
-function go(target,open='',offset=0,requestedDate='',requestedId=''){
- const main=$('#app'),order=tabOrder(),from=page;
- if(from==='Skrip'&&target!==from)scriptObserver?.disconnect();
- if(target===from&&target==='Tetapan')target=previousPage;
- if(target==='Skrip'){
-  const chosen=requestedDate&&(requestedDate===today()||dateFilters.Konten===requestedDate);
-  setScriptDate(chosen?requestedDate:'');
-  if(chosen)focusedScriptId=requestedId;
-  if(from==='Skrip')render();
+function go(target,open='',offset=0,requestedDate=''){
+ const main=$('#app'),from=page,order=tabOrder();
+ ++readerRequest;
+ if(target==='Tetapan'){
+  if(from!=='Tetapan')previousPage=from;
+  settingsGroup=open;
+  page=target;
+  render();
+  return;
  }
- if(target===from&&!open){main.style.transform='';scrollTo({top:0,behavior:reduced()?'instant':'smooth'});return;}
+ if(from==='Tetapan'&&$('#settings-dialog').open){
+  page=target;
+  $('#settings-dialog').close();
+ }
+ if(target==='Skrip'&&(target!==from||requestedDate))setScriptDate(requestedDate);
+ if(target==='Konten'&&requestedDate)dateFilters.Konten=requestedDate;
+ if(target===from&&!requestedDate){
+  if(main.style)main.style.transform='';
+  globalThis.scrollTo?.({top:0,behavior:reduced()?'instant':'smooth'});
+  return;
+ }
  stopSlide();
- const dir=target==='Tetapan'?1:from==='Tetapan'?-1:Math.sign(order.indexOf(target)-order.indexOf(from));
- const motion=main.animate&&!reduced();
- const width=Math.min(innerWidth,850);
- const timing={duration:offset?265:330,easing:'cubic-bezier(.2,.78,.2,1)'};
- scrollPositions[from]=window.scrollY;
+ const direction=Math.sign(order.indexOf(target)-order.indexOf(from));
+ const motion=from!=='Tetapan'&&direction!==0&&main.animate&&!reduced();
+ const timing={duration:offset?205:250,easing:'cubic-bezier(.2,.75,.25,1)'};
+ if(from!=='Tetapan')scrollPositions[from]=globalThis.scrollY||0;
+ let width=0;
  if(motion){
   const rect=main.getBoundingClientRect();
+  width=rect.width;
   ghost=document.createElement('main');
-  ghost.inert=true;ghost.setAttribute('aria-hidden','true');
-  ghost.style.cssText='position:fixed;pointer-events:none;margin:0;top:'+rect.top+'px;left:'+(rect.left-offset)+'px;width:'+rect.width+'px';
+  ghost.className='page-ghost';
+  ghost.inert=true;
+  ghost.setAttribute('aria-hidden','true');
+  ghost.style.cssText='position:fixed;top:'+rect.top+'px;left:'+(rect.left-offset)+'px;width:'+width+'px';
   while(main.firstChild)ghost.append(main.firstChild);
-  ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  ghost.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
   document.body.append(ghost);
  }
- main.style.transform='';
- if(target==='Tetapan'){if(from!=='Tetapan')previousPage=from;settingsGroup=open;}
+ if(main.style)main.style.transform='';
  page=target;
  render();
- scrollTo(0,open?0:scrollPositions[page]||0);
- if(target==='Skrip'&&requestedDate&&requestedDate!==scriptDate()){
-  calendarMonth=requestedDate.slice(0,7);
-  renderCalendar();
-  $('#calendar-dialog').showModal();
- }
- if(page==='Skrip'&&!focusedScriptId&&sheetId()&&sheetScripts.sheet!==sheetId())refresh('scripts',true);
+ if(from!=='Tetapan'||requestedDate)
+  globalThis.scrollTo?.(0,requestedDate?0:scrollPositions[target]||0);
+ const source=target==='Skrip'&&scriptSource();
+ if(source&&sheetScripts.sheet!==source.key)refresh('scripts',true);
  if(motion){
-  const old=ghost;
-  old.animate([{transform:'translate3d('+offset+'px,0,0)',opacity:1},{transform:'translate3d('+(-dir*width)+'px,0,0)',opacity:.12}],timing).onfinish=()=>old.remove();
-  slide=main.animate([{transform:'translate3d('+(dir*width+offset)+'px,0,0)',opacity:.6},{transform:'translate3d(0,0,0)',opacity:1}],timing);
+  const outgoing=ghost;
+  outgoing.animate([{transform:'translate3d('+offset+'px,0,0)',opacity:1},
+   {transform:'translate3d('+(-direction*width)+'px,0,0)',opacity:.75}],timing).onfinish=()=>{
+   outgoing.remove();
+   if(ghost===outgoing)ghost=null;
+  };
+  slide=main.animate([{transform:'translate3d('+(direction*width+offset)+'px,0,0)',opacity:.8},
+   {transform:'translate3d(0,0,0)',opacity:1}],timing);
  }
 }
-function releaseDrag(){
+function releaseDrag(animate=true){
+ if(!drag)return;
  const main=$('#app');
- if(drag?.offset&&main.animate&&!reduced())main.animate([{transform:main.style.transform},{transform:'translate3d(0,0,0)'}],{duration:210,easing:'ease-out'});
- main.style.transform='';drag=null;
+ if(drag.frame)globalThis.cancelAnimationFrame?.(drag.frame);
+ if(animate&&drag.offset&&main.animate&&!reduced())
+  slide=main.animate([{transform:main.style.transform},{transform:'translate3d(0,0,0)'}],{duration:170,easing:'ease-out'});
+ main.style.transform='';
+ drag=null;
 }
-document.addEventListener('touchstart',e=>{
- if(drag)releaseDrag();
- if(e.touches.length!==1||page==='Tetapan'||e.target.closest('dialog,input,textarea,select,article,nav,header,[contenteditable]'))return;
- const t=e.touches[0];
- if(t.clientX<18||t.clientX>innerWidth-18)return;
- drag={x:t.clientX,y:t.clientY,time:e.timeStamp,axis:'',page,atTop:window.scrollY===0,offset:0};
+document.addEventListener('touchstart',event=>{
+ if(drag)releaseDrag(false);
+ if(event.touches.length!==1||page==='Tetapan'||$('dialog[open]')||
+    event.target.closest('input,textarea,select,article,nav,header,[contenteditable]'))return;
+ const touch=event.touches[0];
+ if(touch.clientX<20||touch.clientX>innerWidth-20)return;
+ drag={x:touch.clientX,y:touch.clientY,time:event.timeStamp,axis:'',page,atTop:window.scrollY<=0,offset:0,frame:0};
 },{passive:true});
-document.addEventListener('touchmove',e=>{
+document.addEventListener('touchmove',event=>{
  if(!drag)return;
- if(e.touches.length!==1||page!==drag.page){releaseDrag();return;}
- const dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
- if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>9)drag.axis=Math.abs(dx)>1.45*Math.abs(dy)?'x':'y';
+ if(event.touches.length!==1||page!==drag.page){releaseDrag(false);return;}
+ const dx=event.touches[0].clientX-drag.x,dy=event.touches[0].clientY-drag.y;
+ if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10){
+  drag.axis=Math.abs(dx)>1.35*Math.abs(dy)?'x':'y';
+  if(drag.axis==='x')stopSlide();
+ }
  if(drag.axis!=='x')return;
- if(e.cancelable)e.preventDefault();
+ if(event.cancelable)event.preventDefault();
  if(reduced())return;
- stopSlide();
  const order=tabOrder(),valid=order[order.indexOf(page)-Math.sign(dx)];
- drag.offset=Math.sign(dx)*Math.min(Math.abs(dx)*.68,innerWidth*(valid ? .32 : .06));
- $('#app').style.transform='translate3d('+drag.offset+'px,0,0)';
+ drag.offset=Math.sign(dx)*Math.min(Math.abs(dx)*(valid ? .82 : .28),innerWidth*(valid ? .42 : .08));
+ if(!drag.frame)drag.frame=requestAnimationFrame(()=>{
+  $('#app').style.transform='translate3d('+drag.offset+'px,0,0)';
+  drag.frame=0;
+ });
 },{passive:false});
-document.addEventListener('touchcancel',()=>{if(drag)releaseDrag();},{passive:true});
-document.addEventListener('touchend',e=>{
+document.addEventListener('touchcancel',()=>releaseDrag(),{passive:true});
+document.addEventListener('touchend',event=>{
  if(!drag)return;
- const dx=e.changedTouches[0].clientX-drag.x,dy=e.changedTouches[0].clientY-drag.y;
+ const dx=event.changedTouches[0].clientX-drag.x,dy=event.changedTouches[0].clientY-drag.y;
  const order=tabOrder(),target=order[order.indexOf(page)-Math.sign(dx)];
  if(drag.axis==='x'){
-  suppressUntil=performance.now()+320;
-  const fast=Math.abs(dx)>32&&Math.abs(dx)/Math.max(1,e.timeStamp-drag.time)>.45;
-  if(page===drag.page&&target&&(Math.abs(dx)>innerWidth*.18||fast)){
-   const offset=drag.offset;drag=null;focusedScriptId='';go(target,'',offset);return;
+  suppressUntil=performance.now()+260;
+  const fast=Math.abs(dx)>34&&Math.abs(dx)/Math.max(1,event.timeStamp-drag.time)>.52;
+  if(page===drag.page&&target&&(Math.abs(dx)>innerWidth*.16||fast)){
+   const offset=drag.offset;
+   if(drag.frame)globalThis.cancelAnimationFrame?.(drag.frame);
+   drag=null;
+   go(target,'',offset);
+   return;
   }
- }else if(drag.atTop&&dy>85&&dy>Math.abs(dx)*1.5){
+ }else if(drag.atTop&&dy>90&&dy>Math.abs(dx)*1.5){
   refresh(page==='Skrip'?(cfg.scriptSheet||cfg.sheet?'scripts':'doc'):'sheet');
  }
  releaseDrag();
 },{passive:true});
-document.addEventListener('click',e=>{
- if(e.detail&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}
+document.addEventListener('click',event=>{
+ if(event.detail&&performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
 },true);
-document.onclick=e=>{
- const shoot=e.target.closest('[data-shoot]');
+
+function closeTopPanel(){
+ const panels=document.querySelectorAll('dialog[open]');
+ const dialog=panels[panels.length-1];
+ if(dialog){dialog.close();return true;}
+ return false;
+}
+document.addEventListener('close',event=>{
+ if(event.target.id==='settings-dialog'&&page==='Tetapan')go(previousPage);
+},true);
+document.onclick=event=>{
+ const target=event.target;
+ const dialog=target.closest('dialog[open]');
+ if(dialog===target){
+  const r=dialog.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom){
+   dialog.close();
+   return;
+  }
+ }
+ const opener=target.closest('[data-open-panel]');
+ if(opener){openPanel(opener.dataset.openPanel);return;}
+ const dayView=target.closest('[data-view-date]');
+ if(dayView){go('Konten','',0,dayView.dataset.viewDate);return;}
+ const nextScript=target.closest('[data-script-date]');
+ if(nextScript){selectDate(nextScript.dataset.scriptDate);return;}
+ const statusButton=target.closest('[data-status]');
+ if(statusButton){status=statusButton.dataset.status;drawContent();return;}
+ const shoot=target.closest('[data-shoot]');
  if(shoot){toggleShoot(shoot.dataset.shoot);return;}
- const calendar=e.target.closest('[data-calendar]');
+ const calendar=target.closest('[data-calendar]');
  if(calendar){
   calendarMonth=calendar.dataset.calendarMonth||(dateFilters[page]||today()).slice(0,7);
   renderCalendar();
-  $('#calendar-dialog').showModal();
+  openPanel('calendar-dialog');
   return;
  }
- const month=e.target.closest('[data-month]');
+ const month=target.closest('[data-month]');
  if(month){
   moveCalendarMonth(Number(month.dataset.month));
   const next=$('[data-month="'+month.dataset.month+'"]');
@@ -783,27 +921,26 @@ document.onclick=e=>{
   focusTarget.focus();
   return;
  }
- const day=e.target.closest('[data-day]');
+ const day=target.closest('[data-day]');
  if(day){selectDate(day.dataset.day);return;}
- if(e.target.closest('[data-calendar-close]')){$('#calendar-dialog').close();return;}
- const link=e.target.closest('[data-page]');
+ const link=target.closest('[data-page]');
  if(link){
-  focusedScriptId='';
   go(link.dataset.page,link.dataset.open);
   if(link.dataset.source)$('#'+link.dataset.source).focus();
   return;
  }
- if(e.target.closest('[data-refresh]')){refresh(e.target.closest('[data-refresh]').dataset.refresh);return;}
- const item=e.target.closest('[data-detail],[data-script],[data-sheet-script]');
+ const refreshButton=target.closest('[data-refresh]');
+ if(refreshButton){refresh(refreshButton.dataset.refresh);return;}
+ const item=target.closest('[data-detail],[data-script],[data-sheet-script]');
  if(!item)return;
  const match=makeItems().find(i=>i.key===(item.dataset.detail||item.dataset.script||item.dataset.sheetScript));
  if(!match)return;
  const [date,type,title,owner]=match.row;
  if(item.dataset.sheetScript){openSheetScript(match.row);return;}
-  if(item.dataset.script){go('Skrip','',0,date);return;}
- $('#detail-body').textContent=[title,fmt(date),type,owner].filter(Boolean).join(' · ');
- $('#detail-close').textContent=tr('Tutup','Close');
- $('#detail').showModal();
+ if(item.dataset.script){go('Skrip','',0,date);return;}
+ $('#detail-title').textContent=title;
+ $('#detail-body').textContent=[fmt(date),type,owner].filter(Boolean).join(' · ');
+ openPanel('detail');
 };
 function parseDate(v){let m=String(v).match(/^Date\((\d+),(\d+),(\d+)/);if(m)return m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+m[3].padStart(2,'0');if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;m=String(v).match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}
 function validSheetLink(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='docs.google.com'&&/^\/spreadsheets\/d\/[\w-]+/.test(u.pathname);}catch{return false;}}
@@ -815,26 +952,31 @@ function validDoc(url){
  }catch{return false;}
 }
 async function loadSheet(url){
- const u=new URL(url),id=u.pathname.match(/^\/spreadsheets\/d\/([\w-]+)/)?.[1];
- if(u.protocol!=='https:'||u.hostname!=='docs.google.com'||!id)throw Error(tr('Semak pautan Google Sheets.','Check your Google Sheets link.'));
- const gid=u.href.match(/[?#&]gid=(\d+)/)?.[1]||'0';
- let data;
+ if(!validSheetLink(url))throw Error(tr('Semak pautan Google Sheets.','Check your Google Sheets link.'));
+ const {id,gid='0'}=sheetReference(url),query='gid='+gid;
+ let table,cols,indices;
  try{
-  const body=await readText('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?headers=1&gid='+gid,{credentials:'omit',cache:'no-store'});
-  data=JSON.parse(body.slice(body.indexOf('{'),body.lastIndexOf('}')+1));
-  if(!data.table)throw Error();
+  table=await readSheetTable(id,query);
+  cols=table.cols.map(c=>sheetHeader(c?.label));
+  indices=scheduleColumns(cols);
+  if(indices.includes(-1)){
+   // PLAN KONTEN has a title and instructions before the headers on row 5.
+   table=await readSheetTable(id,query+'&range=A5:S');
+   cols=table.cols.map(c=>sheetHeader(c?.label));
+   indices=scheduleColumns(cols);
+  }
  }catch{
   throw Error(tr('Jadual belum dapat dibaca. Semak akses Viewer, tab yang dipilih dan internet.','Could not read the schedule. Check Viewer access, selected tab and internet.'));
  }
- const cols=data.table.cols.map(c=>(c.label||'').trim().toLowerCase());
- const indices=[/tarikh|date|^column 1$/,/jenis konten|jenis kandungan|^jenis video$|kategori|content type|^jenis$/, /topik|topic|tajuk/,/^(?:nama )?(?:host|talent)$/].map(re=>cols.findIndex(x=>re.test(x)));
- if(indices.includes(-1))throw Error(tr('Lajur jadual tidak lengkap. Semak tab Content dan tajuk lajur tarikh, jenis, topik dan host.','Missing schedule columns. Check the Content tab and the date, type, topic and host headers.'));
- const statusCol=cols.findIndex(x=>/^(status shoot|shoot status|status)$/.test(x.replace(/\s+/g,' ')));
+ if(indices.includes(-1))throw Error(tr('Lajur jadual tidak lengkap. Semak tab PLAN KONTEN atau Content dan tajuk lajur tarikh, jenis, topik dan host.','Missing schedule columns. Check the PLAN KONTEN or Content tab and its date, type, topic and host headers.'));
+ const planLayout=cols.includes('tarikh rancang')&&cols.includes('topik / produk');
+ const statusCol=cols.findIndex(x=>/^(status shoot|shoot status|status)$/.test(x));
  const idCol=cols.findIndex(x=>/^(id|id konten|content id)$/.test(x)),scriptCol=cols.findIndex(x=>/^(pautan skrip|script link)$/.test(x));
  let date='';
- const result=data.table.rows.flatMap(row=>{
-  const cell=i=>row.c[i]?.v??row.c[i]?.f??'';
+ const result=table.rows.flatMap(row=>{
+  const cell=i=>row.c?.[i]?.v??row.c?.[i]?.f??'';
   const [d,k,t,h]=indices.map(cell);
+  if(planLayout&&!d)return [];
   if(d)date=typeof d==='number'&&d>0&&d<100000?new Date(Date.UTC(1899,11,30)+Math.floor(d)*86400000).toISOString().slice(0,10):parseDate(d);
   if(t&&(!date||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw Error(tr('Semak tarikh dalam jadual.','Check schedule dates.'));
   if(!t)return [];
@@ -844,14 +986,23 @@ async function loadSheet(url){
    values.push(String(cell(idCol)).trim(),validDoc(link)?link:'');
   }
   const value=cell(statusCol);
-  const label=String(value).trim().toLowerCase().replace(/\s+/g,' ');
-  values[6]=value===true||label==='sudah shoot'?'done':'pending';
+  const label=sheetHeader(value);
+  values[6]=value===true||label==='sudah shoot'||(planLayout&&['edit','uploaded'].includes(label))?'done':'pending';
   return [values];
  });
  const seen=new Set(),duplicates=new Set();
  for(const row of result){if(row[4]){if(seen.has(row[4]))duplicates.add(row[4]);seen.add(row[4]);}}
  for(const row of result){if(duplicates.has(row[4]))row[4]='';}
  return result;
+}
+function scheduleColumns(cols){
+ const plannedDate=cols.indexOf('tarikh rancang');
+ return [
+  plannedDate<0?cols.findIndex(x=>/tarikh|date|^column 1$/.test(x)):plannedDate,
+  cols.findIndex(x=>/jenis konten|jenis kandungan|^jenis video$|kategori|content type|^jenis$/.test(x)),
+  cols.findIndex(x=>/topik|topic|tajuk/.test(x)),
+  cols.findIndex(x=>/^(?:nama )?(?:host|talent)$/.test(x))
+ ];
 }
 async function save(event){
  event.preventDefault();
@@ -864,12 +1015,12 @@ async function save(event){
   const ticket=++saveRequest;
   const next=await loadSheet(sheet);
   if(!next.length&&rows.length)throw Error(tr('Jadual kosong. Sumber lama dikekalkan.','Empty schedule. Previous source retained.'));
-  const sid=(scriptSheet||sheet).match(/\/spreadsheets\/d\/([\w-]+)/)[1];
-  const scripts=scriptSheet?await readScripts(sid):null;
+  const source=scriptSource(scriptSheet,sheet);
+  const scripts=scriptSheet?await readScripts(source):null;
   if(ticket!==saveRequest)return;
   if(waiting)throw Error(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));
   const settings={...cfg,sheet,scriptSheet,doc:''},changes={settings,rows:next,sheetSync:Date.now()};
-  if(scripts||sid!==sheetId())Object.assign(changes,{sheetScripts:scripts||{},scriptSheetSync:scripts?Date.now():0});
+  if(scripts||source.key!==scriptSource()?.key)Object.assign(changes,{sheetScripts:scripts||{},scriptSheetSync:scripts?Date.now():0});
   commit(changes);
   ++refreshId;++scriptRequest;
   cfg=settings;rows=next;sheetScripts=changes.sheetScripts||sheetScripts;
@@ -903,7 +1054,7 @@ async function refresh(type,quiet=false){
   commit({rows:next,sheetSync:Date.now()});
   const changed=JSON.stringify(rows)!==JSON.stringify(next);
   rows=next;sheetFailed=false;health();
-  if(page==='Utama'||page==='Konten'||(page==='Skrip'&&changed))render();
+  if((changed||!quiet)&&['Utama','Konten','Skrip'].includes(page))render();
  }catch(error){
   if(id===refreshId){sheetFailed=true;health();}
   if(id===refreshId&&!quiet)showNotice(error.message);
@@ -911,7 +1062,10 @@ async function refresh(type,quiet=false){
 }
 let noticeTimer;
 function showNotice(message){
- const node=$('#notice');
+ const banner=$('#notice'),panel=$('#settings-dialog')?.open?$('#settings-dialog .panel-notice'):null;
+ const node=panel||banner;
+ if(panel)banner.textContent='';
+ else if($('#settings-dialog .panel-notice'))$('#settings-dialog .panel-notice').textContent='';
  node.textContent=message;
  if(typeof clearTimeout==='function'){
   clearTimeout(noticeTimer);
@@ -924,7 +1078,7 @@ async function showScripts(id){
  const hasCache=cached.id===id&&cached.body;
  if(!hasCache)box.textContent=tr('Memuatkan skrip…','Loading scripts…');
  try{
-  const body=await readText('https://docs.google.com/document/d/'+id+'/export?format=txt',{cache:'no-store'});
+  const body=await readText(googleOrigin+'/document/d/'+id+'/export?format=txt',{cache:'no-store'});
   const next=body;
   if(/^\s*</.test(next))throw Error();
   if(cfg.doc?.match(/document\/d\/([\w-]+)/)?.[1]!==id)return;
@@ -940,6 +1094,7 @@ async function showScripts(id){
  }
 }
 function refreshListDate(){
+ if(document.hidden)return;
  if(page==='Skrip'&&scriptDay!==today()){
   setScriptDate();render();
   if($('#calendar-dialog').open)renderCalendar();
@@ -960,7 +1115,7 @@ function refreshSources(force=false){
  if(document.hidden||(!force&&Date.now()-lastAttempt<300000))return;
  lastAttempt=Date.now();
  if(cfg.sheet)refresh('sheet',true);
- if(sheetId()&&!cfg.doc)refresh('scripts',true);
+ if(scriptSource()&&!cfg.doc)refresh('scripts',true);
 }
 globalThis.addEventListener?.('online',()=>refreshSources(true));
 document.addEventListener('visibilitychange',()=>refreshSources());
@@ -968,7 +1123,7 @@ globalThis.addEventListener?.('pageshow',()=>refreshSources());
 refreshSources(true);
 
 function exportBackup(){
- return JSON.stringify({format:1,cache:{rows,sheetScripts,sheetSync:get("sheetSync",0),scriptSheetSync:get("scriptSheetSync",0)},checklist,settings:cfg,preferences:{lang:prefs.lang,theme:prefs.theme,uiStyle:prefs.uiStyle}});
+ return JSON.stringify({format:1,cache:{rows,sheetScripts,sheetSync:get("sheetSync",0),scriptSheetSync:get("scriptSheetSync",0)},checklist,settings:cfg,preferences:{lang:prefs.lang||'ms'}});
 }
 function backupResult(ok){
  showNotice(ok?tr('Sandaran disimpan.','Backup saved.'):tr('Sandaran gagal diproses.','Could not process the backup.'));
@@ -1012,20 +1167,19 @@ function restoreBackup(raw){
    const saved=data.checklist;
    if(!saved||typeof saved!=='object'||Array.isArray(saved)||Object.entries(saved).some(([k,v])=>!k.startsWith('[')||typeof v!=='boolean'))throw Error();
   }
-  const settings={sheet,doc,scriptSheet},preferences={
-   lang:data.preferences.lang==='en'?'en':'ms',
-   theme:themes.some(([id])=>id===data.preferences.theme)?data.preferences.theme:'forest',
-   uiStyle:uiStyles.some(([id])=>id===data.preferences.uiStyle)?data.preferences.uiStyle:'prism'
-  };
+  const settings={sheet,doc,scriptSheet},preferences={lang:data.preferences.lang==='en'?'en':'ms'};
   const changes={settings,preferences,checklist:data.checklist??checklist};
   const changed=sheet!==cfg.sheet||doc!==cfg.doc||scriptSheet!==(cfg.scriptSheet||'');
   if(changed)Object.assign(changes,{rows:[],sheetScripts:{},scriptCache:{},scriptTabs:{},sheetSync:0,scriptSheetSync:0,docSync:0});
   if(data.cache!==undefined){
    const c=data.cache;
+   const source=scriptSource(scriptSheet,sheet);
    if(!validRows(c.rows)||!validScripts(c.sheetScripts)||!Number.isFinite(c.sheetSync)||!Number.isFinite(c.scriptSheetSync)||
-    (c.sheetScripts.sheet&&c.sheetScripts.sheet!==(scriptSheet||sheet).match(/\/spreadsheets\/d\/([\w-]+)/)?.[1]))throw Error();
+    (c.sheetScripts.sheet&&c.sheetScripts.sheet!==source?.key&&c.sheetScripts.sheet!==source?.id))throw Error();
    if(changed||!rows.length||c.sheetSync>=get('sheetSync',0))Object.assign(changes,{rows:c.rows,sheetSync:c.sheetSync});
-   if(changed||!sheetScripts.items||c.scriptSheetSync>=get('scriptSheetSync',0))Object.assign(changes,{sheetScripts:c.sheetScripts,scriptSheetSync:c.scriptSheetSync});
+   const sameScriptSource=!c.sheetScripts.sheet||c.sheetScripts.sheet===source?.key;
+   if(sameScriptSource&&(changed||!sheetScripts.items||c.scriptSheetSync>=get('scriptSheetSync',0)))
+    Object.assign(changes,{sheetScripts:c.sheetScripts,scriptSheetSync:c.scriptSheetSync});
   }
   commit(changes);
   ++refreshId;++scriptRequest;++saveRequest;

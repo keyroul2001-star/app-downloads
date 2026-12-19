@@ -1,22 +1,32 @@
-const version='om-ios-1.6.3-1';
-const shell=['index.html','app.js','team.js','ios.js','logo.png','apple-touch-icon.png','icon-512.png','manifest.webmanifest'];
+const version='om-ios-1.6.5';
 const root=self.registration.scope;
-const urls=new Set(shell.map(f=>new URL(f,root).href));
-self.addEventListener('install',e=>e.waitUntil((async()=>{
+const shell=['index.html','app.css','app.js','team.js','ios.js','logo.png','mark.png',
+ 'apple-touch-icon.png','icon-512.png','manifest.webmanifest','mart-front.jpg','mart-truck.jpg','mart-delivery.jpg'];
+const urls=new Set(shell.map(file=>new URL(file,root).href));
+
+self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version);
- await cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
+ try{
+  await cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
+ }catch(error){
+  await caches.delete(version);
+  throw error;
+ }
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if(k.startsWith('om-ios-')&&k!==version)await caches.delete(k);
+
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const name of await caches.keys())
+  if(name.startsWith('om-ios-')&&name!==version)await caches.delete(name);
  await self.clients.claim();
 })()));
-self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET')return;
- const url=new URL(e.request.url);
+
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET')return;
+ const url=new URL(event.request.url);
  if(url.origin!==self.location.origin)return;
  url.search='';url.hash='';
  if(url.href===root)url.pathname+='index.html';
  if(!urls.has(url.href))return;
- e.respondWith(caches.open(version).then(async c=>(await c.match(url.href))||fetch(e.request)));
+ event.respondWith(caches.open(version).then(async cache=>(await cache.match(url.href))||fetch(event.request)));
 });

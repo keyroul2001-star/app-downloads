@@ -1,6 +1,9 @@
 'use strict';
+
 const backupPicker=document.createElement('input');
-backupPicker.type='file';backupPicker.accept='.json,application/json';backupPicker.hidden=true;
+backupPicker.type='file';
+backupPicker.accept='.json,application/json';
+backupPicker.hidden=true;
 document.body.append(backupPicker);
 backupPicker.onchange=async()=>{
  const file=backupPicker.files[0];backupPicker.value='';
@@ -14,37 +17,73 @@ function downloadOM(){
  const a=document.createElement('a');a.download='OM-'+today()+'.json';a.href=url;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-let registration,canRefresh=!!navigator.serviceWorker?.controller?.scriptURL?.endsWith('/om/sw.js');
-let needsReload=false;
-function applyNewVersion(){
- if(!needsReload||document.hidden||waiting||page==='Tetapan'||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea'))return;
- location.reload();
+
+const worker=navigator.serviceWorker;
+let registration,checking,lastCheck=0;
+let controlled=Boolean(worker?.controller),updateReady=false,offered=false,manualPending=false;
+function offerWebUpdate(manual=false){
+ if(!updateReady||document.hidden)return;
+ const panel=$('#update-dialog');
+ if(panel.open)return;
+ if(!manual&&(offered||$('dialog[open]')||document.activeElement?.matches('input,textarea,select')))return;
+ offered=true;
+ $('#update-title').textContent=tr('Kemas kini tersedia','Update available');
+ $('#update-text').textContent=tr('Versi OM baharu sedia dibuka pada telefon ini.','A new version of OM is ready on this device.');
+ $('#update-apply').textContent=tr('Buka versi baharu','Open the new version');
+ openPanel('update-dialog');
 }
-if('serviceWorker' in navigator){
- navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(canRefresh){needsReload=true;applyNewVersion();}
-  canRefresh=true;
+$('#update-apply').onclick=()=>{
+ if(waiting){
+  $('#update-text').textContent=tr('Tunggu sync pasukan selesai sebelum membuka versi baharu.','Wait for team sync to finish before opening the new version.');
+  return;
+ }
+ if(updateReady)location.reload();
+};
+async function checkWebUpdate(manual=false){
+ if(updateReady){offerWebUpdate(manual);return;}
+ if(!registration){
+  if(manual)showNotice(tr('Kemas kini web tersedia melalui Safari.','Open OM in Safari to check for updates.'));
+  return;
+ }
+ const now=Date.now();
+ if(!manual&&(document.hidden||now-lastCheck<90000))return;
+ lastCheck=now;
+ try{
+  if(!checking){
+   checking=registration.then(async reg=>{await reg.update();return reg;})
+    .finally(()=>{checking=null;});
+  }
+  const reg=await checking;
+  if(updateReady){offerWebUpdate(manual);return;}
+  if(manual&&(reg.installing||reg.waiting)){
+   manualPending=true;
+   showNotice(tr('Memuat turun kemas kini…','Downloading the update…'));
+  }else if(manual)showNotice(tr('Versi terkini sudah dipasang.','Already up to date.'));
+ }catch{
+  if(manual)showNotice(tr('Semakan kemas kini gagal. Cuba lagi apabila online.','Update check failed. Try again when online.'));
+ }
+}
+if(worker){
+ worker.addEventListener('controllerchange',()=>{
+  if(controlled&&worker.controller){
+   updateReady=true;
+   offerWebUpdate(manualPending);
+   manualPending=false;
+  }
+  controlled=Boolean(worker.controller);
  });
- registration=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+ registration=worker.register('./sw.js',{scope:'./',updateViaCache:'none'});
  registration.catch(()=>showNotice(tr('Mod luar talian belum tersedia.','Offline mode is unavailable.')));
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){applyNewVersion();registration.then(r=>r.update()).catch(()=>{});}
+  if(!document.hidden){offerWebUpdate();checkWebUpdate();}
  });
+ document.addEventListener('close',()=>offerWebUpdate(),true);
+ globalThis.addEventListener('pageshow',()=>checkWebUpdate());
+ globalThis.addEventListener('online',()=>checkWebUpdate());
 }
-async function checkVersion(){
- if(waiting){showNotice(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));return;}
- if(needsReload){location.reload();return;}
- try{
-  const reg=await registration;
-  await reg.update();
-  if(reg.installing||reg.waiting||needsReload){
-   showNotice(tr('Kemas kini tersedia. Buka semula app selepas muat turun.','Update available. Reopen after download.'));
-  }else showNotice(tr('Versi terkini sudah dipasang.','Already up to date.'));
- }catch{showNotice(tr('Tidak dapat menyemak kemas kini. Semak internet.','Unable to check for updates. Check your connection.'));}
-}
-document.addEventListener('click',e=>{
- const action=e.target.closest('[data-ios]')?.dataset.ios;
+document.addEventListener('click',event=>{
+ const action=event.target.closest('[data-ios]')?.dataset.ios;
  if(action==='restore')backupPicker.click();
  if(action==='backup')downloadOM();
- if(action==='update')checkVersion();
+ if(action==='update')checkWebUpdate(true);
 });

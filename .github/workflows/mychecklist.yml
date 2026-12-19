@@ -45,6 +45,12 @@ jobs:
       - name: Test signed APK on Android 15
         if: env.SIGNED == '1'
         run: bash mychecklist/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('build/upgrade.png') != ''
+        with:
+          name: MyChecklist-upgrade
+          path: build/upgrade.png
+          retention-days: 3
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
@@ -102,4 +108,7 @@ jobs:
         with:
           node-version: 22
       - name: Compare public APK, update metadata and Pages assets to the release
-        run: node mychecklist/tests/deployed.mjs
+        run: |
+          npm install --ignore-scripts --no-save --no-fund --no-audit --prefix mychecklist playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          node mychecklist/tests/deployed.mjs

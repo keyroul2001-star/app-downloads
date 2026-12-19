@@ -1,1 +1,1 @@
-Peratus siap kini dipaparkan di sebelah bar kemajuan. Draf dan perubahan senarai lebih terjaga apabila simpanan terganggu atau dua tetingkap dibuka.
+Bar kemajuan memaparkan peratus dengan label untuk pembaca skrin. Setiap kotak menyatakan status barang. Draf kekal jika simpanan terganggu.

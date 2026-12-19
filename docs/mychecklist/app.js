@@ -22,7 +22,7 @@ const nameClass=f=>f.name.length>32?'long':'';
 const status=f=>{const s=stats(f);return !s.n?'Belum ada barang':s.ready+'/'+s.n+' siap  ·  '+(s.complete?'Semua siap':'Baki '+s.left)};
 function progress(f,withPct=false){
  const {pct,n}=stats(f);
- const bar=`<span class="progress" role="progressbar" aria-label="Kemajuan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`;
+ const bar=`<span class="progress" role="progressbar" aria-label="Kemajuan ${pct}%" aria-valuetext="${pct}%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`;
  return withPct&&n?`<span class="meter">${bar}<b aria-hidden="true" class="percent">${pct}%</b></span>`:bar;
 }
 const duration=n=>reduce.matches?0:n;
@@ -222,7 +222,11 @@ function tick(key,el){
   const s=stats(f);
   el.setAttribute('aria-label',tickLabel(item));el.closest('.item').classList.toggle('done',item.done);
   $('.overview .status').textContent=status(f);
-  $('.progress i').style.width=s.pct+'%';$('.progress').setAttribute('aria-valuenow',s.pct);
+  const bar=$('.overview .progress');
+  $('i',bar).style.width=s.pct+'%';
+  bar.setAttribute('aria-valuenow',s.pct);
+  bar.setAttribute('aria-valuetext',s.pct+'%');
+  bar.setAttribute('aria-label','Kemajuan '+s.pct+'%');
   const pct=$('.overview .percent');if(pct)pct.textContent=s.pct+'%';
   if(s.complete){tell('Semua siap!');motion($('.overview .art'),[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],260)}
   if(!s.complete){$('.success')?.remove();if(toast.textContent==='Semua siap!')toast.classList.remove('show')}

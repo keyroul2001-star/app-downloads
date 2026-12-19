@@ -48,6 +48,8 @@ version="$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").
 apk="mychecklist/MyChecklist-$version.apk"
 first=mychecklist/MyChecklist-1.0.0.apk
 if [[ -f "$first" && "$apk" != "$first" ]]; then
+  # The old public build must not show a live update prompt over test input.
+  adb shell cmd connectivity airplane-mode enable
   timeout 60 adb install "$first"
   timeout 320 python3 -u mychecklist/tests/upgrade.py "$apk"
 else

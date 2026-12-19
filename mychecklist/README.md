@@ -2,7 +2,7 @@
 
 Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat, atau cipta folder kosong untuk senarai sendiri. Templat bermula tanpa tanda.
 
-- [Pasang APK Android 1.0.1](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.0.1.apk)
+- [Pasang APK Android 1.0.2](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.0.2.apk)
 - [Buka versi web atau iPhone](https://keyroul2001-star.github.io/app-downloads/mychecklist/)
 - [Kod antaramuka](../docs/mychecklist/)
 - [Ujian dan semakan paparan](design-qa.md)
@@ -30,7 +30,7 @@ bash mychecklist/build.sh
 node mychecklist/verify.mjs
 ```
 
-Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.0.1.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
+Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.0.2.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
 
 Untuk menjalankan ujian pelayar, sediakan Playwright dan Chromium dalam persekitaran pembangunan. Dalam satu terminal, jalankan `node mychecklist/dev.mjs --port 4310`. Dalam terminal lain, jalankan arahan berikut dengan Chromium dan WebKit tersedia. Gunakan CHROMIUM_PATH untuk menetapkan lokasi Chrome jika perlu.
 

@@ -1,15 +1,16 @@
 // Public files only. No browser storage or private data leaves the device.
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {VERSION} from '../../docs/mychecklist/model.js';
 import assert from 'node:assert/strict';
 const hash=data=>createHash('sha256').update(data).digest('hex');
 const raw='https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/';
 const site='https://keyroul2001-star.github.io/app-downloads/mychecklist/';
+const assets=(await readdir('docs/mychecklist',{recursive:true})).filter(f=>/\.(?:js|ttf|svg|png|webp|webmanifest|html|css)$/.test(f));
 const urls=[
   [raw+'latest.json','mychecklist/latest.json'],
   [raw+'MyChecklist-'+VERSION+'.apk','mychecklist/MyChecklist-'+VERSION+'.apk'],
-  ...['index.html','sw.js','manifest.webmanifest','app.js','model.js','art/icon.png'].map(f=>[site+(f==='index.html'?'':f),'docs/mychecklist/'+f])
+  ...assets.map(f=>[site+(f==='index.html'?'':f),'docs/mychecklist/'+f])
 ];
 const pending=new Map(urls);
 for(let i=0;i<16 && pending.size;i++){
@@ -24,3 +25,25 @@ for(let i=0;i<16 && pending.size;i++){
  if(pending.size)await new Promise(ok=>setTimeout(ok,15000));
 }
 assert.equal(pending.size,0,'Files still pending: '+[...pending.values()].join(', '));
+
+// A fresh, disposable profile also verifies the service worker scope at the
+// real subdirectory, HTTPS, and the actual MIME types returned by Pages.
+const {chromium}=await import('playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{
+ const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+ p.setDefaultTimeout(25000);
+ await p.goto(site);
+ await p.locator('[data-a="use:0"]').tap();
+ await p.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/mychecklist/sw.js'));
+ assert.equal(await p.evaluate(async()=>(await import('./model.js')).VERSION),VERSION);
+ const check=p.locator('.tick').first();
+ await check.tap();
+ await p.evaluate(async()=>await (await import('./store.js')).flush());
+ await p.context().setOffline(true);
+ await p.reload();
+ await check.waitFor();
+ assert.equal(await check.isChecked(),true);
+ assert.match(await p.locator('.overview .status').textContent(),/1\/6/);
+ console.log('PASS published Pages app opened, saved and reloaded offline');
+}finally{await browser.close()}

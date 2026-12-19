@@ -2,12 +2,20 @@ import subprocess as sp, re, time, xml.etree.ElementTree as ET
 package='my.kai.mychecklist'
 def adb(*a):
     return sp.check_output(['adb', *map(str,a)],timeout=25).decode(errors='replace').strip()
+snapshot=None
+def invalidate():
+    global snapshot
+    snapshot=None
 def launch():
+    invalidate()
     status=adb('shell','am','start','-W','-n',package+'/.MainActivity')
     print(status)
     assert 'Status: ok' in status
     time.sleep(3)
 def tree():
+    global snapshot
+    if snapshot is not None:
+        return snapshot
     # Android can return "null root" and a zero exit code while the foreground
     # window is changing. Never parse ADB error text or reuse a stale dump.
     path='/data/local/tmp/checklist.xml'
@@ -34,6 +42,7 @@ def tree():
             print('Dismissing emulator launcher warning')
             tap(control)
             continue
+        snapshot=root
         return root
     raise AssertionError('Could not inspect Android UI: '+issue)
 def checkbox(n):
@@ -46,12 +55,14 @@ def find(label,check=False):
             if label in (n.get('text','')+' '+n.get('content-desc','')) and (not check or checkbox(n)):
                 print('Found',label,n.get('checked'),n.get('bounds'))
                 return n
+        invalidate()
         time.sleep(1)
     raise AssertionError('Missing '+label)
 def tap(n):
+    invalidate()
     x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
     adb('shell','input','tap',(x+u)//2,(y+v)//2)
-    time.sleep(1)
+    time.sleep(0.5)
 
 
 def check_install(*,legacy=False):
@@ -71,7 +82,8 @@ def check_install(*,legacy=False):
     checked=find('MyKad',True)
     assert not any('Surat tawaran' in n.get('text','') for n in tree().iter('node'))
     if not legacy:
-        assert checked.get('checked')=='true' or 'sudah siap' in checked.get('text','').lower(),checked.attrib
+        assert checked.get('checked')=='true' or 'sudah siap' in (checked.get('text','')+' '+checked.get('content-desc','')).lower(),checked.attrib
+        find('17%')
     tap(checked)
     find('0/6')
     find('Belum ada barang siap')

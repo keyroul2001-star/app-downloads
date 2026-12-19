@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-35;google_apis;x86_64'
 sudo chown "$USER" /dev/kvm
 echo "Installing test image"
 timeout 210 sdkmanager "$image" "emulator" > /tmp/mychecklist-sdk.log || { tail -c 1500 /tmp/mychecklist-sdk.log; exit 1; }
 echo "Creating AVD"
-echo no | avdmanager create avd --name checklist --package "$image" --device pixel_6 --force
+echo no | avdmanager create avd --name checklist --package "$image" --device pixel_6 --force --path "$ANDROID_AVD_HOME/checklist.avd"
+avdmanager list avd
+if ! test -f "$ANDROID_AVD_HOME/checklist.ini"; then
+  test -f "$ANDROID_AVD_HOME/checklist.avd/config.ini"
+  printf 'avd.ini.encoding=UTF-8\npath=%s/checklist.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/checklist.ini"
+fi
+emulator -list-avds | grep -F checklist
 adb start-server
 emulator -avd checklist -no-metrics -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 >/tmp/mychecklist-emulator.log 2>&1 &
 pid=$!
@@ -32,5 +42,5 @@ timeout 15 adb shell wm size 720x1520
 timeout 15 adb shell wm density 300
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
-timeout 60 adb install mychecklist/MyChecklist-*.apk
+timeout 60 adb install "mychecklist/MyChecklist-$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").payload, "base64")).version').apk"
 timeout 150 python3 -u mychecklist/tests/android.py

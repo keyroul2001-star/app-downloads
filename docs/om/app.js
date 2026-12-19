@@ -120,6 +120,9 @@ function teamLabel(){
  if(offline)return tr('Pasukan · Luar talian','Team · Offline');
  return tr('Pasukan · Bersambung','Team · Connected');
 }
+function renderTeamBanner(){
+ if(cloud)$('#team-banner').textContent=waiting||offline||failed?teamLabel():'';
+}
 function teamPanel(){
  if(!cloud)return '<p>'+tr('Firebase belum dikonfigurasi.','Firebase is not configured.')+'</p>';
  if(authLoading)return '';
@@ -197,12 +200,12 @@ function connectTeam(){
    // Require server confirmation for each new login/source before showing cached team data.
    if(cached&&!teamReady){
     waiting=pending;offline=true;
-    $('#team-banner').textContent=teamLabel();
+    renderTeamBanner();
     if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
     return;
    }
    shared=values;offline=cached;waiting=pending;teamReady=true;
-   $('#team-banner').textContent=teamLabel();
+   renderTeamBanner();
    if(page==='Utama'||page==='Konten')render();
    else if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
   },denied);
@@ -462,7 +465,10 @@ function renderCalendar(){
 }
 function openPanel(id){
  const dialog=$('#'+id);
- if(dialog&&!dialog.open)dialog.showModal?.();
+ if(dialog&&!dialog.open){
+  dialog.showModal?.();
+  dialog.scrollTop=0;
+ }
 }
 function shortDate(date,withWeekday=false){
  return new Date(date+'T12:00:00Z').toLocaleDateString(tr('ms-MY','en-MY'),{
@@ -578,10 +584,7 @@ function render(){
  scriptObserver?.disconnect();
  health();
  connectTeam();
- if(cloud){
-  $('#team-banner').textContent=teamLabel();
-  $('#team-banner').classList?.toggle('live',teamReady&&!offline&&!waiting);
- }
+ renderTeamBanner();
  const lang=prefs.lang||'ms',settings=page==='Tetapan',active=settings?previousPage:page;
  document.documentElement.lang=lang;
  document.documentElement.dataset.theme='one-mart';

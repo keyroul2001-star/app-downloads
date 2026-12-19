@@ -1,8 +1,8 @@
 {
-  "version": "1.6.4",
-  "versionCode": 28,
-  "apk": "OM-Content-Tracker-1.6.4.apk",
-  "sha256": "c0cb9b872effd62fbc7b6a3026d0e8bd2f8670704c055cf295050e531ec72a4a",
-  "size": 520968,
-  "notes": "Sokongan jadual PLAN KONTEN dan pautan tab SKRIP KONTEN."
+  "version": "1.6.5",
+  "versionCode": 29,
+  "apk": "OM-Content-Tracker-1.6.5.apk",
+  "sha256": "a819a90c49424fd182cea1a18f9a7a4f3d39727f36e122cdca859c9d892bbed5",
+  "size": 672770,
+  "notes": "Tema One Mart Light, leretan tab lebih lancar dan kemas kini dalam app."
 }

@@ -5,11 +5,19 @@ def adb(*a):
 def launch():
     print(adb('shell','am','start','-W','-n',package+'/.MainActivity'))
     time.sleep(3)
-def tree():
+def tree(attempt=0):
     adb('shell','uiautomator','dump','/sdcard/checklist.xml')
     raw=adb('exec-out','cat','/sdcard/checklist.xml')
     open('build/ui.xml','w').write(raw)
-    return ET.fromstring(raw)
+    root=ET.fromstring(raw)
+    if 'Pixel Launcher' in raw and "isn" in raw and "responding" in raw and attempt<2:
+        # A slow initial boot can leave the stock launcher warning over the app.
+        control=root.find(".//node[@resource-id='android:id/aerr_close']")
+        if control is not None:
+            print("Dismissing emulator launcher warning")
+            tap(control)
+            return tree(attempt+1)
+    return root
 def find(label,check=False):
     for _ in range(5):
         t=tree()
@@ -31,8 +39,8 @@ tap(find('MyKad',True))
 find('1/6')
 adb('shell','am','force-stop',package)
 launch()
+find('1/6')
 t=tree()
-if '1/6' not in ET.tostring(t,encoding='unicode'): raise AssertionError('Lost tick')
 if not any(n.get('checkable')=='true' for n in t.iter('node')):tap(find('1/6'))
 assert find('MyKad',True).get('checked')=='true'
 print('PASS: launch / template / tick / SQLite persistence after force-stop')

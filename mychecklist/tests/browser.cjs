@@ -21,6 +21,24 @@ const base='http://127.0.0.1:4310/';
    await reopen();assert.equal(await p.locator('.tick').first().getAttribute('aria-checked'),n===100?'false':'true');
   }
   console.log('PASS rapid DOM taps 100/101, persisted state');
+  await p.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...a){
+     const req=put.apply(this,a);
+     if(this.name==='meta'){
+      IDBObjectStore.prototype.put=put;
+      this.transaction.abort();
+     }
+     return req;
+    };
+  });
+  await p.locator('.tick').first().click();
+  await p.locator('#toast button').waitFor();
+  assert.equal(await p.locator('.tick').first().getAttribute('aria-checked'),'true');
+  await p.locator('#toast button').click();await reopen();
+  assert.equal(await p.locator('.tick').first().getAttribute('aria-checked'),'false');
+  await p.locator('.tick').first().click();await flush();
+  console.log('PASS forced transaction abort, restored state and retry');
   await click('home');await p.waitForTimeout(300);await click('use:1');await flush();
   const folders=await read();assert.equal(folders.length,2);
   const name=async()=>p.locator('.overview h1').textContent();
@@ -51,6 +69,9 @@ const base='http://127.0.0.1:4310/';
    return JSON.parse(await fs.readFile(await (await done).path(),'utf8'));
   };
   const original=await backup();assert.deepEqual(original.folders,folders);
+  await click('settings');await p.setInputFiles('#restore',{name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{"format":1,"folders":[{}]}')});
+  await p.getByText('Fail tidak sah').waitFor();await click('dismiss');await p.waitForTimeout(250);assert.deepEqual(await read(),folders);
+  console.log('PASS rejected damaged backup');
   const restore=async obj=>{
    await click('settings');await p.setInputFiles('#restore',{name:'MyChecklist.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
    await p.waitForSelector('#panel [data-a="ok"]');await click('ok');await flush();await p.waitForSelector('.hero');

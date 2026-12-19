@@ -17,6 +17,7 @@ if ! test -f "$ANDROID_AVD_HOME/checklist.ini"; then
   printf 'avd.ini.encoding=UTF-8\npath=%s/checklist.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/checklist.ini"
 fi
 emulator -list-avds | grep -F checklist
+sed -i -E 's/^hw.lcd.width *=.*/hw.lcd.width=720/;s/^hw.lcd.height *=.*/hw.lcd.height=1520/;s/^hw.lcd.density *=.*/hw.lcd.density=300/' "$ANDROID_AVD_HOME/checklist.avd/config.ini"
 adb start-server
 emulator -avd checklist -no-metrics -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 >/tmp/mychecklist-emulator.log 2>&1 &
 pid=$!
@@ -24,8 +25,8 @@ finish(){
   code=$?
   if [[ $code != 0 ]]; then
     tail -n 30 /tmp/mychecklist-emulator.log
-    timeout 7 adb logcat -d -t 1200 | grep -E 'MyChecklist|FATAL|AndroidRuntime|chromium|my.kai' | tail -n 45 || true
-    test ! -f build/ui.xml || head -c 6500 build/ui.xml
+    timeout 7 adb logcat -d | grep -E 'MyChecklist|FATAL|AndroidRuntime|chromium|my.kai' | tail -n 45 || true
+    test ! -f build/ui.xml || python3 -c 'import xml.etree.ElementTree as et;print([(n.get("text"),n.get("content-desc"),n.get("class"),n.get("checked"),n.get("bounds")) for n in et.parse("build/ui.xml").iter("node")][:50])' 
   fi
   kill "$pid" || true
 }
@@ -38,8 +39,8 @@ for i in {1..45}; do
 done
 timeout 10 adb shell getprop sys.boot_completed | grep -q 1
 echo "Boot complete"
-timeout 15 adb shell wm size 720x1520
-timeout 15 adb shell wm density 300
+sleep 8
+timeout 15 adb shell wm dismiss-keyguard
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
 timeout 60 adb install "mychecklist/MyChecklist-$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").payload, "base64")).version').apk"

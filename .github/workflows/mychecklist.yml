@@ -37,3 +37,6 @@ jobs:
           name: MyChecklist-unsigned
           path: build/aligned.apk
           retention-days: 5
+      - name: Test signed APK on Android 15
+        if: hashFiles('mychecklist/latest.json') != ''
+        run: bash mychecklist/smoke.sh

@@ -1,0 +1,1 @@
+Simpan senarai barang dalam folder, tanda barang yang sudah siap dan semak baki walaupun tanpa internet.

@@ -1,8 +1,8 @@
 {
-  "version": "1.6.5",
-  "versionCode": 29,
-  "apk": "OM-Content-Tracker-1.6.5.apk",
-  "sha256": "a819a90c49424fd182cea1a18f9a7a4f3d39727f36e122cdca859c9d892bbed5",
+  "version": "1.6.6",
+  "versionCode": 30,
+  "apk": "OM-Content-Tracker-1.6.6.apk",
+  "sha256": "ca7bcdf132a16406a6a99a4437db340c12a213c8586ced786cfe6265e7f68592",
   "size": 672770,
-  "notes": "Tema One Mart Light, leretan tab lebih lancar dan kemas kini dalam app."
+  "notes": "Tanda Siap shoot boleh disimpan sementara akses sync pasukan disahkan."
 }

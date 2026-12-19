@@ -7,7 +7,8 @@ const base='http://127.0.0.1:4310/';
  const executablePath=process.env.USE_LAMBDA_CHROME ? await (await import('@sparticuz/chromium')).default.executablePath() : process.env.CHROMIUM_PATH;
  const browser=await chromium.launch({executablePath});
  try{
-  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+  const p=await context.newPage();
   const errors=[];p.on('pageerror',e=>{errors.push(e);console.error(e)});
   p.setDefaultTimeout(7000);
   const click=async a=>p.locator('[data-a="'+a+'"]').first().click();
@@ -56,7 +57,7 @@ const base='http://127.0.0.1:4310/';
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mcl:draft'))),null);
   await p.getByText('Draf tidak hilang').click();await click('remove');await flush();
   console.log('PASS draft retained until a successful commit');
-  const other=await p.context().newPage();
+  const other=await context.newPage();
   await other.goto(base);
   await other.locator('.hero,.tick').first().waitFor();
   if(await other.locator('.hero').count())await other.locator('.hero').click();

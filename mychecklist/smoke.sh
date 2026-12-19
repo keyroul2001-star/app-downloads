@@ -3,23 +3,34 @@ set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 image='system-images;android-35;google_apis;x86_64'
 sudo chown "$USER" /dev/kvm
-sdkmanager "$image" emulator > /tmp/mychecklist-sdk.log
+echo "Installing test image"
+timeout 210 sdkmanager "$image" "emulator" > /tmp/mychecklist-sdk.log || { tail -c 1500 /tmp/mychecklist-sdk.log; exit 1; }
+echo "Creating AVD"
 echo no | avdmanager create avd --name checklist --package "$image" --device pixel_6 --force
 adb start-server
-emulator -avd checklist -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 2 -memory 3072 >/tmp/mychecklist-emulator.log 2>&1 &
+emulator -avd checklist -no-metrics -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 >/tmp/mychecklist-emulator.log 2>&1 &
 pid=$!
 finish(){
   code=$?
   if [[ $code != 0 ]]; then
     tail -n 30 /tmp/mychecklist-emulator.log
-    adb logcat -d -t 1200 | grep -E 'MyChecklist|FATAL|AndroidRuntime|chromium|my.kai' | tail -n 45 || true
+    timeout 7 adb logcat -d -t 1200 | grep -E 'MyChecklist|FATAL|AndroidRuntime|chromium|my.kai' | tail -n 45 || true
     test ! -f build/ui.xml || head -c 6500 build/ui.xml
   fi
   kill "$pid" || true
 }
 trap finish EXIT
-timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+echo "Booting"
+for i in {1..45}; do
+  kill -0 "$pid" || exit 1
+  if timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 3
+done
+timeout 10 adb shell getprop sys.boot_completed | grep -q 1
+echo "Boot complete"
+timeout 15 adb shell wm size 720x1520
+timeout 15 adb shell wm density 300
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
-adb install mychecklist/MyChecklist-*.apk
-python3 mychecklist/tests/android.py
+timeout 60 adb install mychecklist/MyChecklist-*.apk
+timeout 150 python3 -u mychecklist/tests/android.py

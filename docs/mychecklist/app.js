@@ -12,6 +12,7 @@ const row=(a,icon,label,hint='',danger=false)=>`<button type="button" class="row
 const action=(a,label,icon='Plus',kind='primary')=>`<button type="button" data-a="${a}" class="${kind}">${icon?svg(icon):''}${esc(label)}</button>`;
 const brand='<div class="brand"><img alt="" class="logo" src="art/icon.png">MyChecklist</div>';
 const local={get(k,d=null){try{return JSON.parse(localStorage.getItem('mcl:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mcl:'+k,JSON.stringify(v))}catch{}}};
+let editSeq=0;
 let folders=[],current=null,homeY=0,states=Object.create(null),toastTimer,endToast,menuAction,editing=false,gesture=null,hold=false,blockUntil=0,lastInput=0,closing,locked=false,dirty=false,booted=false;
 const folder=(fid=current)=>folders.find(f=>f.id===fid);
 const ordered=()=>folders.slice().sort((a,b)=>Number(b.pin)-Number(a.pin));
@@ -67,7 +68,10 @@ function remember(){
  const el=$('.list');if(!el)return;
  const saved=state(current),top=el.getBoundingClientRect().top;
  saved.y=el.scrollTop;
- const first=[...el.querySelectorAll('.item')].find(x=>x.getBoundingClientRect().bottom>top);
+ const rows=el.querySelectorAll('.item');
+ let lo=0,hi=rows.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom>top)hi=mid;else lo=mid+1}
+ const first=rows[lo];
  saved.anchor=first?.dataset.key;saved.offset=first?first.getBoundingClientRect().top-top:0;
 }
 function persistSession(){
@@ -75,6 +79,7 @@ function persistSession(){
 }
 function transaction(f){
  if(locked)return;
+ editSeq++;
  save(folders,f,async err=>{
   locked=true;const failed=folders;
   try{
@@ -82,9 +87,15 @@ function transaction(f){
    if(!folder())current=null;
    render();
    if(err.message==='CONFLICT')tell('Senarai berubah di tetingkap lain. Semak semula perubahan.');
-   else tell('Gagal menyimpan. Rekod asal dipulihkan.','Cuba lagi',()=>{folders=failed;transaction();render()},9000);
+   else{
+    const seq=editSeq,original=folders;
+    tell('Gagal menyimpan. Rekod asal dipulihkan.','Cuba lagi',()=>{
+     if(seq!==editSeq||folders!==original){tell('Senarai sudah berubah. Semak semula perubahan.');return}
+     folders=failed;transaction();render();
+    },9000);
+   }
   }catch{failPage()}finally{locked=false}
- },()=>sync?.postMessage('changed'));
+ },()=>{sync?.postMessage('changed');if(dirty)syncRead()});
 }
 function folderHero(f,example){
  return `<button class="hero" data-a="${example?'use:0':'open:'+f.id}">
@@ -279,7 +290,7 @@ function form(kind,key,draft){
    f.closed=f.closed.filter(c=>c!==cat);transaction(f);close(true);
    if(!edit){
     state(current).filter=0;state(current).anchor=null;render();
-    $('[data-key="'+f.items.at(-1).id+'"]')?.scrollIntoView({block:'nearest'});
+    $('[data-key="'+f.items[f.items.length-1].id+'"]')?.scrollIntoView({block:'nearest'});
    }else refresh(f);
   }else if(edit){Object.assign(edit,{name:label,icon});transaction(edit);close(true);render()}
   else{const newF={id:id(),name:label,icon,pin:false,items:[],closed:[]};folders.unshift(newF);transaction();close(true);enter(newF.id)}
@@ -442,7 +453,7 @@ function dragEnd(e){
  const index=e.type==='pointercancel'?g.index:swipeTarget(g.index,g.dx,speed,g.w,g.all.length);
  const dir=index-g.index,move=!!(g.next&&dir===g.side);
  const finish=()=>{
-  if(!g.view.isConnected)return;
+  if(!g.view.isConnected){hold=false;return}
   if(move){g.page.remove();g.next.removeAttribute('aria-hidden');g.next.inert=false;g.next.style.transform='';current=g.all[index].id;
    $('meta[name="theme-color"]').content=state(current).filter===1?'#101010':'#ffd21f';
   }else{g.next?.remove();g.page.style.transform=''}
@@ -461,7 +472,7 @@ document.addEventListener('scroll',()=>lastInput=Date.now(),true);
 const sync=!native&&window.BroadcastChannel?new BroadcastChannel('mychecklist-v1'):null;
 async function syncRead(){
  if(!dirty||busy()||editing||hold||gesture||dialog.open||!booted)return;
- try{const data=await read();remember();folders=data;dirty=false;render()}catch{tell('Senarai tidak dapat disegerakkan. Buka semula aplikasi.')}
+ try{const data=await read(true);if(!data||editing||dialog.open||gesture||hold)return;remember();folders=data;dirty=false;render()}catch{tell('Senarai tidak dapat disegerakkan. Buka semula aplikasi.')}
 }
 if(sync)sync.onmessage=()=>{dirty=true;syncRead()};
 dialog.addEventListener('close',()=>syncRead());

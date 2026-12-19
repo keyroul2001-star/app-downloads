@@ -1,7 +1,7 @@
 import subprocess as sp, re, time, xml.etree.ElementTree as ET
 package='my.kai.mychecklist'
 def adb(*a):
-    return sp.check_output(['adb', *map(str,a)]).decode(errors='replace').strip()
+    return sp.check_output(['adb', *map(str,a)],timeout=25).decode(errors='replace').strip()
 def launch():
     print(adb('shell','am','start','-W','-n',package+'/.MainActivity'))
     time.sleep(3)

@@ -1,6 +1,6 @@
 import {validate} from './model.js';
 export const native=window.MyChecklistNative;
-let db, rev=0, queue=Promise.resolve(), pending=0, error=false, serial=0;
+let db, rev=0, queue=Promise.resolve(), pending=0, error=false, serial=0, failedSave=false, edits=0;
 const calls=new Map();
 window.mcReply=(n,ok,val)=>{
  const promise=calls.get(n);
@@ -56,22 +56,27 @@ async function writeWeb(diff){
   tx.onabort=()=>fail(Error(conflict?'CONFLICT':'Simpanan gagal'));
  });
 }
-export async function read(){
+export async function read(onlyIfIdle=false){
+ const start=edits;
  const data=native?await call('read'):await readWeb();
+ if(onlyIfIdle&&(edits!==start||busy()))return null;
  const result=validate(data);
  rev=data.revision;
  return result;
 }
 export const busy=()=>pending>0||error;
-export const flush=async()=>{await queue;if(error)throw Error('Simpanan belum selesai')};
+export const flush=async()=>{await queue;if(error||failedSave)throw Error('Simpanan belum selesai')};
 export function save(folders,changed,onError,onSuccess){
- const diff={changes:structuredClone(changed?[changed]:folders),all:!changed,order:folders.map(f=>f.id)};
+ edits++;
+ const copy=window.structuredClone||((x)=>JSON.parse(JSON.stringify(x)));
+ const diff={changes:copy(changed?[changed]:folders),all:!changed,order:folders.map(f=>f.id)};
  pending++;
  queue=queue.then(async()=>{
   if(error)return;
   diff.revision=rev;
   rev=native?await call('write',diff):await writeWeb(diff);
- }).catch(e=>{error=e}).finally(async()=>{
+  failedSave=false;
+ }).catch(e=>{error=e;failedSave=e.message!=='CONFLICT'}).finally(async()=>{
   if(--pending)return;
   if(error){
    const cause=error;

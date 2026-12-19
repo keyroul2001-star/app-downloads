@@ -1,0 +1,41 @@
+const {chromium}=require('playwright');
+const {mkdtempSync,cpSync,readFileSync,writeFileSync,rmSync,mkdirSync}=require('node:fs');
+const {tmpdir}=require('node:os');
+const {join,resolve}=require('node:path');
+const {spawn,execFileSync}=require('node:child_process');
+const assert=require('node:assert/strict');
+(async()=>{
+ const root=resolve(__dirname,'../..');
+ const tmp=mkdtempSync(join(tmpdir(),'mychecklist-test-'));
+ const bin=process.env.USE_LAMBDA_CHROME?await (await import('@sparticuz/chromium')).default.executablePath():undefined;
+ const browser=await chromium.launch({executablePath:bin});
+ const url='http://127.0.0.1:4391/';
+ let dev;
+ try{
+  cpSync(join(root,'docs/mychecklist'),join(tmp,'docs/mychecklist'),{recursive:true});
+  mkdirSync(join(tmp,'mychecklist'));
+  for(const n of ['dev.mjs','offline-worker.js','cache.mjs','notes.txt'])cpSync(join(root,'mychecklist',n),join(tmp,'mychecklist',n));
+  dev=spawn(process.execPath,['mychecklist/dev.mjs','--port','4391'],{cwd:tmp});
+  await new Promise(ok=>dev.stdout.once('data',ok));
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true});
+  page.setDefaultTimeout(14000);
+  const click=async target=>page.locator('[data-a="'+target+'"]').first().click();
+  await page.goto(url);await click('use:0');await page.locator('.tick').first().click();
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;await (await import('./store.js')).flush()});
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const model=join(tmp,'docs/mychecklist/model.js'),original=readFileSync(model,'utf8');
+  writeFileSync(model,original.replace(/VERSION='[^']+', BUILD=\d+/,"VERSION='10.0.1', BUILD=10001"));
+  execFileSync(process.execPath,['mychecklist/cache.mjs'],{cwd:tmp});
+  await page.evaluate(async()=>await (await navigator.serviceWorker.ready).update());
+  await page.getByText('Nanti',{exact:true}).waitFor();
+  assert.match(await page.locator('.version').textContent(),/10\.0\.1/);
+  await click('dismiss');await page.waitForTimeout(2400);assert.equal(await page.locator('dialog[open]').count(),0);
+  await click('home');await page.waitForTimeout(360);await click('settings');await click('update');
+  const loaded=page.waitForEvent('load');
+  await click('apply');await loaded;await page.waitForSelector('.hero');
+  assert.equal(await page.evaluate(async()=>(await import('./model.js')).VERSION),'10.0.1');
+  await page.locator('.hero').click();
+  assert.equal(await page.locator('.tick').first().getAttribute('aria-checked'),'true');
+  console.log('PASS staged PWA update, defer, apply, reload, persisted item');
+ }finally{if(dev)dev.kill();await browser.close();rmSync(tmp,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exit(1)});

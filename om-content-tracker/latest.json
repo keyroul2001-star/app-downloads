@@ -1,8 +1,8 @@
 {
-  "version": "1.6.3",
-  "versionCode": 27,
-  "apk": "OM-Content-Tracker-1.6.3.apk",
-  "sha256": "07a01225f6d9e9934e1a55c85c5eb0c639baf8493be7eb45d63f0cd6fea906e1",
-  "size": 516872,
-  "notes": "Sandaran jadual dan skrip, pemulihan luar talian, semakan sumber dan sambungan semula automatik."
+  "version": "1.6.4",
+  "versionCode": 28,
+  "apk": "OM-Content-Tracker-1.6.4.apk",
+  "sha256": "c0cb9b872effd62fbc7b6a3026d0e8bd2f8670704c055cf295050e531ec72a4a",
+  "size": 520968,
+  "notes": "Sokongan jadual PLAN KONTEN dan pautan tab SKRIP KONTEN."
 }

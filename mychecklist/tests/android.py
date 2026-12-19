@@ -15,7 +15,7 @@ def tree():
     for attempt in range(8):
         try:
             adb('shell','rm','-f',path)
-            result=adb('shell','uiautomator','dump',path)
+            adb('shell','uiautomator','dump',path)
             raw=adb('exec-out','cat',path)
             root=ET.fromstring(raw)
             if root.tag!='hierarchy' or root.find('node') is None:
@@ -36,11 +36,14 @@ def tree():
             continue
         return root
     raise AssertionError('Could not inspect Android UI: '+issue)
+def checkbox(n):
+    # WebView may expose an ARIA checkbox by widget class only.
+    return n.get('class')=='android.widget.CheckBox' or n.get('checkable')=='true'
 def find(label,check=False):
     for _ in range(5):
         t=tree()
         for n in t.iter('node'):
-            if label in (n.get('text','')+' '+n.get('content-desc','')) and (not check or n.get('checkable')=='true'):
+            if label in (n.get('text','')+' '+n.get('content-desc','')) and (not check or checkbox(n)):
                 print('Found',label,n.get('checked'),n.get('bounds'))
                 return n
         time.sleep(1)
@@ -59,7 +62,11 @@ adb('shell','am','force-stop',package)
 launch()
 find('1/6')
 t=tree()
-if not any(n.get('checkable')=='true' for n in t.iter('node')):tap(find('1/6'))
-assert find('MyKad',True).get('checked')=='true'
+if not any(checkbox(n) for n in t.iter('node')):tap(find('1/6'))
+checked=find('MyKad',True)
+assert checked.get('checked')=='true',checked.attrib
+tap(checked)
+find('0/6')
+assert find('MyKad',True).get('checked')=='false'
 print('PASS: launch / template / tick / SQLite persistence after force-stop')
 

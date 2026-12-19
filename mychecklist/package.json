@@ -1,0 +1,1 @@
+{"name":"mychecklist","private":true,"type":"module","scripts":{"dev":"cd .. && node mychecklist/dev.mjs","test":"node --test tests/*.test.mjs"}}

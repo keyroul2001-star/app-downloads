@@ -1,0 +1,39 @@
+name: MyChecklist
+on:
+  push:
+    branches: [main, mychecklist-build]
+    paths: ['mychecklist/**','docs/mychecklist/**','.github/workflows/mychecklist.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mychecklist-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test mychecklist/tests/*.test.mjs
+      - name: Build Android and verify published binary
+        if: hashFiles('mychecklist/build.sh') != ''
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -e "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35'
+          fi
+          bash mychecklist/build.sh
+          if [[ -e mychecklist/latest.json ]]; then
+            node mychecklist/verify.mjs
+          fi
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('build/aligned.apk') != ''
+        with:
+          name: MyChecklist-unsigned
+          path: build/aligned.apk
+          retention-days: 5

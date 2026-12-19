@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const base='http://127.0.0.1:4310/';
 (async()=>{
- const executablePath=process.env.USE_LAMBDA_CHROME ? await (await import('@sparticuz/chromium')).default.executablePath() : undefined;
+ const executablePath=process.env.USE_LAMBDA_CHROME ? await (await import('@sparticuz/chromium')).default.executablePath() : process.env.CHROMIUM_PATH;
  const browser=await chromium.launch({executablePath});
  try{
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});

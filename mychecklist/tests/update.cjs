@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const root=resolve(__dirname,'../..');
  const tmp=mkdtempSync(join(tmpdir(),'mychecklist-test-'));
- const bin=process.env.USE_LAMBDA_CHROME?await (await import('@sparticuz/chromium')).default.executablePath():undefined;
+ const bin=process.env.USE_LAMBDA_CHROME?await (await import('@sparticuz/chromium')).default.executablePath():process.env.CHROMIUM_PATH;
  const browser=await chromium.launch({executablePath:bin});
  const url='http://127.0.0.1:4391/';
  let dev;

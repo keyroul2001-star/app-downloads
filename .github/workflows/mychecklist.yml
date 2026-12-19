@@ -40,3 +40,24 @@ jobs:
       - name: Test signed APK on Android 15
         if: hashFiles('mychecklist/latest.json') != ''
         run: bash mychecklist/smoke.sh
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check offline lists and staged updates
+        run: |
+          npm install --ignore-scripts --no-save --no-fund --no-audit --prefix mychecklist playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$CHROMIUM_PATH"
+          node mychecklist/dev.mjs --port 4310 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4310/ > /dev/null
+          node mychecklist/tests/browser.cjs
+          node mychecklist/tests/update.cjs

@@ -3,21 +3,39 @@ package='my.kai.mychecklist'
 def adb(*a):
     return sp.check_output(['adb', *map(str,a)],timeout=25).decode(errors='replace').strip()
 def launch():
-    print(adb('shell','am','start','-W','-n',package+'/.MainActivity'))
+    status=adb('shell','am','start','-W','-n',package+'/.MainActivity')
+    print(status)
+    assert 'Status: ok' in status
     time.sleep(3)
-def tree(attempt=0):
-    adb('shell','uiautomator','dump','/sdcard/checklist.xml')
-    raw=adb('exec-out','cat','/sdcard/checklist.xml')
-    open('build/ui.xml','w').write(raw)
-    root=ET.fromstring(raw)
-    if 'Pixel Launcher' in raw and "isn" in raw and "responding" in raw and attempt<2:
-        # A slow initial boot can leave the stock launcher warning over the app.
+def tree():
+    # Android can return "null root" and a zero exit code while the foreground
+    # window is changing. Never parse ADB error text or reuse a stale dump.
+    path='/data/local/tmp/checklist.xml'
+    issue='no focused window'
+    for attempt in range(8):
+        try:
+            adb('shell','rm','-f',path)
+            result=adb('shell','uiautomator','dump',path)
+            raw=adb('exec-out','cat',path)
+            root=ET.fromstring(raw)
+            if root.tag!='hierarchy' or root.find('node') is None:
+                raise ValueError('No UI hierarchy')
+        except (sp.SubprocessError, ET.ParseError, ValueError) as error:
+            issue=str(error)
+            print('Window not ready',attempt+1,issue)
+            time.sleep(1)
+            continue
+        with open('build/ui.xml','w') as fp:
+            fp.write(raw)
         control=root.find(".//node[@resource-id='android:id/aerr_close']")
         if control is not None:
-            print("Dismissing emulator launcher warning")
+            if 'Pixel Launcher' not in raw or attempt>=3:
+                raise AssertionError('Unexpected system error dialog')
+            print('Dismissing emulator launcher warning')
             tap(control)
-            return tree(attempt+1)
-    return root
+            continue
+        return root
+    raise AssertionError('Could not inspect Android UI: '+issue)
 def find(label,check=False):
     for _ in range(5):
         t=tree()

@@ -1,3 +1,40 @@
+# Semakan MyChecklist 1.0.3
+
+20 Disember 2026 · Waktu Malaysia
+
+[Binaan Android dan ujian versi 1.0.3](https://github.com/keyroul2001-star/app-downloads/actions/runs/50581021736)
+
+## Pilihan ikon
+
+Buka **Tambah barang** atau **Pilihan folder → Sunting folder**. Di bahagian **Ikon**, terdapat tiga kumpulan dengan 14 pilihan setiap satu.
+
+| Kumpulan | Pilihan |
+| --- | --- |
+| Asal | Beg, kerja, bagasi, dapur, folder, kad, surat, baju, seluar, kasut, pengecas, kotak, kamera dan perjalanan |
+| Pakaian | Kemeja putih, seluar slack, kasut kulit, stokin, tali pinggang, batik, seluar trek, kasut sukan, kemeja-T berkolar, pakaian solat, boxer, selipar, songkok dan samping |
+| Keperluan | Gambar pasport, tandatangan pengetua, pengesahan salinan, wang tunai, alat tulis, klip kertas, pad nota, pen penanda, tuala, baldi, jarum dan benang, minyak angin, minyak luka dan ubat-ubatan |
+
+1. Taip **Kasut sukan** semasa menambah barang. Semak tab Pakaian dan gambar kasut sukan yang berbingkai kuning.
+2. Pilih **Keperluan → Tuala** dan ubah nama. Semak bahawa pilihan manual kekal.
+3. Simpan, buka semula dan semak gambar pada baris barang. Cuba tukar ikon folder pula.
+4. Buka semula tanpa internet selepas persediaan luar talian selesai. Semak ketiga-tiga kumpulan.
+
+## Ujian dan had
+
+- Sembilan ujian Node.js merangkumi cadangan nama, integriti ikon, sandaran lama dan baharu, semakan kuantiti, kiraan serta leretan.
+- Ujian sentuhan Chromium dan WebKit memilih kesemua 42 ikon selepas pelayan dimatikan. Ujian juga menyemak 28 imej, draf, pilihan manual, suntingan serta ikon folder selepas muat semula.
+- Ujian pelayar meliputi sandaran dan pemulihan, input berulang, 200 leretan, 10,000 barang dan kemas kini PWA.
+- Naik taraf Android 1.0.2 ke 1.0.3 dalam mod kapal terbang mengekalkan dua tanda daripada enam barang, baki empat dan paparan 33%. Pelancaran bersih luar talian turut lulus.
+- Ujian peranti menggunakan emulator Android 15 dan pelayar di Linux. Prestasi pada telefon fizikal dan pemasangan melalui Safari pada iPhone belum diuji.
+
+## Pengenalan keluaran
+
+- Pakej Android `my.kai.mychecklist`, kod versi 4 dan API minimum 26.
+- SHA-256 APK `caba3508ff8adb6a0736bb03ad3193e3bb38b1546e3a5a1a06c5e1017d872811`
+- SHA-256 sijil `31c34dc3fc90c253482ae924811d1af345afa7155ff827e51af1c951cfdcbb2f`
+
+---
+
 # Semakan MyChecklist 1.0.2
 
 20 Disember 2026 · Waktu Malaysia

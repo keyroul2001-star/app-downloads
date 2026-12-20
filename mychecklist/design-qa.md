@@ -1,3 +1,44 @@
+# MyChecklist 1.2.0
+
+20 Disember 2026 · Android, web dan iPhone
+
+## Pilih kategori tanpa menaip
+
+Ketik **Tambah barang** atau nama barang yang hendak disunting. Tekan **Kategori**. Jika nama barang ialah “Kasut Kulit”, **Kasut** dan **Pakaian** muncul dalam **Pilihan pantas**. Pilih satu dan simpan. Ketika menyunting, kategori semasa ditanda dengan warna kuning dan tanda semak.
+
+Kesemua 144 pilihan tersedia di luar talian. Dalam paparan **Semua**, empat pilihan di atas hanya dipaparkan sekali. Tekan nama kumpulan untuk melihat kesemua 12 pilihan dalam kumpulan itu. Kategori yang pernah dibuat sendiri boleh dipilih semula dalam **Digunakan** selagi masih ada barang yang menggunakannya.
+
+| Kumpulan | Kategori |
+| --- | --- |
+| Pakaian | Pakaian, Kasut, Pakaian formal, Pakaian kasual, Pakaian sukan, Pakaian tradisional, Pakaian seragam, Pakaian tidur, Pakaian dalam, Stokin, Selipar dan sandal, Aksesori pakaian |
+| Dokumen | Dokumen, Kad pengenalan, Surat rasmi, Borang, Sijil, Salinan disahkan, Gambar pasport, Rekod perubatan, Dokumen bank, Insurans, Lesen dan permit, Resit dan bil |
+| Kursus dan kerja | Kursus, Lapor diri, Alat tulis, Buku dan nota, Bahan rujukan, Fail dan folder, Peralatan pejabat, Kad dan tag nama, Keperluan kerja, Latihan fizikal, Peperiksaan, Pembentangan |
+| Penjagaan diri | Penjagaan diri, Kelengkapan mandi, Penjagaan mulut, Penjagaan rambut, Penjagaan kulit, Alat cukur, Wangian, Kebersihan wanita, Kesihatan, Ubat-ubatan, Pertolongan cemas, Penjagaan mata |
+| Asrama dan rumah | Asrama, Keperluan, Kelengkapan tidur, Tuala, Dobi, Penyimpanan, Kelengkapan bilik, Kebersihan rumah, Kunci dan keselamatan, Jahitan, Perabot, Peralatan elektrik |
+| Gajet | Elektronik, Telefon, Komputer, Pengecas dan kabel, Bateri dan kuasa, Audio, Kamera, Storan digital, Aksesori gajet, Rangkaian internet, Peralatan rakaman, Siaran langsung |
+| Perjalanan | Perjalanan, Beg dan bagasi, Dokumen perjalanan, Tiket, Penginapan, Wang tunai, Kad pembayaran, Pengangkutan, Bekalan perjalanan, Perlindungan hujan, Navigasi, Cenderamata |
+| Ibadah | Ibadah, Pakaian solat, Sejadah, Al-Quran, Buku doa, Keperluan wuduk, Keperluan masjid, Sedekah, Ramadan, Hari raya, Haji dan umrah, Kelengkapan ihram |
+| Dapur | Barang dapur, Makanan, Minuman, Bahan kering, Bahan basah, Buah-buahan, Sayur-sayuran, Makanan sejuk beku, Snek, Bekal makanan, Peralatan memasak, Bekas makanan |
+| Keluarga | Keperluan bayi, Penyusuan, Lampin, Pakaian kanak-kanak, Mainan, Keperluan sekolah, Warga emas, Haiwan peliharaan, Hadiah, Majlis, Hiasan, Pindah rumah |
+| Sukan dan hobi | Sukan, Gim, Larian, Bola sepak, Badminton, Renang, Berbasikal, Perkhemahan, Pendakian, Memancing, Seni dan kraf, Alat muzik |
+| Kenderaan dan alat | Kereta, Motosikal, Dokumen kenderaan, Aksesori kenderaan, Alat ganti, Penjagaan kenderaan, Peralatan, Alat pertukangan, Peralatan keselamatan, Kit kecemasan, Berkebun, Penternakan |
+
+## Ujian kategori
+
+- **Tambah barang** — pilih Kasut untuk “Kasut Kulit” dengan kuantiti 3. Pastikan ikon kasut kulit dan kuantiti kekal.
+- **Sunting barang** — uji kategori sendiri, taip beberapa perkataan, kosongkan dengan **Tanpa kategori**, pilih semula dan tutup panel tanpa mengubah pilihan.
+- **Skrin sentuh** — semak saiz butang dan paparan dalam Chromium dan WebKit pada 320 × 568, 390 × 844 dan 844 × 390.
+- **Android 15** — pasang versi 1.2.0 di atas 1.1.0 yang mempunyai dua tanda siap. Ubah kategori MyKad daripada Dokumen kepada Kad pengenalan. Selepas aplikasi ditutup paksa, buka folder dan semak kategori serta dua tanda siap.
+
+Ujian menggunakan data rekaan. Paparan papan kekunci dan saiz fon boleh berbeza mengikut peranti.
+
+## Pengenalan keluaran
+
+- APK Android versi 1.2.0 (binaan 6)
+- SHA-256 `bbfc02a06df5a3f16dfad3b6c6d98d0bff617c246b937affc7064c070f13dbe8`
+
+---
+
 # MyChecklist 1.1.0
 
 20 Disember 2026 · Android, web dan iPhone

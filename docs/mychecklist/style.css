@@ -297,3 +297,10 @@ input:focus,select:focus{border-color:var(--sun)}
  .iconLabel button{padding:0 8px;font-size:13px}
  .autoPick .art{width:18px;height:18px}
 }
+
+/* Keep the item name at a fixed height as a typed match changes the grid. */
+.iconGrid:not(.finding) .choices{height:clamp(206px,25.5dvh,264px);grid-template-rows:repeat(3,minmax(0,1fr))}
+.iconGrid:not(.finding) .choices.four{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:5px 8px}
+.iconGrid:not(.finding) .choice{height:100%}
+.iconGrid:not(.finding) .four .art{width:clamp(39px,5.1dvh,55px)}
+.iconPreview{border-radius:12px;background:radial-gradient(closest-side,#ffffff38,transparent)}

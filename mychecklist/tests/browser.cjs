@@ -118,6 +118,34 @@ const base='http://127.0.0.1:4310/';
   await p.locator('.hero').click();await p.waitForSelector('.tick');
   await p.locator('.tick').first().click();await reopen();
   assert.match(await p.locator('.status').textContent(),/1\/1000/);
+  // Exercise native wheel scrolling and reverse a large group without
+  // recreating the other 900 rows. Use real layout, not a fixed row height.
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.mouse.move(184,460);
+  await p.mouse.wheel(0,980);
+  await p.waitForFunction(()=>document.querySelector('.list').scrollTop>450);
+  assert.equal(await name(),'Folder 0');
+  await p.evaluate(()=>document.querySelector('.list').scrollTo(0,0));
+  await p.waitForFunction(()=>document.querySelector('.list').scrollTop===0);
+  const group=p.locator('.cat button').first();
+  const verify=await p.evaluate(async()=>{
+   const button=document.querySelector('.cat button'),list=document.querySelector('.list');
+   const rows=document.getElementById(button.getAttribute('aria-controls'));
+   const other=list.querySelectorAll('.catBody')[1];
+   button.click();await Promise.all(rows.getAnimations().map(a=>a.finished));
+   await new Promise(requestAnimationFrame);
+   const closed=rows.hidden&&rows.inert;
+   button.click();await Promise.all(rows.getAnimations().map(a=>a.finished));
+   await new Promise(requestAnimationFrame);
+   return [closed,other.isConnected,!rows.hidden&&!rows.inert,list.scrollTop,rows.querySelectorAll('.item').length,rows.offsetHeight>list.clientHeight];
+  });
+  assert.deepEqual(verify,[true,true,true,0,100,true]);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await group.evaluate(btn=>btn.click());
+  assert.equal(await p.locator('.catBody').first().evaluate(el=>el.hidden&&!el.getAnimations().length),true);
+  await group.evaluate(btn=>btn.click());
+  await flush();
+  console.log('PASS native scroll, long groups, adjacent rows, reduced motion and repeated toggles');
   await click('home');await p.waitForTimeout(170);await click('search');
   await p.locator('[type="search"]').fill('Barang 99 89');await p.locator('.searchResults button').first().click();
   assert.equal(await name(),'Folder 99');await click('home');await p.waitForTimeout(300);

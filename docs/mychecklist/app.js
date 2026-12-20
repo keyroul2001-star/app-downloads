@@ -220,10 +220,10 @@ function toggleCategory(button,index){
  if(from===to){finish();return}
  const anim=body.animate([{height:from+'px'},{height:to+'px'}],{
   duration:Math.min(310,(open?205:160)+Math.abs(to-from)*.21),
-  easing:'cubic-bezier(.24,.66,.22,1)'
+  easing:'cubic-bezier(.24,.66,.22,1)',fill:'both'
  });
  expanding.set(body,anim);
- anim.onfinish=()=>{if(expanding.get(body)===anim)finish()};
+ anim.onfinish=()=>{if(expanding.get(body)===anim){finish();anim.cancel()}};
 }
 function details(f,preview=false){
  const filter=state(f.id).filter,pending=filter===1;
@@ -341,7 +341,7 @@ function choices(isItem){
  const tabs=iconGroups.map(([name],i)=>`<button type="button" data-a="group:${i}" aria-controls="icons-${i}">${name}</button>`);
  const pages=iconGroups.map(([name,items],i)=>{
   const buttons=items.map(([n,label])=>`<button type="button" aria-label="${esc(label)}" class="choice" aria-pressed="false" data-a="photo:${icons.indexOf(n)}">${art(n)}</button>`);
-  return `<div class="choices" id="icons-${i}" role="group" aria-label="${name}" hidden>${buttons.join('')}</div>`;
+  return `<div class="choices${items.length===16?' four':''}" id="icons-${i}" role="group" aria-label="${name}" hidden>${buttons.join('')}</div>`;
  });
  return `<div class="picker">
  <div class="iconLabel"><div class="iconDetails"><b>Ikon</b><span aria-live="polite"></span></div>
@@ -488,7 +488,7 @@ function form(kind,key,draft){
  });
  editing={kind,key,fid:current,icon,manual:selected};
  const tabs=$$('.iconTabs button',dialog),pages=$$('.choices',dialog);
- const cells=$$('.choice',dialog),label=$('.iconLabel span',dialog);
+ const cells=$('.choice',dialog),label=$('.iconDetails span',dialog);
  const grid=$('.iconGrid',dialog),query=$('#iconQuery',dialog),find=$('[data-a=iconSearch]',dialog);
  const preview=$('.iconPreview',dialog),mode=$('.iconDetails b',dialog),auto=$('.autoPick',dialog);
  const formEl=$('form',dialog),name=formEl.elements.name;

@@ -148,7 +148,7 @@ const engine=process.argv[2]||'webkit';
   assert.equal(await picker.locator('.choice .atlas').count(),63);
   assert.equal(await picker.locator('.collection').count(),112);
   await picker.evaluate(async el=>{
-   const urls=new Set([...el.querySelectorAll('.collection')].map(n=>n.style.backgroundImage.split('"')[1]));
+   const urls=new Set([...el.querySelectorAll('.choice .collection')].map(n=>n.style.backgroundImage.split('"')[1]));
    if(urls.size!==7)throw Error('Missing 4x4 sheet');
    const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
    const ctx=canvas.getContext('2d',{willReadFrequently:true}),checks=new Set();
@@ -179,15 +179,15 @@ const engine=process.argv[2]||'webkit';
   await shot('food');
   await name.fill('Kasut sukan');
   await picker.evaluate(async el=>{
-   const urls=new Set([...el.querySelectorAll('.atlas')].map(n=>n.style.backgroundImage.match(/plus\/(\d+)\.webp/)[1]));
+   const urls=new Set([...el.querySelectorAll('.choice .atlas')].map(n=>n.style.backgroundImage.match(/plus\/(\d+)\.webp/)[1]));
    if(urls.size!==7)throw Error('Missing sheet');
-   const images=[...el.querySelectorAll('.badge')];
+   const images=[...el.querySelectorAll('.choice .badge')];
    if(images.length!==2)throw Error('Missing badges');
    for(const n of urls){const img=new Image();img.src='art/plus/'+n+'.webp';images.push(img)}
    await Promise.all(images.map(img=>img.decode()));
    if(images.some(img=>img.naturalWidth!==img.naturalHeight||img.naturalWidth<480))throw Error('Invalid sheet');
   });
-  await picker.locator('img.kit').evaluateAll(async imgs=>{
+  await picker.locator('.choice img.kit').evaluateAll(async imgs=>{
    if(imgs.length!==28)throw Error('Missing icons');
    await Promise.all(imgs.map(img=>img.decode()));
    if(imgs.some(img=>!img.naturalWidth||img.naturalWidth!==img.naturalHeight))throw Error('Invalid icon');

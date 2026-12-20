@@ -395,7 +395,7 @@ function form(kind,key,draft){
  panel(title,`<form><label>Nama ${isItem?'barang':'folder'}<input autocomplete="off" required maxlength="${isItem?140:100}" name="name" placeholder="${isItem?'Contoh, Kemeja putih':'Contoh, Balik kampung'}" value="${esc(draft?.name??edit?.name??'')}"></label>
  ${isItem?`<div class="fields"><div class="label"><span id="categoryLabel">Kategori</span>
  <input type="hidden" name="cat" value="${esc(category)}">
- <button type="button" id="categoryButton" data-a="chooseCategory" aria-haspopup="dialog" aria-expanded="false"
+ <button type="button" id="categoryButton" ${edit||draft?'autofocus':''} data-a="chooseCategory" aria-haspopup="dialog" aria-expanded="false"
  aria-labelledby="categoryLabel categoryValue" class="catSelect${category?'':' unset'}"><span id="categoryValue">${esc(category||'Pilih kategori')}</span>${svg('ChevronDown')}</button></div><label>Kuantiti<input name="q" type="number" inputmode="numeric" value="${esc(draft?.q??edit?.q??1)}" min="1" max="9999" required></label></div>`:''}
  ${choices()}
  <button class="primary" type="submit">${edit?'Simpan perubahan':isItem?'Tambah barang':'Cipta folder'}</button>

@@ -55,14 +55,14 @@ const fold=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
 // Keep punctuation and non-Latin letters in names created by the user.
 const searchable=s=>fold(s).replace(/[-_/]+/g,' ');
 const rules=[
- [/\b(?:pengilat|berus|polish) kasut\b/, 'Penjagaan diri','Kasut'],
+ [/\b(?:pengilat|berus|polish) kasut\b/, 'Kasut','Peralatan'],
  [/\b(?:kasut|shoes?|sneakers?|boots?)\b/,'Kasut','Pakaian'],
  [/\b(?:stokin|stoking|socks?)\b/,'Stokin','Pakaian'],
  [/\b(?:selipar|sandal|slippers?)\b/,'Selipar dan sandal','Pakaian'],
  [/\b(?:kemeja|slack|slak|blazer|tali leher)\b/,'Pakaian formal','Pakaian'],
  [/\b(?:tali pinggang|jam tangan|belt|tudung|topi)\b/,'Aksesori pakaian','Pakaian'],
  [/\b(?:boxer|seluar dalam)\b/,'Pakaian dalam','Pakaian'],
- [/\b(?:jersi|jersey|trek|track|seluar sukan)\b/,'Pakaian sukan','Pakaian'],
+ [/\b(?:jersi|jersey|trek|track|seluar sukan|baju sukan)\b/,'Pakaian sukan','Pakaian'],
  [/\b(?:batik|samping|sampin|songkok|baju melayu|baju kurung)\b/,'Pakaian tradisional','Pakaian'],
  [/\b(?:telekung|kain pelikat|kopiah|solat|sembahyang)\b/,'Pakaian solat','Ibadah'],
  [/\b(?:baju|shirt|polo|seluar|jeans|jaket|clothes|clothing)\b/,'Pakaian','Pakaian kasual'],
@@ -122,10 +122,14 @@ export function categoryOptions(current,folders,selected,name){
  const custom=[...used.values()].filter(label=>!builtIn.has(label));
  function search(query){
   const tokens=searchable(query).split(' ').filter(Boolean);
-  const matches=[...all.values()].filter(label=>tokens.every(t=>searchable(label).includes(t)));
+  const matches=[...all.values()].filter(label=>{
+   const text=searchable(label);
+   return tokens.length?tokens.every(t=>text.includes(t)):fold(label).includes(fold(query));
+  });
   const exact=all.get(fold(query));
-  const suggested=suggestions(query).map(resolve);
-  return {matches:unique([exact,...matches,...suggested]),create:!exact&&!!query.trim()};
+  // Item hints belong to quick picks. Search must respect every word in
+  // the query, especially when creating a longer custom label.
+  return {matches:unique([exact,...matches]),create:!exact&&!!query.trim()};
  }
  return {quick,groups,custom,used:[...used.values()],search};
 }

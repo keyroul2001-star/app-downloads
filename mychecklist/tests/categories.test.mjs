@@ -21,7 +21,7 @@ test('144 distinct offline categories in 12 groups fit the existing backup forma
 });
 test('Name suggestions are optional and work for clothing, documents and personal items',()=>{
  assert.deepEqual(suggestions(' Kasut KULIT '),['Kasut','Pakaian']);
- for(const [name,first] of [['Kemeja putih','Pakaian formal'],['Salinan sijil','Salinan disahkan'],['Gambar pasport','Gambar pasport'],['ubat gigi','Penjagaan mulut'],['Pengecas telefon','Pengecas dan kabel'],['Baju sukan','Pakaian'],['Buku nota','Buku dan nota'],['AADK','Kursus']])
+ for(const [name,first] of [['Kemeja putih','Pakaian formal'],['Salinan sijil','Salinan disahkan'],['Gambar pasport','Gambar pasport'],['ubat gigi','Penjagaan mulut'],['Pengecas telefon','Pengecas dan kabel'],['Baju sukan','Pakaian sukan'],['Buku nota','Buku dan nota'],['AADK','Kursus']])
   assert.equal(suggestions(name)[0],first);
  for(const label of categories)assert.equal(suggestions(label)[0],label);
  const empty={items:[]},options=categoryOptions(empty,[empty],'','');
@@ -43,6 +43,8 @@ test('Existing custom labels and spelling take priority and do not modify folder
  assert.equal(search('文具').create,false);
  assert.equal(search('pejabat kerja').matches[0],'Kerja & Pejabat');
  assert.equal(search('Baharu').create,true);
+ assert.deepEqual(search('Kursus edisi Mei'),{matches:[],create:true});
+ assert.deepEqual(search('kasut'),{matches:['kaSut'],create:false});
  assert.equal(search('   ').create,false);
  assert.equal(categoryOptions(current,folders,'Draf','kasut').quick[0],'Draf');
  assert.equal(JSON.stringify(folders),before);

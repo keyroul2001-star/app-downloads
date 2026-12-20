@@ -15,7 +15,7 @@ const clothing=[
  ['seluar-trek','Seluar trek',/\b(?:trek|track|tracksuit|trackpants?|seluar sukan)\b/],
  ['kasut-sukan','Kasut sukan',/\bkasut (?:sukan|lari|joging|jogging)\b|\b(?:sneakers?|running shoes?)\b/],
  ['polo','Kemeja-T berkolar',/\b(?:berkolar|polo|t ?shirt kolar)\b/],
- ['pakaian-solat','Pakaian solat',/\b(?:solat|sembahyang|kopiah|kain pelikat)\b/],
+ ['pakaian-solat','Pakaian solat',/\b(?:solat|sembahyang|kain pelikat)\b/],
  ['boxer','Boxer',/\b(?:boxers?|seluar dalam)\b/],
  ['selipar','Selipar',/\b(?:selipar|slippers?|sandal)\b/],
  ['songkok','Songkok',/\b(?:songkok|sokok)\b/],
@@ -26,7 +26,7 @@ const essentials=[
  ['pengetua','Tandatangan pengetua',/\b(?:pengetua|guru besar)\b/],
  ['sah-salinan','Pengesahan salinan dokumen',/\b(?:sign copy|copy doc|salinan (?:dokumen|sah|diakui)|sah(?:kan)? salinan|pengesahan salinan|cop sah)\b/],
  ['tunai','Wang tunai RM110',/\b(?:cash|wang tunai|duit tunai|tunai|rm ?110)\b/],
- ['alat-tulis','Alat tulis',/\b(?:alat(?:an)? tulis|bekas pensel|pensel|stationery)\b/],
+ ['alat-tulis','Alat tulis',/\b(?:alat(?:an)? tulis|stationery)\b/],
  ['klip-kertas','Klip kertas',/\b(?:[kc]lip kertas|paper ?clips?)\b/],
  ['pad-nota','Pad nota',/\b(?:pad nota|buku nota|note ?pad|memo pad)\b|^pad$/],
  ['marker','Pen penanda',/\b(?:markers?|pen penanda|pen kekal)\b/],
@@ -45,17 +45,17 @@ export const kitIds=new Set(kit.map(([id])=>id));
 // Aliases shared by instant recommendations and the searchable picker.
 const moreNames=new Map([
  ['bag','beg|bag'],[0,'briefcase|beg kerja'],[1,'beg pakaian|luggage|suitcase'],
- [2,'barang dapur|groceries'],[3,'folder|fail'],[4,'kad pengenalan|identity card|ic|mykad|my kad|lesen|passport|pasport|kad bank'],
+ [2,'barang dapur|groceries'],[3,'folder|fail'],[4,'kad pengenalan|identity card|ic|mykad|my kad|lesen|passport|pasport|kad bank|salinan mykad|salinan ic|salinan kad pengenalan'],
  [5,'dokumen|salinan|borang|surat tawaran|resit|tiket|letter'],
  [6,'shirt|t shirt|tshirt|kemeja'],[7,'trousers|pants'],[8,'shoes|shoe'],
- [9,'charger|pengecas telefon|phone charger|charger phone|caj|cas|adapter|adaptor|fast charger|kepala charger'],
+ [9,'charger|pengecas telefon|charger hp|charger handphone|cas phone|phone charger|charger phone|caj|cas|adapter|adaptor|fast charger|kepala charger'],
  [10,'box|parcel'],[11,'camera|dslr'],['travel','travel'],
- ['polo','t shirt berkolar|tshirt berkolar|t shirt kolar|kemeja t berkolar'],['pen-serlah','pen highlight'],['marker','pen kekal|pen marker|pen permanent'],
+ ['polo','t shirt berkolar|baju t berkolar|tshirt berkolar|t shirt kolar|kemeja t berkolar'],['pen-serlah','pen highlight'],['marker','pen kekal|pen marker|pen permanent'],
  ['sah-salinan','salinan sah|salinan diakui sah|cop sah|sahkan salinan|salinan dokumen|pengesahan salinan|sign copy doc'],
  ['foto-pasport','gambar pasport|gambar passport|passport photo|photo passport|foto pasport'],
  ['ubat','ubat|ubatan|medicine|medication|ubat demam|panadol|tablet ubat|tablet vitamin'],
  ['pakaian-solat','kain pelikat|sembahyang'],['buku-rujukan','buku|book'],
- ['kabel-usb','kabel charger|charger cable|cable charger|phone cable|usb c cable|kabel iphone|kabel usb type c']
+ ['kabel-usb','type c cable|wayar type c|kabel type c|cable type c|kabel charger|charger cable|cable charger|phone cable|usb c cable|kabel iphone|kabel usb type c']
 ]);
 const phrases=new Map(), index=[];
 for(const [group,items] of iconGroups){

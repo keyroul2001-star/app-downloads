@@ -94,6 +94,7 @@ test('112 extra choices are searchable, uniquely mapped and available offline',(
  for(const id of icons){
   const label=iconLabels.get(id);
   assert.equal(autoIcon(label),id,label);
+  assert.equal(autoIcon('2x '+label+' (1)'),id,label);
   assert.ok(searchIcons(label).has(id),label);
  }
  const unique=new Set();
@@ -104,13 +105,14 @@ test('112 extra choices are searchable, uniquely mapped and available offline',(
   assert.equal(hashes[file],hash);unique.add(hash);
   for(const [id,,words] of items)for(const name of words.split('|')){
    assert.equal(autoIcon(name),id,name);
+   assert.equal(autoIcon('2x '+name+' (1)'),id,name);
    assert.ok(searchIcons(name).has(id),name);
   }
  }
  assert.equal(unique.size,7);
 });
 test('Specific Malay and English phrases outrank generic items and partial words',()=>{
- for(const [name,icon] of [['Charger Phone',9],['CHARGER iPhone 18 Pro Max',9],['Phone Charger 65W',9],['Phone Case','sarung-telefon'],['kabel charger phone','kabel-usb'],['Casing HP','sarung-telefon'],['ubat gigi','ubat-gigi'],['ubat mata','ubat-mata'],['ubat','ubat'],['2x Tisu Basah','tisu-basah'],['bawang putih 1kg','bawang-putih'],['ring-light untuk live','lampu-cincin'],['Pencil Case','bekas-pensel'],['Pen Drive','pemacu-usb'],['set pen penanda','marker'],['kasut sukan hitam','kasut-sukan'],['T-shirt berkolar','polo'],['Gambar PASSPORT 4 keping','foto-pasport'],['tempera',3],['Kerja',0],['walkie talkie',3]]){
+ for(const [name,icon] of [['Charger Phone',9],['CHARGER iPhone 18 Pro Max',9],['Phone Charger 65W',9],['Phone Case','sarung-telefon'],['kabel charger phone','kabel-usb'],['Casing HP','sarung-telefon'],['ubat gigi','ubat-gigi'],['ubat mata','ubat-mata'],['ubat','ubat'],['2x Tisu Basah','tisu-basah'],['bawang putih 1kg','bawang-putih'],['ring-light untuk live','lampu-cincin'],['Pencil Case','bekas-pensel'],['Pen Drive','pemacu-usb'],['set pen penanda','marker'],['kasut sukan hitam','kasut-sukan'],['T-shirt berkolar','polo'],['Gambar PASSPORT 4 keping','foto-pasport'],['tempera',3],['Kerja',0],['salinan MyKad',4],['Pensel (3)','pensel'],['1 x kopiah','kopiah'],['walkie talkie',3]]){
   assert.equal(autoIcon(name),icon,name);
  }
 });

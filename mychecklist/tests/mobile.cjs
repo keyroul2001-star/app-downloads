@@ -58,6 +58,18 @@ const engine=process.argv[2]||'webkit';
    el.click();return el.checked&&el.nextElementSibling.getAnimations({subtree:true}).length===0;
   }),true);
   await quiet.close();
+  const empty=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await empty.goto(url);
+  await empty.locator('[data-a="new"]').tap();
+  await empty.locator('form [name=name]').fill('Folder kosong');
+  await empty.locator('form button[type=submit]').tap();
+  await empty.locator('[data-a="add"]').tap();
+  await empty.locator('#categoryButton').tap();
+  assert.equal(await empty.locator('.catFilters button').nth(1).evaluate(el=>getComputedStyle(el).textTransform),'uppercase');
+  assert.equal(await empty.locator('.catOption').count(),144);
+  await empty.locator('#categoryPanel [data-dismiss]').tap();
+  await empty.locator('[data-a="cancel"]').tap();
+  await empty.close();
   console.log('PASS instant repeat taps and reduced motion on logo and tick');
   await tap('use:0');await check('0/6');
   // Reversals must leave the group and adjacent rows intact and interactive.

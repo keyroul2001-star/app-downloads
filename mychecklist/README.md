@@ -2,7 +2,7 @@
 
 Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat, atau cipta folder kosong untuk senarai sendiri. Templat bermula tanpa tanda.
 
-- [Pasang APK Android 1.3.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.3.0.apk)
+- [Pasang APK Android 1.2.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.2.0.apk)
 - [Buka versi web atau iPhone](https://keyroul2001-star.github.io/app-downloads/mychecklist/)
 - [Kod antaramuka](../docs/mychecklist/)
 - [Ujian dan semakan paparan](design-qa.md)
@@ -22,18 +22,13 @@ Tekan **Tambah barang** atau nama barang sedia ada. Ketik **Kategori** dan pilih
 - Untuk kategori sendiri, taip sehingga 50 aksara dalam ruang carian dan tekan **Guna** bersama nama yang ditaip. Jika nama sudah ada, pilih sahaja hasil carian.
 - Tekan **×** atau ketik di luar panel pilihan untuk kembali ke borang tanpa mengubah kategori.
 
-Semua kategori berfungsi di luar talian. Nama kategori dipaparkan dalam huruf besar. Jika anda menyimpan “Elektronik”, tajuk senarai memaparkan **ELEKTRONIK** dan sandaran mengekalkan “Elektronik”. Ketik tajuk sekali untuk menutup kumpulan dan ketik sekali lagi untuk membukanya. Tanda siap dan kuantiti kekal.
+Semua kategori berfungsi di luar talian. Nama dalam senarai dan sandaran lama dikekalkan.
 
 ## Ikon barang dan folder
 
-1. Tekan **Tambah barang** dan taip nama. Contohnya, “Charger Phone” memberi cadangan **Pengecas** manakala “Ring Light” memberi cadangan **Lampu cincin**.
-2. Semak pratonton ikon di atas senarai pilihan. Leret bar kumpulan atau ketik **Cari** jika mahu menukar ikon. Memilih ikon sendiri mengunci pilihan itu semasa nama berubah.
-3. Ketik **Auto** untuk menggunakan cadangan semula. Semasa menyunting barang lama, ikon tersimpan dikekalkan sehingga anda memilih ikon lain atau mengetik **Auto**.
-4. Tekan **Tambah barang** atau **Simpan perubahan**.
+Ketik **Tambah barang** atau nama barang sedia ada. Untuk menukar ikon folder, buka **Pilihan folder → Sunting folder**. Di bahagian **Ikon**, gunakan **Cari** untuk menapis 107 ikon dalam lapan kategori. Dua pilihan AADK terdapat dalam **Kursus**. Kategori lain ialah Asal, Pakaian, Keperluan, Asrama, Diri, Gajet dan Perjalanan. Ketik ikon untuk melihat namanya, kemudian simpan. Menukar tab sahaja tidak mengubah pilihan.
 
-Untuk menukar ikon folder, buka **Pilihan folder → Sunting folder**. Kedua-dua ikon AADK masih berada dalam kumpulan **Kursus**.
-
-Terdapat 219 ikon dalam 15 kumpulan. Versi ini menambah 112 ikon 3D dalam kumpulan **Alat tulis**, **Busana**, **Peranti**, **Penjagaan**, **Makanan**, **Rumah** dan **Aktiviti**. Semua ikon serta cadangan BM dan Inggeris tersedia di luar talian. Gunakan versi 1.3.0 atau lebih baharu untuk mengimport sandaran yang menggunakan ikon baharu.
+Nama barang baharu seperti “kasut sukan” atau “minyak angin” memberi cadangan ikon. Pilihan manual akan kekal walaupun nama diubah. Ikon disertakan dalam aplikasi untuk kegunaan luar talian. Versi 1.1.0 boleh membaca sandaran lama. Gunakan versi 1.1.0 atau lebih baharu untuk memulihkan sandaran yang mengandungi ikon baharu.
 
 ## Sentuhan dan kemas kini
 
@@ -58,7 +53,7 @@ bash mychecklist/build.sh
 node mychecklist/verify.mjs
 ```
 
-Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.3.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
+Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.2.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
 
 Untuk menjalankan ujian pelayar, sediakan Playwright dan Chromium dalam persekitaran pembangunan. Dalam satu terminal, jalankan `node mychecklist/dev.mjs --port 4310`. Dalam terminal lain, jalankan arahan berikut dengan Chromium dan WebKit tersedia. Gunakan CHROMIUM_PATH untuk menetapkan lokasi Chrome jika perlu.
 

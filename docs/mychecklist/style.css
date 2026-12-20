@@ -251,7 +251,7 @@ input:focus,select:focus{border-color:var(--sun)}
 @media(max-height:310px){#categoryPanel[open]{overflow-y:auto}.catResults{flex:1 0 auto;overflow:visible}}
 
 /* Keep the stored category spelling intact for existing folders and backups. */
-.cat button,.catSelect:not(.unset) span,.catOption,.catResults section h3,.catFilters [data-filter]:nth-child(n+3),.newCat strong{text-transform:uppercase}
+.cat button,.catSelect:not(.unset) span,.catOption,.catResults section h3,.catFilters .catGroup,.newCat strong{text-transform:uppercase}
 .cat button{min-height:44px;gap:10px;line-height:1.22}
 .cat button::before{inset:0}
 .cat svg{transition:transform .24s var(--ease);transform:rotate(0)}

@@ -197,7 +197,7 @@ function toggleCategory(button,index){
  previous?.cancel();
  f.closed=open?f.closed.filter(c=>c!==cat):[...f.closed,cat];
  button.setAttribute('aria-expanded',open);
- body.inert=!open;
+ body.toggleAttribute('inert',!open);
  if(open){
   if(!rows.firstElementChild)rows.innerHTML=items.map(itemRow).join('');
   body.hidden=false;
@@ -366,8 +366,8 @@ function pickCategory(f,formEl){
   <button type="button" class="ico" autofocus aria-label="Tutup pilihan kategori" data-dismiss>${svg('X')}</button></div>
  <div class="catSearch">${svg('Search')}<input id="categoryQuery" type="search" aria-label="Cari atau taip kategori sendiri"
   enterkeyhint="search" maxlength="50" autocomplete="off" placeholder="Cari atau taip kategori sendiri"></div>
- <div class="catFilters" role="group" aria-label="Kumpulan kategori">${filters.map(([title],i)=>
-  `<button type="button" data-filter="${i}" aria-pressed="${i===0}">${title}${!i?' · '+categories.length:''}</button>`).join('')}</div>
+ <div class="catFilters" role="group" aria-label="Kumpulan kategori">${filters.map(([title,labels],i)=>
+  `<button type="button" data-filter="${i}" class="${labels&&labels!==opts.used?'catGroup':''}" aria-pressed="${i===0}">${title}${!i?' · '+categories.length:''}</button>`).join('')}</div>
  <div class="catResults scroll"></div>`;
  const input=$('#categoryQuery',sheet),results=$('.catResults',sheet),strip=$('.catFilters',sheet);
  let filter=0;

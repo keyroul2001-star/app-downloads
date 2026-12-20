@@ -46,7 +46,7 @@ adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
 version="$(node -p 'JSON.parse(Buffer.from(require("./mychecklist/latest.json").payload, "base64")).version')"
 apk="mychecklist/MyChecklist-$version.apk"
-first=mychecklist/MyChecklist-1.0.3.apk
+first=mychecklist/MyChecklist-1.1.0.apk
 if [[ -f "$first" && "$apk" != "$first" ]]; then
   # The old public build must not show a live update prompt over test input.
   adb shell cmd connectivity airplane-mode enable

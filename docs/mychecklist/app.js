@@ -1,5 +1,6 @@
 import {id,icons,autoIcon,template,templates,stats,filtered,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
 import {iconGroups,iconLabels,kitIds,searchIcons} from './icons.js';
+import {categories,categoryOptions} from './categories.js';
 import {badges,slots} from './library.js';
 import {native,call,busy,flush,read,save} from './store.js';
 import {updates} from './update.js';
@@ -74,17 +75,24 @@ function panel(title,html,handler,cls=''){
  menuAction=handler;
  dialog.showModal();dialog.scrollTop=0;
  if(document.activeElement.tagName==='BUTTON')document.activeElement.blur();
+ dragToDismiss(dialog,dismiss);
+}
+function outside(sheet,e){
+ const r=sheet.getBoundingClientRect();
+ return e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right;
+}
+function dragToDismiss(sheet,done){
  let start=null;
- const grab=$('.grab',dialog);
+ const grab=$('.grab',sheet);
  grab.onpointerdown=e=>{start=e.clientY;grab.setPointerCapture(e.pointerId)};
- grab.onpointermove=e=>{if(start!==null)dialog.style.transform='translateY('+Math.max(0,e.clientY-start)+'px)'};
- grab.onpointerup=e=>{dialog.style.transform='';if(start!==null&&e.clientY-start>48)dismiss();start=null};
- grab.onpointercancel=()=>{start=null;dialog.style.transform=''};
+ grab.onpointermove=e=>{if(start!==null)sheet.style.transform='translateY('+Math.max(0,e.clientY-start)+'px)'};
+ grab.onpointerup=e=>{sheet.style.transform='';if(start!==null&&e.clientY-start>48)done();start=null};
+ grab.onpointercancel=()=>{start=null;sheet.style.transform=''};
 }
 function dismiss(){if(editing)captureDraft();close(false,false)}
 dialog.oncancel=e=>{e.preventDefault();dismiss()};
 dialog.onclick=e=>{
- if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dismiss();return}
+ if(e.target===dialog){if(outside(dialog,e))dismiss();return}
  const el=e.target.closest('[data-a]');
  if(el){const a=el.dataset.a;if(a==='dismiss')dismiss();else menuAction?.(a,el)}
 };
@@ -209,7 +217,13 @@ function enter(fid,filter,focus){
  render('in');
  if(focus){const node=$('[data-key="'+focus+'"]');node?.scrollIntoView({block:'center'});motion(node,[{background:'#786311'},{background:'transparent'}],960)}
 }
+function closeCategory(){
+ const button=$('#categoryPanel[open] [data-dismiss]');
+ if(!button)return false;
+ button.click();return true;
+}
 function back(){
+ if(closeCategory())return true;
  if(dialog.open){dismiss();return true}
  if(!current)return false;
  remember();current=null;render('back');
@@ -218,7 +232,13 @@ function back(){
 }
 window.mcBack=back;
 window.mcPause=()=>{if(booted){persistSession();captureDraft()}};
-window.onpopstate=()=>{if(dialog.open)dismiss();if(current){remember();current=null;render('back')}};
+window.onpopstate=()=>{
+ if(closeCategory()){
+  if(current&&history.state?.mcl!=='folder')history.pushState({mcl:'folder'},'',location.href);
+  return;
+ }
+ if(dialog.open)dismiss();if(current){remember();current=null;render('back')}
+};
 function setFilter(n){
  const f=folder(),v=state(current),old=v.filter;
  if(n===old)return;
@@ -282,6 +302,83 @@ function choices(){
  <div class="iconGrid">${pages.join('')}</div>
  <p class="iconEmpty hint" role="status" hidden>Tiada ikon dijumpai. Cuba nama lain.</p></div>`;
 }
+function pickCategory(f,formEl){
+ const trigger=$('#categoryButton',formEl),field=formEl.elements.cat;
+ const opts=categoryOptions(f,folders,field.value,formEl.elements.name.value);
+ const sheet=document.createElement('dialog');
+ sheet.id='categoryPanel';
+ sheet.setAttribute('aria-labelledby','categoryTitle');
+ const filters=[['Semua',null],...(opts.used.length?[['Digunakan',opts.used]]:[]),...opts.groups.map(([title,,labels])=>[title,labels])];
+ sheet.innerHTML=`
+ <div class="grab"><i></i></div>
+ <div class="topline"><h2 id="categoryTitle">Pilih kategori</h2>
+  <button type="button" class="ico" autofocus aria-label="Tutup pilihan kategori" data-dismiss>${svg('X')}</button></div>
+ <div class="catSearch">${svg('Search')}<input id="categoryQuery" type="search" aria-label="Cari atau taip kategori sendiri"
+  enterkeyhint="search" maxlength="50" autocomplete="off" placeholder="Cari atau taip kategori sendiri"></div>
+ <div class="catFilters" role="group" aria-label="Kumpulan kategori">${filters.map(([title],i)=>
+  `<button type="button" data-filter="${i}" aria-pressed="${i===0}">${title}${!i?' · '+categories.length:''}</button>`).join('')}</div>
+ <div class="catResults scroll"></div>`;
+ const input=$('#categoryQuery',sheet),results=$('.catResults',sheet),strip=$('.catFilters',sheet);
+ let filter=0;
+ function finish(value){
+  if(!sheet.open)return;
+  if(value!==undefined){
+   field.value=value;
+   $('span',trigger).textContent=value||'Pilih kategori';
+   trigger.classList.toggle('unset',!value);
+   captureDraft();
+  }
+  sheet.close();sheet.remove();
+  trigger.setAttribute('aria-expanded','false');
+  trigger.focus({preventScroll:true});
+ }
+ function card(label){
+  const checked=field.value===label;
+  return `<button type="button" class="catOption" data-value="${esc(label)}" aria-pressed="${checked}">${esc(label)}${checked?svg('Check'):''}</button>`;
+ }
+ function section(title,labels,icon){
+  if(!labels.length)return '';
+  return `<section><h3>${icon!==undefined?art(icon):''}${esc(title)}</h3><div class="catGrid">${labels.map(card).join('')}</div></section>`;
+ }
+ function renderCategories(){
+  const text=input.value.trim();
+  strip.hidden=!!text;
+  if(text){
+   const {matches,create}=opts.search(text);
+   const custom=create?`<button type="button" data-value="${esc(text)}" class="newCat">${svg('Plus')}<span>Guna “${esc(text)}”</span></button>`:'';
+   results.innerHTML=(matches.length?section('Hasil carian',matches):'<p class="soft" role="status">Tiada kategori sepadan.</p>')+custom;
+  }else if(filter){
+   results.innerHTML=section(...filters[filter]);
+  }else{
+   const rest=labels=>labels.filter(label=>!opts.quick.includes(label));
+   results.innerHTML=`<div class="catQuick"><h3>Pilihan pantas</h3><button type="button" class="minor" data-value="">Tanpa kategori</button></div>
+    <div class="catGrid">${opts.quick.map(card).join('')}</div>`+
+    section('Kategori sendiri',rest(opts.custom))+
+    opts.groups.map(([title,icon,labels])=>section(title,rest(labels),icon)).join('');
+  }
+  results.scrollTop=0;
+ }
+ sheet.onclick=e=>{
+  const btn=e.target.closest('button');
+  if(btn?.hasAttribute('data-value'))return finish(btn.dataset.value);
+  if(btn?.hasAttribute('data-dismiss'))return finish();
+  if(btn?.hasAttribute('data-filter')){
+   filter=Number(btn.dataset.filter);
+   for(const el of strip.children)el.setAttribute('aria-pressed',el===btn);
+   btn.scrollIntoView({block:'nearest',inline:'nearest'});
+   renderCategories();
+   return;
+  }
+  if(e.target===sheet&&outside(sheet,e))finish();
+ };
+ sheet.oncancel=e=>{e.preventDefault();finish()};
+ input.oninput=renderCategories;
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur()}};
+ dragToDismiss(sheet,()=>finish());
+ trigger.setAttribute('aria-expanded','true');
+ $('#app').append(sheet);
+ renderCategories();sheet.showModal();
+}
 function captureDraft(){
  const form=$('form',dialog);if(!form||!editing)return;
  const data=Object.fromEntries(new FormData(form));if(!data.name?.trim())return;
@@ -293,10 +390,13 @@ function form(kind,key,draft){
  const isItem=kind==='item',f=folder(),edit=isItem?f.items.find(i=>i.id===key):key?folder(key):null;
  let icon=icons.includes(draft?.icon)?draft.icon:edit?.icon??(isItem?3:'bag'),selected=!!(draft||edit);
  const title=(edit?'Sunting ':isItem?'Tambah ':'Folder ')+(isItem?'barang':edit?'folder':'baharu');
- const cats=isItem?[...new Set(f.items.map(i=>i.cat).filter(Boolean))]:[];
+ const category=draft?.cat??edit?.cat??'';
  const orderButton=(act,txt,ic)=>`<button type="button" data-a="${act}">${svg(ic)}${txt}</button>`;
  panel(title,`<form><label>Nama ${isItem?'barang':'folder'}<input autocomplete="off" required maxlength="${isItem?140:100}" name="name" placeholder="${isItem?'Contoh, Kemeja putih':'Contoh, Balik kampung'}" value="${esc(draft?.name??edit?.name??'')}"></label>
- ${isItem?`<div class="fields"><label>Kategori<input list="cats" autocomplete="off" name="cat" maxlength="50" value="${esc(draft?.cat??edit?.cat??'')}" placeholder="Pilihan"><datalist id="cats">${cats.map(c=>'<option value="'+esc(c)+'"></option>').join('')}</datalist></label><label>Kuantiti<input name="q" type="number" inputmode="numeric" value="${esc(draft?.q??edit?.q??1)}" min="1" max="9999" required></label></div>`:''}
+ ${isItem?`<div class="fields"><div class="label"><span id="categoryLabel">Kategori</span>
+ <input type="hidden" name="cat" value="${esc(category)}">
+ <button type="button" id="categoryButton" data-a="chooseCategory" aria-haspopup="dialog" aria-expanded="false"
+ aria-labelledby="categoryLabel categoryValue" class="catSelect${category?'':' unset'}"><span id="categoryValue">${esc(category||'Pilih kategori')}</span>${svg('ChevronDown')}</button></div><label>Kuantiti<input name="q" type="number" inputmode="numeric" value="${esc(draft?.q??edit?.q??1)}" min="1" max="9999" required></label></div>`:''}
  ${choices()}
  <button class="primary" type="submit">${edit?'Simpan perubahan':isItem?'Tambah barang':'Cipta folder'}</button>
  ${edit?`<div class="order mini">${orderButton('up','Naik','MoveUp')}${orderButton('down','Turun','MoveDown')}${isItem?orderButton('remove','Padam','Trash2'):''}</div>`:''}
@@ -304,6 +404,7 @@ function form(kind,key,draft){
  ${action('cancel','Batal',null,'mutedBtn')}</form>`,(a,btn)=>{
   if(a==='cancel')return close();
   if(a==='templates')return showTemplates();
+  if(a==='chooseCategory')return pickCategory(f,formEl);
   if(a==='iconSearch')return toggleSearch(query.hidden);
   if(a.startsWith('group:'))return showGroup(Number(a.slice(6)));
   if(a.startsWith('photo:')){

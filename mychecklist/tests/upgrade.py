@@ -61,6 +61,11 @@ find('Kad pengenalan')
 find('2/6')
 adb('shell','am','force-stop',package)
 launch()
+# A forced stop can reopen the folder overview. Open the populated folder
+# before checking the group header, as in the post-upgrade check above.
+find('2/6')
+if not any(checkbox(n) for n in tree().iter('node')):
+    tap(find('2/6'))
 find('Kad pengenalan')
 find('2/6')
 checked=find('MyKad',True)

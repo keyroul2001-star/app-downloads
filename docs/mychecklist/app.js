@@ -488,7 +488,7 @@ function form(kind,key,draft){
  });
  editing={kind,key,fid:current,icon,manual:selected};
  const tabs=$$('.iconTabs button',dialog),pages=$$('.choices',dialog);
- const cells=$('.choice',dialog),label=$('.iconDetails span',dialog);
+ const cells=$$('.choice',dialog),label=$('.iconDetails span',dialog);
  const grid=$('.iconGrid',dialog),query=$('#iconQuery',dialog),find=$('[data-a=iconSearch]',dialog);
  const preview=$('.iconPreview',dialog),mode=$('.iconDetails b',dialog),auto=$('.autoPick',dialog);
  const formEl=$('form',dialog),name=formEl.elements.name;

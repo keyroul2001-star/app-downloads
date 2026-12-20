@@ -48,11 +48,13 @@ def tree():
 def checkbox(n):
     # WebView may expose an ARIA checkbox by widget class only.
     return n.get('class')=='android.widget.CheckBox' or n.get('checkable')=='true'
-def find(label,check=False):
+def find(label,check=False,*,fold=False):
     for _ in range(5):
         t=tree()
         for n in t.iter('node'):
-            if label.casefold() in (n.get('text','')+' '+n.get('content-desc','')).casefold() and (not check or checkbox(n)):
+            text=n.get('text','')+' '+n.get('content-desc','')
+            matches=label.casefold() in text.casefold() if fold else label in text
+            if matches and (not check or checkbox(n)):
                 print('Found',label,n.get('checked'),n.get('bounds'))
                 return n
         invalidate()

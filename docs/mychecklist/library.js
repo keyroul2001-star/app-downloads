@@ -42,18 +42,18 @@ const care=[
  ['sikat','Sikat rambut','sikat|comb|hairbrush'],
  ['pencukur','Pencukur','pisau cukur|pencukur misai|razor|shaver'],
  ['pemotong-kuku','Pemotong kuku','pengetip kuku|penyepit kuku|ketip kuku|nail clipper'],
- ['tisu','Tisu','tissue|tisu muka|tisu basah'],
+ ['tisu','Tisu','tissue|tisu muka'],
  ['pad-wanita','Pad wanita','tuala wanita|pad haid|sanitary pad|pad perempuan'],
  ['pelitup-muka','Pelitup muka','face mask|mask|topeng muka|mask muka'],
  ['cermin-mata','Cermin mata','cerminmata|kaca mata|spek mata|eyeglasses|spectacles'],
  ['kit-kecemasan','Kit kecemasan','kotak ubat|peti kecemasan|kit pertolongan cemas|first aid|first aid kit']
 ];
 const tech=[
- ['telefon','Telefon','telefon bimbit|telefon pintar|phone|smartphone|handphone|iphone'],
+ ['telefon','Telefon','telefon bimbit|telefon pintar|phone|smartphone|handphone|iphone|hp'],
  ['komputer-riba','Komputer riba','komputer|laptop|macbook|notebook pc'],
  ['tablet','Tablet','tablet android|ipad'],
  ['power-bank','Power bank','powerbank|bank kuasa|pengecas mudah alih'],
- ['kabel-usb','Kabel USB','kabel pengecas|kabel cas|usb cable|charging cable|kabel telefon|kabel type c|kabel usb c'],
+ ['kabel-usb','Kabel USB','kabel pengecas|kabel cas|usb cable|charging cable|kabel telefon|kabel type c|kabel usb c|type c cable|kabel|cable|wayar cas|charging cord|type c wire'],
  ['fon-telinga','Fon telinga','earphone|earphones|earbuds|earpod|airpods|headset'],
  ['pemacu-usb','Pemacu USB','pendrive|pen drive|flash drive|thumbdrive|usb drive'],
  ['tetikus','Tetikus','mouse|wireless mouse'],
@@ -79,14 +79,3 @@ export const extraGroups=[['Kursus',course],['Asrama',hostel],['Diri',care],['Ga
 export const badges=new Set(['aadk-3d','aadk-rata']);
 export const slots=new Map([...course.slice(2),...hostel,...care,...tech,...travel].map(([id],i)=>[id,i]));
 export const cleanName=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const suggestions=extraGroups.flatMap(([,items])=>items.flatMap(([id,label,aliases])=>
- [label,...aliases.split('|')].map(word=>[cleanName(word),id])
-)).sort((a,b)=>b[0].length-a[0].length);
-export function suggestExtra(text){
- // Prefer specific phrases (e.g. bantal leher, ubat gigi) over generic words.
- const wrapped=' '+text+' ';
- if(/^(pengecas|charger|cas|caj|cover|sarung|casing) (telefon|handphone|phone|laptop|komputer|tablet|iphone)\b/.test(text))return;
- if(/\bsalinan (?:sijil|dokumen)\b/.test(text))return;
- if(/\btablet (?:ubat|vitamin)\b/.test(text))return;
- return suggestions.find(([word])=>wrapped.includes(' '+word+' '))?.[1];
-}

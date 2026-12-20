@@ -249,3 +249,51 @@ input:focus,select:focus{border-color:var(--sun)}
 .newCat{width:100%;margin-top:12px;color:var(--sun);border-color:#625626;background:#322f22}
 @media(max-height:500px){#categoryPanel[open]{height:95dvh;max-height:calc(97dvh - var(--t))}#categoryPanel .grab{height:16px}#categoryPanel .topline{margin-bottom:3px}#categoryPanel h2{font-size:21px}.catFilters{padding-bottom:6px;margin-top:6px}}
 @media(max-height:310px){#categoryPanel[open]{overflow-y:auto}.catResults{flex:1 0 auto;overflow:visible}}
+
+/* Keep the stored category spelling intact for existing folders and backups. */
+.cat button,.catSelect:not(.unset) span,.catOption,.catResults section h3,.catFilters [data-filter]:nth-child(n+3),.newCat strong{text-transform:uppercase}
+.cat button{min-height:44px;gap:10px;line-height:1.22}
+.cat button::before{inset:0}
+.cat svg{transition:transform .24s var(--ease);transform:rotate(0)}
+.cat [aria-expanded=true] svg{transform:rotate(-180deg)}
+.catBody{overflow:hidden;overflow:clip}
+.catBody>div{transition:opacity .2s var(--ease),transform .24s var(--ease)}
+.catBody[inert]>div{opacity:0;transform:translateY(-6px);pointer-events:none}
+.catOption{font-size:clamp(12px,3.45vw,15px);padding:10px;letter-spacing:-.025em;hyphens:auto}
+.catFilters button{font-size:13px}
+.catSelect:not(.unset) span{font:700 14px/1.22 var(--bold)}
+.tile.collection{background-size:400% 400%}
+.list,.catResults,.iconGrid.finding{overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
+.list .item{contain-intrinsic-block-size:auto var(--row-h,clamp(51px,7dvh,73px))}
+.pending .list{--row-h:clamp(53px,8.35dvh,88px)}
+@media(max-height:730px){.list{--row-h:53px}}
+.list .itemName .art:is(.kit,.atlas,.collection){filter:none;background-color:transparent}
+.list .itemName .art:is(.atlas,.collection){isolation:isolate;position:relative}
+.list .itemName .art:is(.atlas,.collection)::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#ffffff19,transparent);z-index:-1}
+@media(prefers-reduced-motion:no-preference){
+ #categoryPanel[open]{animation:rise .29s cubic-bezier(.2,.75,.2,1)}
+}
+
+/* Pin the preview beside the label while browsing the 15 groups. */
+.iconLabel{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;min-height:52px;margin-bottom:9px}
+.iconDetails{grid-column:2;display:grid;gap:1px;min-width:0;line-height:1.25}
+.iconDetails b{font-size:13px;color:var(--soft);letter-spacing:-.015em}
+.iconDetails>span{font:700 15px/1.2 var(--bold);letter-spacing:-.02em}
+.iconPreview{grid-column:1;grid-row:1;display:grid;place-items:center;width:40px;height:40px}
+.iconPreview .art{width:100%;height:100%}
+.iconLabel button{padding:0 10px;min-width:0;min-height:44px;border-radius:14px;background:#343434;color:var(--ink)}
+.iconLabel button[data-a=iconSearch]{grid-column:4;grid-row:1}
+.iconLabel .autoPick[aria-pressed=true]{background:#40381b;color:var(--sun);box-shadow:inset 0 0 0 1px #796523}
+.autoPick .art{width:23px;height:23px}
+.iconTabs{display:flex;position:relative;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:3px;padding:4px;border-radius:18px}
+.iconTabs::-webkit-scrollbar{display:none}
+.iconTabs button{padding:0 14px;min-height:44px;flex:none;border-radius:15px;font-size:14px}
+.iconTabs button[aria-pressed=true]{background:var(--sun)}
+.iconGrid.finding{overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:365px){
+ .iconLabel{grid-template-columns:33px minmax(0,1fr) auto auto;gap:6px}
+ .iconPreview{width:33px;height:33px}
+ .iconDetails>span{font-size:14px}
+ .iconLabel button{padding:0 8px;font-size:13px}
+ .autoPick .art{width:18px;height:18px}
+}

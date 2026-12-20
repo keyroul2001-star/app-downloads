@@ -60,6 +60,28 @@ const engine=process.argv[2]||'webkit';
   await quiet.close();
   console.log('PASS instant repeat taps and reduced motion on logo and tick');
   await tap('use:0');await check('0/6');
+  // Reversals must leave the group and adjacent rows intact and interactive.
+  await p.locator('.cat button').first().waitFor();
+  assert.equal(await p.locator('.cat button').last().evaluate(el=>getComputedStyle(el).textTransform),'uppercase');
+  const motion=await p.evaluate(async()=>{
+   const btn=document.querySelector('.cat button'),rows=document.getElementById(btn.getAttribute('aria-controls'));
+   const untouched=document.querySelectorAll('.catBody')[1].querySelector('.item');
+   btn.click();
+   const anim=rows.getAnimations()[0];
+   if(!anim)throw Error('No category transition');
+   anim.pause();anim.currentTime=anim.effect.getTiming().duration/2;
+   const h=rows.offsetHeight,all=rows.firstElementChild.offsetHeight;
+   btn.click();await Promise.all(rows.getAnimations().map(a=>a.finished));
+   await new Promise(requestAnimationFrame);
+   return [h>0&&h<all,btn.getAttribute('aria-expanded'),!rows.inert&&!rows.hidden,untouched.isConnected];
+  });
+  assert.deepEqual(motion,[true,'true',true,true]);
+  const heading=p.locator('.cat button').first();
+  await heading.tap();await p.locator('.catBody').first().waitFor({state:'hidden'});
+  assert.equal(await heading.getAttribute('aria-expanded'),'false');
+  await shot('collapsed');
+  await heading.tap();await p.locator('.catBody').first().waitFor();
+  console.log('PASS uppercase headings, intermediate height, reversal, collapse and expansion');
   for(const i of [0,1,4])await ticks.nth(i).tap();
   await check('3/6');await check('Baki 3');
   assert.equal(await p.locator('.progress').getAttribute('aria-valuenow'),'50');
@@ -87,7 +109,7 @@ const engine=process.argv[2]||'webkit';
   await p.locator('.hero').tap();await tap('add');
   const form=p.locator('form');
   await form.locator('[name=name]').fill('Tuala');
-  assert.equal(await form.locator('.iconLabel span').textContent(),'Tuala');
+  assert.equal(await form.locator('.iconDetails span').textContent(),'Tuala');
   const openCats=()=>tap('chooseCategory');
   const sheet=p.locator('#categoryPanel'),query=sheet.locator('#categoryQuery');
   await openCats();
@@ -122,8 +144,40 @@ const engine=process.argv[2]||'webkit';
   const active=picker.locator('.choice[aria-pressed="true"]');
   await name.fill('Kasut sukan');
   assert.equal(await active.getAttribute('aria-label'),'Kasut sukan');
-  assert.equal(await picker.locator('.choice').count(),107);
+  assert.equal(await picker.locator('.choice').count(),219);
   assert.equal(await picker.locator('.choice .atlas').count(),63);
+  assert.equal(await picker.locator('.collection').count(),112);
+  await picker.evaluate(async el=>{
+   const urls=new Set([...el.querySelectorAll('.collection')].map(n=>n.style.backgroundImage.split('"')[1]));
+   if(urls.size!==7)throw Error('Missing 4x4 sheet');
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true}),checks=new Set();
+   for(const url of urls){
+    const img=new Image();img.src=url;await img.decode();
+    if(img.naturalWidth!==1024||img.naturalHeight!==1024)throw Error('Invalid 4x4 sheet');
+    for(let i=0;i<16;i++){
+     ctx.clearRect(0,0,64,64);ctx.drawImage(img,i%4*256,Math.floor(i/4)*256,256,256,0,0,64,64);
+     const data=ctx.getImageData(0,0,64,64).data;
+     if(data.filter((v,n)=>n%4===3&&v>128).length<100)throw Error('Blank icon '+url+' '+i);
+     checks.add(canvas.toDataURL());
+    }
+   }
+   if(checks.size!==112)throw Error('Duplicate thumbnail');
+  });
+  await name.fill('Charger Phone');
+  assert.equal(await active.getAttribute('aria-label'),'Pengecas');await shot('charger');
+  await name.fill('Ring Light');
+  assert.equal(await active.getAttribute('aria-label'),'Lampu cincin');await shot('peranti');
+  await picker.getByRole('button',{name:'Gimbal',exact:true}).tap();
+  await name.fill('Bawang putih 1kg');
+  assert.equal(await active.getAttribute('aria-label'),'Gimbal');
+  assert.equal(await picker.locator('.autoPick').getAttribute('aria-pressed'),'false');
+  await shot('manual');
+  await tap('autoIcon');
+  assert.equal(await active.getAttribute('aria-label'),'Bawang putih');
+  assert.equal(await picker.locator('.autoPick').getAttribute('aria-pressed'),'true');
+  await shot('food');
+  await name.fill('Kasut sukan');
   await picker.evaluate(async el=>{
    const urls=new Set([...el.querySelectorAll('.atlas')].map(n=>n.style.backgroundImage.match(/plus\/(\d+)\.webp/)[1]));
    if(urls.size!==7)throw Error('Missing sheet');
@@ -139,10 +193,10 @@ const engine=process.argv[2]||'webkit';
    if(imgs.some(img=>!img.naturalWidth||img.naturalWidth!==img.naturalHeight))throw Error('Invalid icon');
   });
   await shot('clothing');
-  for(const group of [0,1,2,3,4,5,6,7]){
+  for(let group=0;group<15;group++){
    await tap('group:'+group);
    const visible=picker.locator('.choice:visible');
-   assert.equal(await visible.count(),[14,14,14,14,14,14,12,11][group]);
+   assert.equal(await visible.count(),[14,14,14,14,14,14,12,11,...Array(7).fill(16)][group]);
    for(const cell of await visible.all()){
     await cell.tap();
     assert.equal(await active.getAttribute('aria-label'),await cell.getAttribute('aria-label'));
@@ -198,7 +252,7 @@ const engine=process.argv[2]||'webkit';
   assert.equal(await p.locator('.itemName .atlas').count(),1);
   await shot('aadk');
   assert.deepEqual(errors,[]);
-  console.log('PASS 107 offline touch choices, AADK, search, suggestions, draft, manual override, edit and folder after reload');
+  console.log('PASS 219 offline touch choices, AADK, search, suggestions, draft, manual override, edit and folder after reload');
   // The chooser runs without a network and must not replace the form.
   await tap('add');await name.fill('Kasut Kulit');await form.locator('[name=q]').fill('3');
   await openCats();

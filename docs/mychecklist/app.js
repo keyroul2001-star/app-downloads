@@ -1,6 +1,7 @@
 import {id,icons,autoIcon,template,templates,stats,filtered,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
 import {iconGroups,iconLabels,kitIds,searchIcons} from './icons.js';
 import {categories,categoryOptions} from './categories.js';
+import {collectionSlots} from './collection.js';
 import {badges,slots} from './library.js';
 import {native,call,busy,flush,read,save} from './store.js';
 import {updates} from './update.js';
@@ -16,6 +17,10 @@ function art(n){
  if(slots.has(n)){
   const slot=slots.get(n),sheet=1+Math.floor(slot/9);
   return `<span class="art tile atlas" aria-hidden="true" style="background-image:url(art/plus/${sheet}.webp);--x:${slot%3*50}%;--y:${Math.floor(slot%9/3)*50}%"></span>`;
+ }
+ if(collectionSlots.has(n)){
+  const pos=collectionSlots.get(n),file=1+Math.floor(pos/16);
+  return `<span class="art tile collection" aria-hidden="true" style="background-image:url(art/more/${file}.webp);--x:${pos%4/3*100}%;--y:${Math.floor(pos%16/4)/3*100}%"></span>`;
  }
  if(n!=='travel'&&n!=='bag')return art(3);
  return `<img class="art ${n}" draggable="false" alt="" src="art/${n}.webp">`;
@@ -104,7 +109,7 @@ function remember(){
  const el=$('.list');if(!el)return;
  const saved=state(current),top=el.getBoundingClientRect().top;
  saved.y=el.scrollTop;
- const rows=el.querySelectorAll('.item');
+ const rows=el.querySelectorAll('.item:not([inert] .item)');
  let lo=0,hi=rows.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom>top)hi=mid;else lo=mid+1}
  const first=rows[lo];
@@ -172,10 +177,53 @@ function listHtml(f){
   return `<div class="empty">${art(done?10:3)}<strong>${msg}</strong>${!f.items.length?'<p>Tekan “Tambah barang” untuk mulakan senarai.</p>':action('filter:0','Lihat semua',null,'minor')}</div>`;
  }
  return (done?'<div class="success">Semua siap!</div>':'')+cats.map(([cat,items],idx)=>{
-  const open=!f.closed.includes(cat);
-  return `<section>${cat||cats.length>1?`<h3 class="cat"><button data-a="cat:${idx}" aria-expanded="${open}">${esc(cat||'Lain-lain')}${svg(open?'ChevronUp':'ChevronDown')}</button></h3>`:''}
-  ${open||!cat&&cats.length===1?items.map(itemRow).join(''):''}</section>`;
+  if(!cat&&cats.length===1)return '<section>'+items.map(itemRow).join('')+'</section>';
+  const open=!f.closed.includes(cat),key='rows-'+f.id+'-'+idx;
+  return `<section><h3 class="cat"><button data-a="cat:${idx}" aria-expanded="${open}" aria-controls="${key}">${esc(cat||'Lain-lain')}${svg('ChevronDown')}</button></h3>
+  <div class="catBody" id="${key}" ${open?'':'hidden inert'}><div>${open?items.map(itemRow).join(''):''}</div></div></section>`;
  }).join('');
+}
+// A category owns its animation. Reversing a tap starts at its current height
+// and the other categories keep their DOM, scroll positions and checkbox state.
+const expanding=new WeakMap();
+function toggleCategory(button,index){
+ const f=folder(),entry=groups(f,state(current).filter)[index];
+ if(!entry)return;
+ const [cat,items]=entry,open=f.closed.includes(cat);
+ const body=button.parentNode.nextElementSibling,rows=body.firstElementChild;
+ const list=button.closest('.list'),y=list.scrollTop;
+ const previous=expanding.get(body);
+ const currentHeight=body.offsetHeight;
+ previous?.cancel();
+ f.closed=open?f.closed.filter(c=>c!==cat):[...f.closed,cat];
+ button.setAttribute('aria-expanded',open);
+ body.inert=!open;
+ if(open){
+  if(!rows.firstElementChild)rows.innerHTML=items.map(itemRow).join('');
+  body.hidden=false;
+ }
+ transaction(f);
+ function finish(){
+  expanding.delete(body);
+  body.hidden=!open;
+  if(open&&body.isConnected&&list.scrollTop===y){
+   // A low heading can leave even the first row out of view.
+   const first=rows.firstElementChild.getBoundingClientRect();
+   const overlap=first.bottom-list.getBoundingClientRect().bottom;
+   if(overlap>0)list.scrollBy({top:Math.min(overlap+6,list.clientHeight*.6),behavior:reduce.matches?'auto':'smooth'});
+  }
+ }
+ if(reduce.matches||!body.animate){finish();return}
+ // Limit the animated distance to the viewport, even for a thousand rows.
+ const limit=list.clientHeight+40;
+ const from=Math.min(limit,currentHeight),to=open?Math.min(limit,rows.offsetHeight):0;
+ if(from===to){finish();return}
+ const anim=body.animate([{height:from+'px'},{height:to+'px'}],{
+  duration:Math.min(310,(open?205:160)+Math.abs(to-from)*.21),
+  easing:'cubic-bezier(.24,.66,.22,1)'
+ });
+ expanding.set(body,anim);
+ anim.onfinish=()=>{if(expanding.get(body)===anim)finish()};
 }
 function details(f,preview=false){
  const filter=state(f.id).filter,pending=filter===1;
@@ -289,14 +337,17 @@ function tick(key,el){
   },5000);
  }
 }
-function choices(){
+function choices(isItem){
  const tabs=iconGroups.map(([name],i)=>`<button type="button" data-a="group:${i}" aria-controls="icons-${i}">${name}</button>`);
  const pages=iconGroups.map(([name,items],i)=>{
-  const buttons=items.map(([n,label])=>`<button type="button" aria-label="${esc(label)}" class="choice" data-a="photo:${icons.indexOf(n)}">${art(n)}</button>`);
+  const buttons=items.map(([n,label])=>`<button type="button" aria-label="${esc(label)}" class="choice" aria-pressed="false" data-a="photo:${icons.indexOf(n)}">${art(n)}</button>`);
   return `<div class="choices" id="icons-${i}" role="group" aria-label="${name}" hidden>${buttons.join('')}</div>`;
  });
  return `<div class="picker">
- <div class="iconLabel"><b>Ikon</b><span aria-live="polite"></span><button type="button" data-a="iconSearch" aria-expanded="false" aria-controls="iconQuery">${svg('Search')}Cari</button></div>
+ <div class="iconLabel"><div class="iconDetails"><b>Ikon</b><span aria-live="polite"></span></div>
+ <div class="iconPreview" aria-hidden="true"></div>
+ ${isItem?'<button type="button" class="autoPick" data-a="autoIcon" aria-pressed="true">Auto</button>':''}
+ <button type="button" data-a="iconSearch" aria-expanded="false" aria-controls="iconQuery">${svg('Search')}Cari</button></div>
  <input type="search" id="iconQuery" hidden autocomplete="off" maxlength="60" aria-label="Cari ikon" placeholder="Cari ikon, contohnya AADK" enterkeyhint="search">
  <div class="iconTabs" role="group" aria-label="Kategori ikon">${tabs.join('')}</div>
  <div class="iconGrid">${pages.join('')}</div>
@@ -345,7 +396,7 @@ function pickCategory(f,formEl){
   strip.hidden=!!text;
   if(text){
    const {matches,create}=opts.search(text);
-   const custom=create?`<button type="button" data-value="${esc(text)}" class="newCat">${svg('Plus')}<span>Guna “${esc(text)}”</span></button>`:'';
+   const custom=create?`<button type="button" data-value="${esc(text)}" class="newCat">${svg('Plus')}<span>Guna “<strong>${esc(text)}</strong>”</span></button>`:'';
    results.innerHTML=(matches.length?section('Hasil carian',matches):'<p class="soft" role="status">Tiada kategori sepadan.</p>')+custom;
   }else if(filter){
    results.innerHTML=section(...filters[filter]);
@@ -365,8 +416,9 @@ function pickCategory(f,formEl){
   if(btn?.hasAttribute('data-filter')){
    filter=Number(btn.dataset.filter);
    for(const el of strip.children)el.setAttribute('aria-pressed',el===btn);
-   btn.scrollIntoView({block:'nearest',inline:'nearest'});
+   btn.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'auto':'smooth'});
    renderCategories();
+   motion(results,[{opacity:.5,transform:'translateY(5px)'},{opacity:1,transform:'none'}],175);
    return;
   }
   if(e.target===sheet&&outside(sheet,e))finish();
@@ -388,7 +440,7 @@ function captureDraft(){
 }
 function form(kind,key,draft){
  const isItem=kind==='item',f=folder(),edit=isItem?f.items.find(i=>i.id===key):key?folder(key):null;
- let icon=icons.includes(draft?.icon)?draft.icon:edit?.icon??(isItem?3:'bag'),selected=!!(draft||edit);
+ let icon=icons.includes(draft?.icon)?draft.icon:edit?.icon??(isItem?3:'bag'),selected=draft?.manual??!!(draft||edit);
  const title=(edit?'Sunting ':isItem?'Tambah ':'Folder ')+(isItem?'barang':edit?'folder':'baharu');
  const category=draft?.cat??edit?.cat??'';
  const orderButton=(act,txt,ic)=>`<button type="button" data-a="${act}">${svg(ic)}${txt}</button>`;
@@ -397,7 +449,7 @@ function form(kind,key,draft){
  <input type="hidden" name="cat" value="${esc(category)}">
  <button type="button" id="categoryButton" ${edit||draft?'autofocus':''} data-a="chooseCategory" aria-haspopup="dialog" aria-expanded="false"
  aria-labelledby="categoryLabel categoryValue" class="catSelect${category?'':' unset'}"><span id="categoryValue">${esc(category||'Pilih kategori')}</span>${svg('ChevronDown')}</button></div><label>Kuantiti<input name="q" type="number" inputmode="numeric" value="${esc(draft?.q??edit?.q??1)}" min="1" max="9999" required></label></div>`:''}
- ${choices()}
+ ${choices(isItem)}
  <button class="primary" type="submit">${edit?'Simpan perubahan':isItem?'Tambah barang':'Cipta folder'}</button>
  ${edit?`<div class="order mini">${orderButton('up','Naik','MoveUp')}${orderButton('down','Turun','MoveDown')}${isItem?orderButton('remove','Padam','Trash2'):''}</div>`:''}
  ${!edit&&!isItem?row('templates','Files','Pilih templat','Mulakan dengan senarai sedia ada'):''}
@@ -406,6 +458,11 @@ function form(kind,key,draft){
   if(a==='templates')return showTemplates();
   if(a==='chooseCategory')return pickCategory(f,formEl);
   if(a==='iconSearch')return toggleSearch(query.hidden);
+  if(a==='autoIcon'){
+   if(!query.hidden)toggleSearch(false);
+   selected=false;icon=suggestion;highlight();captureDraft();
+   pulse(preview,.9,1.04);return;
+  }
   if(a.startsWith('group:'))return showGroup(Number(a.slice(6)));
   if(a.startsWith('photo:')){
    selected=true;icon=icons[Number(a.slice(6))];
@@ -429,23 +486,31 @@ function form(kind,key,draft){
    },5000);
   }
  });
- editing={kind,key,fid:current,icon};
+ editing={kind,key,fid:current,icon,manual:selected};
  const tabs=$$('.iconTabs button',dialog),pages=$$('.choices',dialog);
  const cells=$$('.choice',dialog),label=$('.iconLabel span',dialog);
  const grid=$('.iconGrid',dialog),query=$('#iconQuery',dialog),find=$('[data-a=iconSearch]',dialog);
- let activeGroup=-1;
+ const preview=$('.iconPreview',dialog),mode=$('.iconDetails b',dialog),auto=$('.autoPick',dialog);
+ const formEl=$('form',dialog),name=formEl.elements.name;
+ let activeGroup=-1,activeCell=null,suggestion=autoIcon(name.value);
+ function revealTab(index,animate){
+  const tab=tabs[index],strip=tab.parentElement;
+  const left=tab.offsetLeft-(strip.clientWidth-tab.offsetWidth)/2;
+  strip.scrollTo({left,behavior:animate&&!reduce.matches?'smooth':'auto'});
+ }
  function showGroup(index){
-  if(!query.hidden||index===activeGroup)return;
+  if(!query.hidden)return;
+  if(index===activeGroup){revealTab(index,true);return}
   tabs.forEach((tab,i)=>{
    tab.setAttribute('aria-pressed',i===index);
    pages[i].hidden=i!==index;
   });
   if(activeGroup!==-1)motion(pages[index],[{opacity:.6,transform:'translateX('+(index>activeGroup?8:-8)+'px)'},{opacity:1,transform:'none'}],170);
-  activeGroup=index;
+  revealTab(index,activeGroup!==-1);activeGroup=index;
  }
  function filterIcons(){
   const matches=searchIcons(query.value);
-  cells.forEach((el,i)=>{el.hidden=!matches.has(icons[i])});
+  cells.forEach((el,i)=>{const hide=!matches.has(icons[i]);if(el.hidden!==hide)el.hidden=hide});
   $('.iconEmpty',dialog).hidden=matches.size>0;
   grid.scrollTop=0;
  }
@@ -457,26 +522,40 @@ function form(kind,key,draft){
   grid.classList.toggle('finding',open);
   pages.forEach((page,i)=>{page.hidden=!open&&i!==activeGroup});
   filterIcons();
-  if(open)query.focus();else query.blur();
+  if(open)query.focus();else{query.blur();revealTab(activeGroup,false)}
  }
  query.onkeydown=e=>{
   if(e.key==='Enter'){e.preventDefault();query.blur()}
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggleSearch(false);find.focus()}
  };
- function highlight(){
-  editing.icon=icon;
-  label.textContent=iconLabels.get(icon);
-  cells.forEach((el,i)=>el.setAttribute('aria-pressed',icons[i]===icon));
-  showGroup(iconGroups.findIndex(([,items])=>items.some(([n])=>n===icon)));
+ function updateMode(){
+  if(!isItem)return;
+  mode.textContent=selected?'Ikon pilihan':'Cadangan ikon';
+  auto.setAttribute('aria-pressed',!selected);
+  auto.setAttribute('aria-label','Auto · '+iconLabels.get(suggestion));
+  auto.innerHTML=(selected&&icon!==suggestion?art(suggestion):'')+'Auto';
  }
- const formEl=$('form',dialog),name=formEl.elements.name;
+ function highlight(){
+  editing.icon=icon;editing.manual=selected;
+  label.textContent=iconLabels.get(icon);
+  preview.innerHTML=art(icon);
+  updateMode();
+  activeCell?.setAttribute('aria-pressed',false);
+  activeCell=cells[icons.indexOf(icon)];
+  activeCell.setAttribute('aria-pressed',true);
+  showGroup(pages.indexOf(activeCell.parentElement));
+ }
  formEl.oninput=e=>{
   if(e.target===query)return filterIcons();
   if(!query.hidden)toggleSearch(false);
   name.setCustomValidity('');
-  if(!selected&&isItem&&e.target===name){
+  if(isItem&&e.target===name){
    const next=autoIcon(name.value);
-   if(icon!==next){icon=next;highlight()}
+   if(suggestion!==next){
+    suggestion=next;
+    if(!selected){icon=next;highlight();pulse(preview,.92,1.03)}
+    else updateMode();
+   }
   }
   captureDraft();
  };
@@ -530,7 +609,7 @@ function search(){
   enter(fid,0,key)
  });
  const input=$('input',dialog),target=$('.searchResults');
- const index=ordered().flatMap(f=>[{id:f.id,label:f.name,tags:'',icon:f.icon},...f.items.map(i=>({id:f.id+':'+i.id,label:i.name,tags:f.name+' · '+i.cat,icon:i.icon}))]);
+ const index=ordered().flatMap(f=>[{id:f.id,label:f.name,tags:'',icon:f.icon},...f.items.map(i=>({id:f.id+':'+i.id,label:i.name,tags:f.name+(i.cat?' · '+i.cat.toUpperCase():''),icon:i.icon}))]);
  function update(){
   const q=input.value.toLowerCase().trim();
   let count=0,html='';
@@ -598,10 +677,7 @@ screen.onclick=e=>{
  case 'tab':if(current!==k)enter(k,1);pulse($('.ftab[aria-current=true] .art'));break;
  case 'tick':tick(k,btn);break;
  case 'filter':setFilter(Number(k));break;
- case 'cat':{
-  const f=folder(),cat=groups(f,state(current).filter)[Number(k)][0];
-  f.closed=f.closed.includes(cat)?f.closed.filter(c=>c!==cat):[...f.closed,cat];transaction(f);refresh(f);break;
- }
+ case 'cat':toggleCategory(btn,Number(k));break;
  case 'search':search();break;
  case 'settings':settings();break;
  case 'hideTips':local.set('hideTips',true);render();break;
@@ -631,21 +707,22 @@ screen.addEventListener('pointerdown',e=>{
  if(!current||hold||!e.isPrimary||e.button!==0||dialog.open||e.target.closest('.tabstrip,.actions,.foot,.filters'))return;
  const view=$('.viewport'),r=view.getBoundingClientRect();
  if(e.clientX<r.left+19||e.clientX>r.right-19)return;
- abortDrag();const all=ordered();
- gesture={pid:e.pointerId,view,page:view.firstElementChild,x:e.clientX,y:e.clientY,t:e.timeStamp,dx:0,speed:0,w:r.width,index:all.findIndex(f=>f.id===current),all};
-});
+ abortDrag();
+ gesture={pid:e.pointerId,view,page:view.firstElementChild,x:e.clientX,y:e.clientY,t:e.timeStamp,dx:0,speed:0,w:r.width};
+},{passive:true});
 screen.addEventListener('pointermove',e=>{
  const g=gesture;if(!g||e.pointerId!==g.pid)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.drag){
   if(Math.hypot(dx,dy)<10)return;
-  if(Math.abs(dx)<Math.abs(dy)*1.2){gesture=null;return}
+  if(Math.abs(dx)<Math.abs(dy)*1.35){gesture=null;return}
+  g.all=ordered();g.index=g.all.findIndex(f=>f.id===current);
   g.drag=true;g.view.setPointerCapture(e.pointerId);remember();
   g.page.getAnimations().forEach(a=>a.cancel());
  }
  g.speed=(dx-g.dx)/Math.max(1,e.timeStamp-g.t);g.t=e.timeStamp;g.dx=dx;
  if(!g.frame)g.frame=requestAnimationFrame(()=>{if(gesture===g)shift(g);g.frame=0});
-});
+},{passive:true});
 function dragEnd(e){
  const g=gesture;if(!g||g.pid!==e.pointerId)return;
  gesture=null;
@@ -670,7 +747,7 @@ function dragEnd(e){
  screen.addEventListener('pointerdown',settle,true);arr[0].onfinish=settle;
 }
 screen.addEventListener('pointerup',dragEnd);screen.addEventListener('pointercancel',dragEnd);
-document.addEventListener('scroll',()=>lastInput=Date.now(),true);
+document.addEventListener('scroll',()=>lastInput=Date.now(),{passive:true,capture:true});
 const sync=!native&&window.BroadcastChannel?new BroadcastChannel('mychecklist-v1'):null;
 let syncing=false,readTimer,epoch=0;
 const canRefresh=()=>booted&&!busy()&&!editing&&!hold&&!gesture&&!dialog.open&&!document.hidden;

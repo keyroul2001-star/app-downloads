@@ -54,14 +54,14 @@ try{
  assert.equal(await choices.first().textContent(),'Kasut');
  await choices.first().tap();
  assert.equal(await p.locator('[name=cat]').inputValue(),'Kasut');
- assert.equal(await p.locator('.iconLabel span').textContent(),'Kasut kulit');
+ assert.equal(await p.locator('.iconDetails span').textContent(),'Kasut kulit');
  console.log('PASS 144 offline category choices on the published site');
- assert.equal(await p.locator('.choice').count(),107);
+ assert.equal(await p.locator('.choice').count(),219);
  await p.locator('[data-a=iconSearch]').tap();
  await p.locator('#iconQuery').fill('AADK');
  assert.equal(await p.locator('.choice:visible').count(),2);
  await p.getByRole('button',{name:'AADK 3D',exact:true}).tap();
  await p.locator('.choice[aria-pressed=true] img.badge').evaluate(img=>img.decode());
- console.log('PASS published app has 107 icons and both AADK options available offline');
+ console.log('PASS published app has 219 icons and both AADK options available offline');
  console.log('PASS published Pages app opened, saved and reloaded offline');
 }finally{await browser.close()}

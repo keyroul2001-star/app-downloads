@@ -52,7 +52,7 @@ def find(label,check=False):
     for _ in range(5):
         t=tree()
         for n in t.iter('node'):
-            if label in (n.get('text','')+' '+n.get('content-desc','')) and (not check or checkbox(n)):
+            if label.casefold() in (n.get('text','')+' '+n.get('content-desc','')).casefold() and (not check or checkbox(n)):
                 print('Found',label,n.get('checked'),n.get('bounds'))
                 return n
         invalidate()

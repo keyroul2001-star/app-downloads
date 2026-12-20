@@ -17,20 +17,20 @@ const labels=[
  ['marker','marker'],['minyak angin','minyak-angin'],['minyak luka','minyak-luka']
 ];
 test('All 28 item names suggest the corresponding icon without changing generic fallback IDs',()=>{
- assert.equal(icons.length,107);
+ assert.equal(icons.length,219);
  assert.deepEqual(icons.slice(0,14),['bag',0,1,2,3,4,5,6,7,8,9,10,11,'travel']);
- assert.deepEqual(iconGroups.map(([,items])=>items.length),[14,14,14,14,14,14,12,11]);
+ assert.deepEqual(iconGroups.map(([,items])=>items.length),[14,14,14,14,14,14,12,11,...Array(7).fill(16)]);
  assert.deepEqual(kitIds,new Set(labels.map(([,id])=>id)));
  for(const [name,id] of labels){
   assert.equal(autoIcon(name),id,name);
   assert.equal(autoIcon(iconLabels.get(id)),id);
  }
- for(const [name,id] of [['MyKad',4],['Pasport',4],['Surat tawaran',5],['Baju',6],['Pengecas telefon',9],['iPad','tablet'],['Minyak masak',3]])assert.equal(autoIcon(name),id);
+ for(const [name,id] of [['MyKad',4],['Pasport',4],['Surat tawaran',5],['Baju',6],['Pengecas telefon',9],['iPad','tablet'],['Minyak masak','minyak-masak']])assert.equal(autoIcon(name),id);
 });
 test('Two selectable badges and all 63 new items use distinct labels and verified offline sheets',()=>{
  assert.equal(slots.size,63);
  assert.deepEqual([...slots.values()],Array.from({length:63},(_,i)=>i));
- assert.deepEqual(icons.slice(42),[...badges,...slots.keys()]);
+ assert.deepEqual(icons.slice(42,107),[...badges,...slots.keys()]);
  assert.deepEqual(searchIcons('AaDK'),badges);
  for(const id of icons.slice(42)){
   const name=iconLabels.get(id);
@@ -79,5 +79,38 @@ test('Mixed old and new folder and item icons round-trip with quantities and che
  for(const invalid of ['../icon','kit/marker','0',12,null]){
   folders[0].items[0].icon=invalid;
   assert.throws(()=>validate({format:1,folders}));
+ }
+});
+
+import {collectionSlots,collection} from '../../docs/mychecklist/collection.js';
+test('112 extra choices are searchable, uniquely mapped and available offline',()=>{
+ const assets=new URL('../../docs/mychecklist/',import.meta.url);
+ const worker=readFileSync(new URL('sw.js',assets),'utf8');
+ const hashes=JSON.parse(worker.match(/^const HASHES=(.*?), META=/)[1]);
+ assert.deepEqual([...collectionSlots.keys()],icons.slice(107));
+ assert.equal(collectionSlots.size,112);
+ assert.deepEqual([...collectionSlots.values()],Array.from({length:112},(_,i)=>i));
+ assert.equal(new Set(iconLabels.values()).size,219);
+ for(const id of icons){
+  const label=iconLabels.get(id);
+  assert.equal(autoIcon(label),id,label);
+  assert.ok(searchIcons(label).has(id),label);
+ }
+ const unique=new Set();
+ for(const [i,[,items]] of collection.entries()){
+  const file='art/more/'+(i+1)+'.webp',data=readFileSync(new URL(file,assets));
+  assert.equal(data.toString('ascii',8,12),'WEBP');
+  const hash=createHash('sha256').update(data).digest('hex');
+  assert.equal(hashes[file],hash);unique.add(hash);
+  for(const [id,,words] of items)for(const name of words.split('|')){
+   assert.equal(autoIcon(name),id,name);
+   assert.ok(searchIcons(name).has(id),name);
+  }
+ }
+ assert.equal(unique.size,7);
+});
+test('Specific Malay and English phrases outrank generic items and partial words',()=>{
+ for(const [name,icon] of [['Charger Phone',9],['CHARGER iPhone 18 Pro Max',9],['Phone Charger 65W',9],['Phone Case','sarung-telefon'],['kabel charger phone','kabel-usb'],['Casing HP','sarung-telefon'],['ubat gigi','ubat-gigi'],['ubat mata','ubat-mata'],['ubat','ubat'],['2x Tisu Basah','tisu-basah'],['bawang putih 1kg','bawang-putih'],['ring-light untuk live','lampu-cincin'],['Pencil Case','bekas-pensel'],['Pen Drive','pemacu-usb'],['set pen penanda','marker'],['kasut sukan hitam','kasut-sukan'],['T-shirt berkolar','polo'],['Gambar PASSPORT 4 keping','foto-pasport'],['tempera',3],['Kerja',0],['walkie talkie',3]]){
+  assert.equal(autoIcon(name),icon,name);
  }
 });

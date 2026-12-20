@@ -1,4 +1,5 @@
-import {extraGroups,cleanName,suggestExtra} from './library.js';
+import {extraGroups,cleanName} from './library.js';
+import {collection} from "./collection.js";
 // Saved lists and backups use stable IDs. Positions are for the picker only.
 const original=[
  ['bag','Beg'],[0,'Kerja'],[1,'Bagasi'],[2,'Dapur'],[3,'Folder'],[4,'Kad'],[5,'Surat'],
@@ -36,21 +37,65 @@ const essentials=[
  ['minyak-luka','Minyak luka',/\b(?:minyak luka|ubat luka|minyak gamat)\b/],
  ['ubat','Ubat-ubatan',/\b(?:ubat|ubatan|ubatubatan|medicine|medication)\b/]
 ];
-export const iconGroups=[['Asal',original],['Pakaian',clothing],['Keperluan',essentials],...extraGroups];
+export const iconGroups=[['Asal',original],['Pakaian',clothing],['Keperluan',essentials],...extraGroups,...collection];
 const kit=[...clothing,...essentials];
 export const iconLabels=new Map(iconGroups.flatMap(([,items])=>items).map(([id,label])=>[id,label]));
 export const icons=[...iconLabels.keys()];
 export const kitIds=new Set(kit.map(([id])=>id));
-export function suggestKitIcon(name){
- const text=name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
- return suggestExtra(text)??kit.find(([, ,pattern])=>pattern.test(text))?.[0];
+// Aliases shared by instant recommendations and the searchable picker.
+const moreNames=new Map([
+ ['bag','beg|bag'],[0,'briefcase|beg kerja'],[1,'beg pakaian|luggage|suitcase'],
+ [2,'barang dapur|groceries'],[3,'folder|fail'],[4,'kad pengenalan|identity card|ic|mykad|my kad|lesen|passport|pasport|kad bank'],
+ [5,'dokumen|salinan|borang|surat tawaran|resit|tiket|letter'],
+ [6,'shirt|t shirt|tshirt|kemeja'],[7,'trousers|pants'],[8,'shoes|shoe'],
+ [9,'charger|pengecas telefon|phone charger|charger phone|caj|cas|adapter|adaptor|fast charger|kepala charger'],
+ [10,'box|parcel'],[11,'camera|dslr'],['travel','travel'],
+ ['polo','t shirt berkolar|tshirt berkolar|t shirt kolar|kemeja t berkolar'],['pen-serlah','pen highlight'],['marker','pen kekal|pen marker|pen permanent'],
+ ['sah-salinan','salinan sah|salinan diakui sah|cop sah|sahkan salinan|salinan dokumen|pengesahan salinan|sign copy doc'],
+ ['foto-pasport','gambar pasport|gambar passport|passport photo|photo passport|foto pasport'],
+ ['ubat','ubat|ubatan|medicine|medication|ubat demam|panadol|tablet ubat|tablet vitamin'],
+ ['pakaian-solat','kain pelikat|sembahyang'],['buku-rujukan','buku|book'],
+ ['kabel-usb','kabel charger|charger cable|cable charger|phone cable|usb c cable|kabel iphone|kabel usb type c']
+]);
+const phrases=new Map(), index=[];
+for(const [group,items] of iconGroups){
+ for(const [id,label,alias] of items){
+  const names=[label,typeof alias==='string'?alias:'',moreNames.get(id)||''].join('|').split('|').map(cleanName).filter(Boolean);
+  index.push({id,words:[cleanName(group),typeof id==='string'?cleanName(id):'',...names].join(' ')});
+  for(const word of names)phrases.set(word,id);
+ }
 }
-const words=iconGroups.flatMap(([group,items])=>items.map(([id,label,alias])=>({
- id,words:cleanName([group,label,typeof id==='string'?id:'',typeof alias==='string'?alias:''].join(' '))
-})));
+// Match complete words, so "pen" never wins inside "pengecas". Multi-word
+// matches take precedence over broad labels (e.g. "bawang putih" or "ubat mata").
+const byLength=[...phrases].sort(([a],[b])=>b.length-a.length);
+const devices='(?:telefon|handphone|phone|hp|smartphone|laptop|komputer(?: riba)?|tablet|iphone|android|ipad|macbook)';
+const charger=new RegExp('\\b(?:(?:pengecas|charger|cas|caj|caser|charger untuk|pengecas untuk) '+devices+'|'+devices+' (?:charger|pengecas))\\b');
+export function suggestKitIcon(name){
+ const text=cleanName(name);
+ if(!text)return;
+ if(phrases.has(text))return phrases.get(text);
+ const padded=' '+text+' ';
+ if(/\b(?:salinan sijil|salinan borang)\b/.test(text))return 5;
+ if(/\b(?:kabel|cable|wayar)\b/.test(text)&&/\b(?:charger|cas|charging|pengecas|usb)\b/.test(text))return 'kabel-usb';
+ if(charger.test(text))return 9;
+ const label=byLength.find(([key])=>padded.includes(' '+key+' '));
+ if(label?.[0].includes(' '))return label[1];
+ const specific=kit.find(([, ,pattern])=>pattern.test(text))?.[0];
+ if(specific!==undefined)return specific;
+ if(label)return label[1];
+ // Suggest on partial input only when all matching phrases point to one icon.
+ if(text.length>=3){
+  let only;
+  for(const [key,id] of byLength)if(key.startsWith(text)){
+   if(only!==undefined&&id!==only)return;
+   only=id;
+  }
+  return only;
+ }
+}
 export function searchIcons(query){
- const text=cleanName(query), terms=text.split(' ');
- const matches=new Set(words.filter(entry=>terms.every(t=>entry.words.includes(t))).map(entry=>entry.id));
+ const text=cleanName(query),terms=text.split(' ');
+ const matches=new Set(index.filter(entry=>terms.every(t=>entry.words.includes(t))).map(entry=>entry.id));
  const suggested=suggestKitIcon(text);
  if(suggested!==undefined)matches.add(suggested);
  return matches;

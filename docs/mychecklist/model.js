@@ -1,4 +1,4 @@
-export const VERSION='1.2.0', BUILD=6;
+export const VERSION='1.3.0', BUILD=7;
 export const id=()=>crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
 import {icons,suggestKitIcon} from './icons.js';
 export {icons};
@@ -30,12 +30,7 @@ export function groups(f,filter){
  }
  return [...cats];
 }
-export const autoIcon=s=>{
- const match=suggestKitIcon(s);if(match)return match;
- const hints=[/kerja|briefcase/,/beg|bagasi/,/dapur|roti|beras|telur|susu|makanan|air minum/,/buku|fail|folder/,/kad|lesen|passport|pasport|mykad/,/tiket|resit|dokumen|sijil|surat|salinan|borang/,/baju|kemeja|tuala|shirt/,/seluar|slack|jean/,/kasut|stokin|selipar/,/caj|cas|pengecas|powerbank|kabel|charger|telefon/,/kotak|parcel/,/kamera|camera/];
- const i=hints.findIndex(r=>r.test(s.toLowerCase()));
- return i<0?3:i;
-};
+export const autoIcon=name=>suggestKitIcon(name)??3;
 export function validate(data){
  const fail=()=>{throw new Error('Fail sandaran MyChecklist tidak sah.')};
  if(!data||data.format!==1||!Array.isArray(data.folders))fail();

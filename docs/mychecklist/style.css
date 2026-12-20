@@ -138,10 +138,20 @@ dialog label,.label{display:block;color:#ddd;margin:14px 0 8px;font-size:14px;fo
 input,select{width:100%;min-width:0;border-radius:14px;background:#121212;outline:none;padding:13px;border:1px solid #494949;min-height:49px;font-size:16px;display:block;margin-top:7px}
 input:focus,select:focus{border-color:var(--sun)}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) 28%;gap:12px}
-.choices{display:flex;gap:9px;margin-inline:-3px;overflow-x:auto;scrollbar-width:thin;padding:6px 3px;scrollbar-color:#555 transparent}
-.choice{min-width:61px;height:60px;display:grid;place-items:center;background:#161616;border:2px solid transparent;border-radius:14px}
-.choice[aria-pressed=true]{border-color:var(--sun);background:#453b17}
-.choice .art{width:45px}
+.picker{margin-top:13px}
+.iconLabel{display:flex;align-items:baseline;gap:12px;justify-content:space-between;font-size:14px;margin-bottom:8px}
+.iconLabel span{text-align:right;font-size:13px;color:var(--sun);overflow-wrap:anywhere}
+.iconTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#121212;padding:3px;border-radius:24px;margin-bottom:10px}
+.iconTabs button{border-radius:22px;text-align:center;min-height:44px;font:700 clamp(13px,3.7vw,15px) var(--bold);color:#ddd;letter-spacing:-.02em}
+.iconTabs button[aria-pressed=true]{background:var(--sun);color:#101010}
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);animation:appear .14s var(--ease)}
+.choice{position:relative;min-width:0;height:clamp(48px,7.3dvh,71px);display:grid;place-items:center;background:linear-gradient(154deg,#454545,#2e2e2e);border:2px solid transparent;border-radius:14px}
+.choice[aria-pressed=true]{border-color:var(--sun);background:#54491f}
+.choice[aria-pressed=true]::after{content:'';position:absolute;right:-2px;top:-2px;border-radius:50%;background:var(--sun);width:11px;height:11px;box-shadow:0 0 0 2px #202020}
+.choice .art{width:min(92%,clamp(40px,6.4dvh,60px));height:auto}
+.choice:focus-visible,.iconTabs button:focus-visible{outline:2px solid white;outline-offset:1px}
+:is(.itemName,.folderRow,.rowbtn,.ftab) .art.kit{background:radial-gradient(closest-side,#ffffff3d,transparent);filter:drop-shadow(0 0 1px #fff6)}
+@media(prefers-reduced-motion:reduce){.choices{animation:none}}
 .linkbtn,.mutedBtn{min-height:46px;padding:8px;color:var(--sun);font-weight:600;text-align:center}
 .mutedBtn{width:100%;color:#ddd;margin-top:7px}
 .rowbtn{width:100%;gap:14px;border-radius:11px;padding:12px 5px;min-height:52px;letter-spacing:-.025em}

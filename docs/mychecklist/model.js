@@ -1,10 +1,11 @@
-export const VERSION='1.0.2', BUILD=3;
+export const VERSION='1.0.3', BUILD=4;
 export const id=()=>crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
-export const icons=['bag',0,1,2,3,4,5,6,7,8,9,10,11,'travel'];
+import {icons,suggestKitIcon} from './icons.js';
+export {icons};
 export const templates=[
- ['Barang perlu dibawa ke kursus','bag',[['MyKad','Dokumen',4],['Surat tawaran','Dokumen',5],['Kemeja putih','Pakaian',6,2],['Seluar slack hitam','Pakaian',7],['Kasut hitam','Pakaian',8],['Pengecas telefon','Elektronik',9]]],
- ['Kerja',0,[['Kad pekerja','Dokumen',4],['Buku nota','Alat tulis',3],['Pen','Alat tulis',3],['Pengecas telefon','Peralatan',9],['Kamera','Peralatan',11]]],
- ['Balik kampung',1,[['MyKad','Dokumen',4],['Tiket perjalanan','Dokumen',5],['Baju','Pakaian',6,3],['Seluar','Pakaian',7,2],['Kasut','Pakaian',8],['Pengecas telefon','Keperluan',9],['Tuala','Keperluan',6],['Beg pakaian','Keperluan',1]]],
+ ['Barang perlu dibawa ke kursus','bag',[['MyKad','Dokumen',4],['Surat tawaran','Dokumen',5],['Kemeja putih','Pakaian','kemeja-putih',2],['Seluar slack hitam','Pakaian','slack-hitam'],['Kasut hitam','Pakaian','kasut-kulit'],['Pengecas telefon','Elektronik',9]]],
+ ['Kerja',0,[['Kad pekerja','Dokumen',4],['Buku nota','Alat tulis','pad-nota'],['Pen','Alat tulis','alat-tulis'],['Pengecas telefon','Peralatan',9],['Kamera','Peralatan',11]]],
+ ['Balik kampung',1,[['MyKad','Dokumen',4],['Tiket perjalanan','Dokumen',5],['Baju','Pakaian',6,3],['Seluar','Pakaian',7,2],['Kasut','Pakaian',8],['Pengecas telefon','Keperluan',9],['Tuala','Keperluan','tuala'],['Beg pakaian','Keperluan',1]]],
  ['Barang dapur',2,[['Beras','',2],['Telur','',2],['Roti','',2],['Susu','',2],['Minyak masak','',2]]]
 ];
 export function template(n){
@@ -30,6 +31,7 @@ export function groups(f,filter){
  return [...cats];
 }
 export const autoIcon=s=>{
+ const match=suggestKitIcon(s);if(match)return match;
  const hints=[/kerja|briefcase/,/beg|bagasi/,/dapur|roti|beras|telur|susu|makanan|air minum/,/buku|fail|folder/,/kad|lesen|passport|pasport|mykad/,/tiket|resit|dokumen|sijil|surat|salinan|borang/,/baju|kemeja|tuala|shirt/,/seluar|slack|jean/,/kasut|stokin|selipar/,/caj|cas|pengecas|powerbank|kabel|charger|telefon/,/kotak|parcel/,/kamera|camera/];
  const i=hints.findIndex(r=>r.test(s.toLowerCase()));
  return i<0?3:i;

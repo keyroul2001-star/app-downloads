@@ -1,4 +1,5 @@
 import {id,icons,autoIcon,template,templates,stats,filtered,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
+import {iconGroups,iconLabels,kitIds} from './icons.js';
 import {native,call,busy,flush,read,save} from './store.js';
 import {updates} from './update.js';
 
@@ -6,7 +7,12 @@ const $=(sel,base=document)=>base.querySelector(sel), $$=(sel,base=document)=>[.
 const screen=$('#screen'),dialog=$('#panel'),toast=$('#toast'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const svg=name=>`<svg aria-hidden="true" focusable="false"><use href="art/ui.svg#${name}"></use></svg>`;
-const art=n=>typeof n==='number'?`<span class="art tile" style="--x:${n%4/3*100}%;--y:${Math.floor(n/4)*50}%" aria-hidden="true"></span>`:`<img class="art ${n}" draggable="false" alt="" src="art/${n}.webp">`;
+function art(n){
+ if(typeof n==='number')return `<span class="art tile" style="--x:${n%4/3*100}%;--y:${Math.floor(n/4)*50}%" aria-hidden="true"></span>`;
+ if(kitIds.has(n))return `<img class="art kit" draggable="false" alt="" src="art/kit/${n}.webp">`;
+ if(n!=='travel'&&n!=='bag')return art(3);
+ return `<img class="art ${n}" draggable="false" alt="" src="art/${n}.webp">`;
+}
 const tool=(a,icon,label)=>`<button class="ico" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}">${svg(icon)}</button>`;
 const row=(a,icon,label,hint='',danger=false)=>`<button type="button" class="rowbtn ${danger?'danger':''}" data-a="${a}">${svg(icon)}<b>${esc(label)}${hint?`<span class="soft">${esc(hint)}</span>`:''}</b></button>`;
 const action=(a,label,icon='Plus',kind='primary')=>`<button type="button" data-a="${a}" class="${kind}">${icon?svg(icon):''}${esc(label)}</button>`;
@@ -243,31 +249,40 @@ function tick(key,el){
   },5000);
  }
 }
-function choices(icon){
- return '<div class="label">Ikon</div><div class="choices">'+icons.map((n,k)=>`<button type="button" aria-label="${['Beg','Kerja','Bagasi','Dapur','Folder','Kad','Surat','Baju','Seluar','Kasut','Pengecas','Kotak','Kamera','Perjalanan'][k]}" class="choice" data-a="photo:${k}" aria-pressed="${n===icon}">${art(n)}</button>`).join('')+'</div>';
+function choices(){
+ const tabs=iconGroups.map(([name],i)=>`<button type="button" data-a="group:${i}" aria-controls="icons-${i}">${name}</button>`);
+ const pages=iconGroups.map(([name,items],i)=>{
+  const buttons=items.map(([n,label])=>`<button type="button" aria-label="${esc(label)}" class="choice" data-a="photo:${icons.indexOf(n)}">${art(n)}</button>`);
+  return `<div class="choices" id="icons-${i}" role="group" aria-label="${name}" hidden>${buttons.join('')}</div>`;
+ });
+ return `<div class="picker">
+ <div class="iconLabel"><b>Ikon</b><span aria-live="polite"></span></div>
+ <div class="iconTabs" role="group" aria-label="Kategori ikon">${tabs.join('')}</div>
+ ${pages.join('')}</div>`;
 }
 function captureDraft(){
  const form=$('form',dialog);if(!form||!editing)return;
  const data=Object.fromEntries(new FormData(form));if(!data.name?.trim())return;
  const draftId=id();
- local.set('draft',{...editing,...data,draftId,icon:icons[$$('.choice',dialog).findIndex(el=>el.getAttribute('aria-pressed')==='true')]});
+ local.set('draft',{...editing,...data,draftId});
  return draftId;
 }
 function form(kind,key,draft){
  const isItem=kind==='item',f=folder(),edit=isItem?f.items.find(i=>i.id===key):key?folder(key):null;
- let icon=draft?.icon??edit?.icon??(isItem?3:'bag'),selected=!!(draft||edit);
+ let icon=icons.includes(draft?.icon)?draft.icon:edit?.icon??(isItem?3:'bag'),selected=!!(draft||edit);
  const title=(edit?'Sunting ':isItem?'Tambah ':'Folder ')+(isItem?'barang':edit?'folder':'baharu');
  const cats=isItem?[...new Set(f.items.map(i=>i.cat).filter(Boolean))]:[];
  const orderButton=(act,txt,ic)=>`<button type="button" data-a="${act}">${svg(ic)}${txt}</button>`;
  panel(title,`<form><label>Nama ${isItem?'barang':'folder'}<input autocomplete="off" required maxlength="${isItem?140:100}" name="name" placeholder="${isItem?'Contoh, Kemeja putih':'Contoh, Balik kampung'}" value="${esc(draft?.name??edit?.name??'')}"></label>
  ${isItem?`<div class="fields"><label>Kategori<input list="cats" autocomplete="off" name="cat" maxlength="50" value="${esc(draft?.cat??edit?.cat??'')}" placeholder="Pilihan"><datalist id="cats">${cats.map(c=>'<option value="'+esc(c)+'"></option>').join('')}</datalist></label><label>Kuantiti<input name="q" type="number" inputmode="numeric" value="${esc(draft?.q??edit?.q??1)}" min="1" max="9999" required></label></div>`:''}
- ${choices(icon)}
+ ${choices()}
  <button class="primary" type="submit">${edit?'Simpan perubahan':isItem?'Tambah barang':'Cipta folder'}</button>
  ${edit?`<div class="order mini">${orderButton('up','Naik','MoveUp')}${orderButton('down','Turun','MoveDown')}${isItem?orderButton('remove','Padam','Trash2'):''}</div>`:''}
  ${!edit&&!isItem?row('templates','Files','Pilih templat','Mulakan dengan senarai sedia ada'):''}
  ${action('cancel','Batal',null,'mutedBtn')}</form>`,(a,btn)=>{
   if(a==='cancel')return close();
   if(a==='templates')return showTemplates();
+  if(a.startsWith('group:'))return showGroup(Number(a.slice(6)));
   if(a.startsWith('photo:')){selected=true;icon=icons[Number(a.slice(6))];highlight();captureDraft();return}
   if(a==='up'||a==='down'){
    const all=isItem?f.items:folders;
@@ -286,14 +301,30 @@ function form(kind,key,draft){
    },5000);
   }
  });
- editing={kind,key,fid:current};
+ editing={kind,key,fid:current,icon};
+ const tabs=$$('.iconTabs button',dialog),pages=$$('.choices',dialog);
+ const cells=$$('.choice',dialog),label=$('.iconLabel span',dialog);
+ function showGroup(index){
+  tabs.forEach((tab,i)=>{
+   tab.setAttribute('aria-pressed',i===index);
+   pages[i].hidden=i!==index;
+  });
+ }
  function highlight(){
-  const els=$$('.choice',dialog);
-  els.forEach((el,i)=>el.setAttribute('aria-pressed',icons[i]===icon));
-  const el=els[icons.indexOf(icon)];if(el)el.parentElement.scrollLeft=el.offsetLeft-el.parentElement.offsetLeft-105;
+  editing.icon=icon;
+  label.textContent=iconLabels.get(icon);
+  cells.forEach(el=>el.setAttribute('aria-pressed',icons[Number(el.dataset.a.slice(6))]===icon));
+  showGroup(iconGroups.findIndex(([,items])=>items.some(([n])=>n===icon)));
  }
  const formEl=$('form',dialog),name=formEl.elements.name;
- formEl.oninput=()=>{name.setCustomValidity('');if(!selected&&isItem){icon=autoIcon(name.value);highlight()}captureDraft()};
+ formEl.oninput=e=>{
+  name.setCustomValidity('');
+  if(!selected&&isItem&&e.target===name){
+   const next=autoIcon(name.value);
+   if(icon!==next){icon=next;highlight()}
+  }
+  captureDraft();
+ };
  formEl.onsubmit=e=>{
   e.preventDefault();if(hold||locked)return;
   const label=name.value.trim();

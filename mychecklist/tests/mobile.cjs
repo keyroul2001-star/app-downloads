@@ -65,6 +65,7 @@ const engine=process.argv[2]||'webkit';
   await p.locator('.hero').tap();await tap('add');
   const form=p.locator('form');
   await form.locator('[name=name]').fill('Tuala');
+  assert.equal(await form.locator('.iconLabel span').textContent(),'Tuala');
   await form.locator('[name=cat]').fill('Keperluan');
   await form.locator('[name=q]').fill('2');
   await form.locator('button[type=submit]').tap();
@@ -87,5 +88,55 @@ const engine=process.argv[2]||'webkit';
   await p.reload();await check('1/7');
   assert.deepEqual(errors,[]);
   console.log('PASS mobile touch, filters, undo, copy, pin, quantity, delete/cancel, small screens, offline persistence');
+  // The origin is stopped. Every thumbnail, even one never selected before, must be local.
+  await tap('add');
+  const picker=form.locator('.picker'),name=form.locator('[name=name]');
+  const active=picker.locator('.choice[aria-pressed="true"]');
+  await name.fill('Kasut sukan');
+  assert.equal(await active.getAttribute('aria-label'),'Kasut sukan');
+  assert.equal(await picker.locator('.choice').count(),42);
+  await picker.locator('img.kit').evaluateAll(async imgs=>{
+   if(imgs.length!==28)throw Error('Missing icons');
+   await Promise.all(imgs.map(img=>img.decode()));
+   if(imgs.some(img=>!img.naturalWidth||img.naturalWidth!==img.naturalHeight))throw Error('Invalid icon');
+  });
+  await shot('clothing');
+  for(const group of [0,1,2]){
+   await tap('group:'+group);
+   const visible=picker.locator('.choice:visible');
+   assert.equal(await visible.count(),14);
+   for(const cell of await visible.all()){
+    await cell.tap();
+    assert.equal(await active.getAttribute('aria-label'),await cell.getAttribute('aria-label'));
+   }
+  }
+  await shot('essentials');
+  for(const [width,height] of [[320,568],[844,390],[390,844]]){
+   await p.setViewportSize({width,height});
+   assert.ok(await picker.evaluate(el=>{
+    const panel=el.closest('dialog');
+    return panel.scrollWidth<=panel.clientWidth+1&&[...el.querySelectorAll('.choices:not([hidden]) .choice')].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44);
+   }));
+  }
+  await picker.getByRole('button',{name:'Minyak luka',exact:true}).tap();
+  await name.fill('Kemeja putih');
+  await tap('group:0');
+  assert.equal(await active.getAttribute('aria-label'),'Minyak luka');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mcl:draft')).icon),'minyak-luka');
+  await form.locator('button[type=submit]').tap();
+  await check('1/8');
+  await tap('more');await tap('rename');await tap('group:1');
+  await picker.getByRole('button',{name:'Songkok',exact:true}).tap();
+  await form.locator('button[type=submit]').tap();
+  await p.evaluate(async()=>await (await import('./store.js')).flush());
+  await p.reload();await check('1/8');
+  assert.equal(await p.locator('.overview img.kit').getAttribute('src'),'art/kit/songkok.webp');
+  const custom=p.locator('.itemName:has(img[src="art/kit/minyak-luka.webp"])');
+  await custom.tap();
+  assert.equal(await active.getAttribute('aria-label'),'Minyak luka');
+  assert.equal(await active.isVisible(),true);
+  await tap('cancel');
+  assert.deepEqual(errors,[]);
+  console.log('PASS all 42 touch choices, 28 offline images, suggestions, draft, manual override, edit and folder after reload');
  }finally{if(!dev.killed)dev.kill();await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

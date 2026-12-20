@@ -47,6 +47,15 @@ try{
  assert.equal(await check.isChecked(),true);
  assert.match(await p.locator('.overview .status').textContent(),/1\/6/);
  await p.locator('[data-a=add]').tap();
+ await p.locator('[name=name]').fill('Kasut Kulit');
+ await p.locator('#categoryButton').tap();
+ const choices=p.locator('#categoryPanel .catOption');
+ assert.equal(await choices.count(),144);
+ assert.equal(await choices.first().textContent(),'Kasut');
+ await choices.first().tap();
+ assert.equal(await p.locator('[name=cat]').inputValue(),'Kasut');
+ assert.equal(await p.locator('.iconLabel span').textContent(),'Kasut kulit');
+ console.log('PASS 144 offline category choices on the published site');
  assert.equal(await p.locator('.choice').count(),107);
  await p.locator('[data-a=iconSearch]').tap();
  await p.locator('#iconQuery').fill('AADK');

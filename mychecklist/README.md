@@ -2,7 +2,7 @@
 
 Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat, atau cipta folder kosong untuk senarai sendiri. Templat bermula tanpa tanda.
 
-- [Pasang APK Android 1.1.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.1.0.apk)
+- [Pasang APK Android 1.2.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.2.0.apk)
 - [Buka versi web atau iPhone](https://keyroul2001-star.github.io/app-downloads/mychecklist/)
 - [Kod antaramuka](../docs/mychecklist/)
 - [Ujian dan semakan paparan](design-qa.md)
@@ -12,6 +12,17 @@ Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat,
 Android memerlukan Android 8 atau lebih baharu dan Android System WebView yang menyokong modul JavaScript moden serta elemen dialog. Benarkan pemasangan melalui pemasang Android jika diminta oleh sistem. Untuk iPhone, buka pautan di Safari, pilih Kongsi dan pilih Tambah ke Skrin Utama. Buka aplikasi terpasang semasa dalam talian dan biarkan persediaan luar talian selesai sebelum memutuskan internet.
 
 Ketik **Guna templat** untuk menyediakan enam barang kursus atau **Folder baharu** untuk bermula dengan senarai kosong. Ketik kotak untuk menanda dan nama untuk menyunting. Kuantiti dua bermaksud kedua-dua unit perlu disediakan sebelum satu baris itu ditanda. Leret di bahagian senarai untuk bertukar folder. Ketik **Belum siap** untuk paparan baki dan tab ikon. Menu tiga titik mengurus folder termasuk salinan tanpa tanda, sematan, susunan, pengosongan tanda dan pemadaman.
+
+## Kategori barang
+
+Tekan **Tambah barang** atau nama barang sedia ada. Ketik **Kategori** dan pilih satu daripada 144 kategori dalam 12 kumpulan. Sebagai contoh, untuk “Kasut Kulit”, ketik **Kasut** atau **Pakaian** dalam **Pilihan pantas**. Ketik **Tambah barang** atau **Simpan perubahan** untuk menyimpan. Pilihan kategori tidak mengubah ikon, kuantiti atau tanda siap.
+
+- Leret bar kumpulan untuk menapis senarai. Tekan **Semua** untuk melihat semula semua pilihan, termasuk **Tanpa kategori**.
+- **Digunakan** menyenaraikan kategori daripada barang yang masih tersimpan pada peranti. Kategori dalam folder semasa didahulukan.
+- Untuk kategori sendiri, taip sehingga 50 aksara dalam ruang carian dan tekan **Guna** bersama nama yang ditaip. Jika nama sudah ada, pilih sahaja hasil carian.
+- Tekan **×** atau ketik di luar panel pilihan untuk kembali ke borang tanpa mengubah kategori.
+
+Semua kategori berfungsi di luar talian. Nama dalam senarai dan sandaran lama dikekalkan.
 
 ## Ikon barang dan folder
 
@@ -42,7 +53,7 @@ bash mychecklist/build.sh
 node mychecklist/verify.mjs
 ```
 
-Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.1.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
+Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.2.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
 
 Untuk menjalankan ujian pelayar, sediakan Playwright dan Chromium dalam persekitaran pembangunan. Dalam satu terminal, jalankan `node mychecklist/dev.mjs --port 4310`. Dalam terminal lain, jalankan arahan berikut dengan Chromium dan WebKit tersedia. Gunakan CHROMIUM_PATH untuk menetapkan lokasi Chrome jika perlu.
 

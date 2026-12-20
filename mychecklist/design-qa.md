@@ -1,3 +1,31 @@
+# MyChecklist 1.3.0
+
+20 Disember 2026 · Android, web dan iPhone
+
+## Kategori dan ikon
+
+- Tajuk **ELEKTRONIK** dipaparkan dalam huruf besar walaupun ejaan yang disimpan ialah “Elektronik”. Nama barang kekal seperti yang ditaip.
+- Ketik tajuk untuk menutup atau membuka kumpulan. Anak panah berputar mengikut keadaan senarai. Ketik sekali lagi semasa animasi untuk menukar arah.
+- **Tambah barang** memaparkan ikon semasa anda menaip. Cuba “Charger Phone” untuk **Pengecas**, “Phone Case” untuk **Sarung telefon** atau “Ring Light” untuk **Lampu cincin**.
+- Selepas anda memilih ikon sendiri, menukar nama tidak menggantikan ikon itu. Ketik **Auto** untuk menerima cadangan semula.
+- Terdapat 219 ikon dalam 15 kumpulan. Tujuh kumpulan baharu mengandungi 16 ikon setiap satu. Antara pilihan baharu ialah sampul surat, baju Melayu, gimbal, minyak wangi, beras, seterika dan topi keledar.
+
+## Semakan keluaran
+
+1. Semak semua nama, pilihan carian dan gambar luar talian. Pastikan setiap ikon baharu mempunyai gambar tersendiri.
+2. Buka dan tutup kategori ketika tatalan berada di tengah senarai. Uji leretan menegak dan mendatar, ketikan pantas serta tetapan pengurangan gerakan.
+3. Cuba ikon automatik dan manual, kemudian semak draf, perubahan nama, kuantiti, penapis siap dan sandaran.
+4. Pasang versi ini di atas 1.2.0 dalam emulator Android 15. Semak dua tanda siap, tukar kategori MyKad dan buka semula aplikasi tanpa rangkaian.
+
+Ujian menggunakan data rekaan. Kelancaran paparan sebenar bergantung pada peranti dan versi WebView.
+
+## Pengenalan keluaran
+
+- APK Android versi 1.3.0 (binaan 7)
+- SHA-256 `6c867659365a60213ee8f7a6c0a701b5417334100893e3098a6fb27ee60c63e5`
+
+---
+
 # MyChecklist 1.2.0
 
 20 Disember 2026 · Android, web dan iPhone

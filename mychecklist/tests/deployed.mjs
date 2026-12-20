@@ -9,6 +9,7 @@ const site='https://keyroul2001-star.github.io/app-downloads/mychecklist/';
 const assets=(await readdir('docs/mychecklist',{recursive:true})).filter(f=>/\.(?:js|ttf|svg|png|webp|webmanifest|html|css)$/.test(f));
 const urls=[
   [raw+'latest.json','mychecklist/latest.json'],
+  [raw+'latest.json?check='+Math.floor(Date.now()/60000),'mychecklist/latest.json'],
   [raw+'MyChecklist-'+VERSION+'.apk','mychecklist/MyChecklist-'+VERSION+'.apk'],
   ...assets.map(f=>[site+(f==='index.html'?'':f),'docs/mychecklist/'+f])
 ];
@@ -45,5 +46,13 @@ try{
  await check.waitFor();
  assert.equal(await check.isChecked(),true);
  assert.match(await p.locator('.overview .status').textContent(),/1\/6/);
+ await p.locator('[data-a=add]').tap();
+ assert.equal(await p.locator('.choice').count(),107);
+ await p.locator('[data-a=iconSearch]').tap();
+ await p.locator('#iconQuery').fill('AADK');
+ assert.equal(await p.locator('.choice:visible').count(),2);
+ await p.getByRole('button',{name:'AADK 3D',exact:true}).tap();
+ await p.locator('.choice[aria-pressed=true] img.badge').evaluate(img=>img.decode());
+ console.log('PASS published app has 107 icons and both AADK options available offline');
  console.log('PASS published Pages app opened, saved and reloaded offline');
 }finally{await browser.close()}

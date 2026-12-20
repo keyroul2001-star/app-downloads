@@ -1,3 +1,84 @@
+# MyChecklist 1.1.0
+
+20 Disember 2026 · Android, web dan iPhone
+
+**107 pilihan ikon** boleh digunakan pada barang atau folder. Buka **Tambah barang** atau **Pilihan folder → Sunting folder**. Di bahagian **Ikon**, pilih **Kursus** atau tekan **Cari** dan taip `AADK`. Ketik gambar yang dikehendaki dan simpan.
+
+| AADK 3D | AADK 2D |
+| :---: | :---: |
+| <img width="176" alt="Lencana AADK bertekstur timbul" src="../docs/mychecklist/art/plus/aadk-3d.webp"> | <img width="176" alt="Lencana AADK dengan warna rata" src="../docs/mychecklist/art/plus/aadk-rata.webp"> |
+
+Kedua-duanya ialah olahan visual untuk pengenalan folder dan barang. Ikon pelancar MyChecklist kekal sama. Untuk dokumen rasmi, gunakan fail asal yang dibekalkan oleh agensi.
+
+## Galeri ikon 3D baharu
+
+Setiap gambar dibaca mengikut baris dari kiri ke kanan. Dalam aplikasi, setiap objek boleh dipilih secara berasingan.
+
+| Kursus | Kursus dan asrama |
+| :---: | :---: |
+| <img width="292" alt="Tag nama, Tali leher, Blazer, Fail dokumen, Borang kesihatan, Sijil, Jam tangan, Buku rujukan, Pen serlah" src="../docs/mychecklist/art/plus/1.webp"> | <img width="292" alt="Kalkulator, Sejadah, Wisel, Cadar, Bantal, Selimut, Penyangkut baju, Penyepit baju, Bakul dobi" src="../docs/mychecklist/art/plus/2.webp"> |
+
+| Asrama dan diri | Penjagaan diri |
+| :---: | :---: |
+| <img width="292" alt="Sabun basuh, Berus kain, Mangga kunci, Lampu suluh, Kunci, Pengilat kasut, Bekas makanan, Botol air, Berus gigi" src="../docs/mychecklist/art/plus/3.webp"> | <img width="292" alt="Ubat gigi, Sabun mandi, Syampu, Deodoran, Pencuci muka, Sikat rambut, Pencukur, Pemotong kuku, Tisu" src="../docs/mychecklist/art/plus/4.webp"> |
+
+| Diri dan gajet | Gajet dan perjalanan |
+| :---: | :---: |
+| <img width="292" alt="Pad wanita, Pelitup muka, Cermin mata, Kit kecemasan, Telefon, Komputer riba, Tablet, Power bank, Kabel USB" src="../docs/mychecklist/art/plus/5.webp"> | <img width="292" alt="Fon telinga, Pemacu USB, Tetikus, Soket sambungan, Tripod, Mikrofon, Kad memori, Buku pasport, Payung" src="../docs/mychecklist/art/plus/6.webp"> |
+
+| Perjalanan | Pilihan dalam aplikasi |
+| :---: | :---: |
+| <img width="292" alt="Kereta, Bas, Kapal terbang, Motosikal, Dompet, Beg pinggang, Bantal leher, Cermin mata hitam, Peta" src="../docs/mychecklist/art/plus/7.webp"> | Kursus · 14<br>Asrama · 14<br>Diri · 14<br>Gajet · 12<br>Perjalanan · 11<br><br>42 pilihan terdahulu kekal. |
+
+## Lima kategori tambahan
+
+| Kategori | Jumlah | Pilihan |
+| --- | ---: | --- |
+| Kursus | 14 | AADK 3D, AADK 2D, Tag nama, Tali leher, Blazer, Fail dokumen, Borang kesihatan, Sijil, Jam tangan, Buku rujukan, Pen serlah, Kalkulator, Sejadah, Wisel |
+| Asrama | 14 | Cadar, Bantal, Selimut, Penyangkut baju, Penyepit baju, Bakul dobi, Sabun basuh, Berus kain, Mangga kunci, Lampu suluh, Kunci, Pengilat kasut, Bekas makanan, Botol air |
+| Diri | 14 | Berus gigi, Ubat gigi, Sabun mandi, Syampu, Deodoran, Pencuci muka, Sikat rambut, Pencukur, Pemotong kuku, Tisu, Pad wanita, Pelitup muka, Cermin mata, Kit kecemasan |
+| Gajet | 12 | Telefon, Komputer riba, Tablet, Power bank, Kabel USB, Fon telinga, Pemacu USB, Tetikus, Soket sambungan, Tripod, Mikrofon, Kad memori |
+| Perjalanan | 11 | Buku pasport, Payung, Kereta, Bas, Kapal terbang, Motosikal, Dompet, Beg pinggang, Bantal leher, Cermin mata hitam, Peta |
+
+## Cara ikon dipilih dan diuji
+
+Semakan bermula dengan 42 pilihan lama. Keutamaan diberi kepada barang yang belum mempunyai ikon sendiri, boleh dikenal pada skrin kecil dan kerap digunakan bersama barang lain dalam kategori yang sama. Rujukan asrama dan latihan membantu membezakan kelengkapan tidur, dobi dan kebersihan diri. Peralatan elektronik dan perjalanan disertakan untuk kegunaan harian. Sila rujuk surat kursus masing-masing untuk menentukan barang yang dibenarkan atau diwajibkan.
+
+- [Jabatan Tenaga Manusia, ILP Tangkak](https://apps.jtm.gov.my/semakjaya/Lampiran22024/ILP%20Tangkak.pdf#page=15) menyenaraikan peralatan tidur dan almari.
+- [Senarai asrama Pahang](https://esma.pahang.gov.my/cetak_semakasrama.php) merangkumi barangan dobi dan penjagaan diri.
+- [Jabatan Latihan Khidmat Negara](https://jlkn.mod.gov.my/images/plkn/KEPERLUAN%20PERALATAN%20PELATIH%20PLKN.pdf#page=1) membezakan pakaian dan kelengkapan mengikut kegunaan.
+- [University of Sunderland](https://www.sunderland.ac.uk/student-life/accommodation/what-to-take-to-university) menyenaraikan keperluan penginapan dan peralatan elektronik.
+
+**Carian dan cadangan.** Istilah seperti `laptop`, `powerbank` dan `pendrive` memadankan nama Melayu atau nama biasa. Frasa tertentu diutamakan supaya bantal leher berbeza daripada bantal, ubat gigi berbeza daripada ubat dan tuala wanita berbeza daripada tuala. Selepas pemilihan manual, menukar nama atau melihat kategori lain mengekalkan pilihan tersebut.
+
+**Paparan luar talian.** Tujuh fail WebP mengandungi 63 objek dengan ruang tepi yang seragam. Dua lencana disimpan berasingan pada 512 × 512 piksel. Setiap pilihan mempunyai ID tersendiri yang boleh digunakan semula selepas memulihkan sandaran.
+
+**Gerakan.** Sentuhan memberi kesan mengecil dan kembali ke saiz asal. Sentuhan berulang pada sasaran yang sama menggantikan animasi sebelumnya. Tanda siap diproses terus tanpa menunggu animasi. Tetapan pengurangan gerakan peranti turut disemak.
+
+**Kemas kini.** Aplikasi menyemak versi selepas dibuka dan apabila kembali dari latar. Semakan yang bertindih dikongsi. Panel automatik menunggu sehingga borang ditutup, gerak leret selesai dan simpanan tidak lagi berjalan. Pilihan **Nanti** menangguhkan tawaran untuk sesi berkenaan. Selepas gangguan rangkaian, sambungan semula mencetuskan semakan. Android menyemak tandatangan maklumat keluaran, versi, nama pakej, saiz, SHA-256 dan sijil sebelum pemasangan. PWA menyemak padanan fail dalam cache baharu sebelum menawarkan muat semula.
+
+## Semakan keluaran
+
+[Binaan dan ujian 1.1.0](https://github.com/keyroul2001-star/app-downloads/actions/runs/50586716878)
+
+| Ujian | Dapatan |
+| --- | --- |
+| 11 ujian logik | Padanan nama, identiti ikon dalam sandaran, fail luar talian, kiraan dan simulasi pemberitahuan lulus. |
+| Sentuhan dalam Chromium dan WebKit | Semua 107 pilihan diuji dengan pelayan dimatikan. Carian AADK memaparkan dua hasil. Lencana folder dan ikon barang kekal selepas muat semula. |
+| Paparan dan gerakan | Susun atur telefon kecil, telefon besar dan landskap lulus. Ujian gerakan minimum pada logo dan kotak tanda menggunakan sesi baharu. |
+| Interaksi pantas | 100 dan 101 klik berturut-turut mengekalkan keadaan yang betul selepas muat semula. Ujian 200 leretan dan pertukaran arah juga lulus. |
+| Data dan pemulihan | 100 folder dengan 10,000 barang, carian dan pemulihan sandaran diuji. Kegagalan simpanan mengekalkan draf. |
+| Kemas kini web | Versi ujian yang lebih baharu mencetuskan pemberitahuan. Borang kekal terbuka sehingga ditutup. Pilihan Nanti, pembukaan semula, kemas kini melalui Tetapan dan pengekalan tanda lulus. |
+| Android 15 | Pemasangan 1.1.0 di atas 1.0.3 mengekalkan 2 daripada 6 tanda, baki 4 dan 33%. Pemasangan bersih, mula semula selepas proses dihentikan dan penapis siap lulus tanpa internet. |
+
+Ujian Android menggunakan emulator API 35. Ujian pelayar telefon menggunakan Chromium dan WebKit pada Linux. Semakan keadaan pemberitahuan Android menggunakan simulasi respons aplikasi. Pemasangan versi baharu di emulator dibuat terus melalui ADB. Kelancaran pada peranti sebenar bergantung pada peranti dan versi WebView.
+
+- Pakej Android `my.kai.mychecklist`, kod versi 5, minimum Android 8.
+- Saiz APK 2,331,159 bait.
+- SHA-256 APK `8fd49a6ce947e1dc8cb497b35957752c3efca5cc8a6c3930dc2527a5fd4108bf`.
+
+---
+
 # Semakan MyChecklist 1.0.3
 
 20 Disember 2026 · Waktu Malaysia

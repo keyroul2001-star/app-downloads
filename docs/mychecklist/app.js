@@ -1,5 +1,6 @@
 import {id,icons,autoIcon,template,templates,stats,filtered,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
-import {iconGroups,iconLabels,kitIds} from './icons.js';
+import {iconGroups,iconLabels,kitIds,searchIcons} from './icons.js';
+import {badges,slots} from './library.js';
 import {native,call,busy,flush,read,save} from './store.js';
 import {updates} from './update.js';
 
@@ -10,6 +11,11 @@ const svg=name=>`<svg aria-hidden="true" focusable="false"><use href="art/ui.svg
 function art(n){
  if(typeof n==='number')return `<span class="art tile" style="--x:${n%4/3*100}%;--y:${Math.floor(n/4)*50}%" aria-hidden="true"></span>`;
  if(kitIds.has(n))return `<img class="art kit" draggable="false" alt="" src="art/kit/${n}.webp">`;
+ if(badges.has(n))return `<img class="art badge" draggable="false" alt="" src="art/plus/${n}.webp">`;
+ if(slots.has(n)){
+  const slot=slots.get(n),sheet=1+Math.floor(slot/9);
+  return `<span class="art tile atlas" aria-hidden="true" style="background-image:url(art/plus/${sheet}.webp);--x:${slot%3*50}%;--y:${Math.floor(slot%9/3)*50}%"></span>`;
+ }
  if(n!=='travel'&&n!=='bag')return art(3);
  return `<img class="art ${n}" draggable="false" alt="" src="art/${n}.webp">`;
 }
@@ -33,6 +39,18 @@ function progress(f,withPct=false){
 }
 const duration=n=>reduce.matches?0:n;
 const motion=(el,frames,ms=180)=>!reduce.matches&&el?.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.72,.14,1)'});
+// Give short taps a visible release even when the pointer is already up within one frame.
+const pulses=new WeakMap();
+function pulse(el,from=.9,peak=1.04){
+ if(!el||reduce.matches)return;
+ pulses.get(el)?.cancel();
+ const a=motion(el,[{transform:'scale('+from+')'},{transform:'scale('+peak+')',offset:.55},{transform:'scale(1)'}],235);
+ pulses.set(el,a);
+}
+document.addEventListener('click',e=>{
+ const mark=e.target.closest('.brand,.overview,.updateArt');
+ if(mark)pulse($('.logo,.art',mark));
+},true);
 function tell(text,cmd='',fn=null,ms=4700){
  clearTimeout(toastTimer);endToast=fn;
  toast.innerHTML='<span>'+esc(text)+'</span>'+(fn?`<button>${esc(cmd)}</button>`:'');
@@ -208,6 +226,7 @@ function setFilter(n){
  Object.assign(v,{filter:n,y:0,anchor:null},v.mem[n]||{});
  render();
  motion($('.filters i'),[{transform:'translateX('+old*100+'%)'},{transform:'translateX('+n*100+'%)'}],190);
+ pulse($('.filters [aria-pressed=true]'),.96,1.015);
  motion($('.list'),[{opacity:.3,transform:'translateX('+(n>old?10:-10)+'px)'},{opacity:1,transform:'none'}],185);
  if((old===1)!==(n===1))motion($('header'),[{opacity:.5,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],200);
 }
@@ -226,6 +245,7 @@ function tick(key,el){
  if(local.get('haptic',true)&&!reduce.matches){if(native)native.pulse();else navigator.vibrate?.(9)}
  if(!state(current).filter){
   const s=stats(f);
+  pulse(el.nextElementSibling,.82,next?1.11:1.04);
   el.setAttribute('aria-label',tickLabel(item));el.closest('.item').classList.toggle('done',item.done);
   $('.overview .status').textContent=status(f);
   const bar=$('.overview .progress');
@@ -256,9 +276,11 @@ function choices(){
   return `<div class="choices" id="icons-${i}" role="group" aria-label="${name}" hidden>${buttons.join('')}</div>`;
  });
  return `<div class="picker">
- <div class="iconLabel"><b>Ikon</b><span aria-live="polite"></span></div>
+ <div class="iconLabel"><b>Ikon</b><span aria-live="polite"></span><button type="button" data-a="iconSearch" aria-expanded="false" aria-controls="iconQuery">${svg('Search')}Cari</button></div>
+ <input type="search" id="iconQuery" hidden autocomplete="off" maxlength="60" aria-label="Cari ikon" placeholder="Cari ikon, contohnya AADK" enterkeyhint="search">
  <div class="iconTabs" role="group" aria-label="Kategori ikon">${tabs.join('')}</div>
- ${pages.join('')}</div>`;
+ <div class="iconGrid">${pages.join('')}</div>
+ <p class="iconEmpty hint" role="status" hidden>Tiada ikon dijumpai. Cuba nama lain.</p></div>`;
 }
 function captureDraft(){
  const form=$('form',dialog);if(!form||!editing)return;
@@ -282,8 +304,13 @@ function form(kind,key,draft){
  ${action('cancel','Batal',null,'mutedBtn')}</form>`,(a,btn)=>{
   if(a==='cancel')return close();
   if(a==='templates')return showTemplates();
+  if(a==='iconSearch')return toggleSearch(query.hidden);
   if(a.startsWith('group:'))return showGroup(Number(a.slice(6)));
-  if(a.startsWith('photo:')){selected=true;icon=icons[Number(a.slice(6))];highlight();captureDraft();return}
+  if(a.startsWith('photo:')){
+   selected=true;icon=icons[Number(a.slice(6))];
+   if(!query.hidden)toggleSearch(false);
+   highlight();pulse($('.art',btn),.82,1.08);captureDraft();return;
+  }
   if(a==='up'||a==='down'){
    const all=isItem?f.items:folders;
    const peers=all.filter(x=>isItem?x.cat===edit.cat:x.pin===edit.pin);
@@ -304,20 +331,47 @@ function form(kind,key,draft){
  editing={kind,key,fid:current,icon};
  const tabs=$$('.iconTabs button',dialog),pages=$$('.choices',dialog);
  const cells=$$('.choice',dialog),label=$('.iconLabel span',dialog);
+ const grid=$('.iconGrid',dialog),query=$('#iconQuery',dialog),find=$('[data-a=iconSearch]',dialog);
+ let activeGroup=-1;
  function showGroup(index){
+  if(!query.hidden||index===activeGroup)return;
   tabs.forEach((tab,i)=>{
    tab.setAttribute('aria-pressed',i===index);
    pages[i].hidden=i!==index;
   });
+  if(activeGroup!==-1)motion(pages[index],[{opacity:.6,transform:'translateX('+(index>activeGroup?8:-8)+'px)'},{opacity:1,transform:'none'}],170);
+  activeGroup=index;
  }
+ function filterIcons(){
+  const matches=searchIcons(query.value);
+  cells.forEach((el,i)=>{el.hidden=!matches.has(icons[i])});
+  $('.iconEmpty',dialog).hidden=matches.size>0;
+  grid.scrollTop=0;
+ }
+ function toggleSearch(open){
+  query.hidden=!open;query.value='';
+  find.setAttribute('aria-expanded',open);
+  find.innerHTML=open?'Tutup':svg('Search')+'Cari';
+  $('.iconTabs',dialog).hidden=open;
+  grid.classList.toggle('finding',open);
+  pages.forEach((page,i)=>{page.hidden=!open&&i!==activeGroup});
+  filterIcons();
+  if(open)query.focus();else query.blur();
+ }
+ query.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();query.blur()}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggleSearch(false);find.focus()}
+ };
  function highlight(){
   editing.icon=icon;
   label.textContent=iconLabels.get(icon);
-  cells.forEach(el=>el.setAttribute('aria-pressed',icons[Number(el.dataset.a.slice(6))]===icon));
+  cells.forEach((el,i)=>el.setAttribute('aria-pressed',icons[i]===icon));
   showGroup(iconGroups.findIndex(([,items])=>items.some(([n])=>n===icon)));
  }
  const formEl=$('form',dialog),name=formEl.elements.name;
  formEl.oninput=e=>{
+  if(e.target===query)return filterIcons();
+  if(!query.hidden)toggleSearch(false);
   name.setCustomValidity('');
   if(!selected&&isItem&&e.target===name){
    const next=autoIcon(name.value);
@@ -440,7 +494,7 @@ screen.onclick=e=>{
  case 'edit':form('item',k);break;
  case 'more':more();break;
  case 'tabs':tabs();break;
- case 'tab':if(current!==k)enter(k,1);break;
+ case 'tab':if(current!==k)enter(k,1);pulse($('.ftab[aria-current=true] .art'));break;
  case 'tick':tick(k,btn);break;
  case 'filter':setFilter(Number(k));break;
  case 'cat':{
@@ -535,12 +589,18 @@ async function syncRead(){
 }
 if(sync)sync.onmessage=()=>{epoch++;dirty=true;syncRead()};
 dialog.addEventListener('close',()=>syncRead());
-const updater=updates({panel,close,art,action,esc,tell,local,canShow:()=>booted&&!busy()&&!gesture&&!hold&&!dialog.open&&!document.hidden&&Date.now()-lastInput>1600,persistSession});
+const updater=updates({panel,action,esc,tell,local,canShow:()=>booted&&!busy()&&!gesture&&!hold&&!dialog.open&&!document.hidden&&Date.now()-lastInput>700,persistSession});
 function failPage(){
  screen.innerHTML='<section class="page"><div class="empty"><h2>Simpanan tidak dapat dibuka</h2><p>Semak ruang storan dan tutup tetingkap lain. Data asal tidak dipadam.</p>'+action('retry','Cuba lagi','RotateCcw')+'</div></section>';
 }
-window.addEventListener('pagehide',()=>{if(booted)persistSession()});
-document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){persistSession();captureDraft()}else{syncRead();updater.resume()}});
+window.mcBackground=()=>{if(booted)updater.pause()};
+window.mcForeground=()=>{if(booted)updater.resume()};
+window.addEventListener('pagehide',()=>{window.mcPause();window.mcBackground()});
+window.addEventListener('pageshow',e=>{if(e.persisted)window.mcForeground()});
+document.addEventListener('visibilitychange',()=>{
+ if(!booted)return;
+ if(document.hidden){window.mcPause();window.mcBackground()}else{syncRead();window.mcForeground()}
+});
 async function start(){
  try{
   folders=await read();

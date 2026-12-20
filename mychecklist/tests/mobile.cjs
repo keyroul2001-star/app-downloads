@@ -37,6 +37,19 @@ const engine=process.argv[2]||'webkit';
   };
   await p.goto(url);await by('use:0').waitFor();
   await shot('home');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  assert.ok(await p.evaluate(()=>{
+   const logo=document.querySelector('.brand .logo');
+   logo.parentElement.click();logo.parentElement.click();
+   return logo.getAnimations().filter(a=>a.playState==='running').length===1;
+  }));
+  await p.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await p.evaluate(()=>{
+   const logo=document.querySelector('.brand .logo');
+   logo.getAnimations().forEach(a=>a.cancel());logo.parentElement.click();
+   return logo.getAnimations().length;
+  }),0);
+  await p.emulateMedia({reducedMotion:'no-preference'});
   await tap('use:0');await check('0/6');
   for(const i of [0,1,4])await ticks.nth(i).tap();
   await check('3/6');await check('Baki 3');
@@ -94,23 +107,44 @@ const engine=process.argv[2]||'webkit';
   const active=picker.locator('.choice[aria-pressed="true"]');
   await name.fill('Kasut sukan');
   assert.equal(await active.getAttribute('aria-label'),'Kasut sukan');
-  assert.equal(await picker.locator('.choice').count(),42);
+  assert.equal(await picker.locator('.choice').count(),107);
+  assert.equal(await picker.locator('.choice .atlas').count(),63);
+  await picker.evaluate(async el=>{
+   const urls=new Set([...el.querySelectorAll('.atlas')].map(n=>n.style.backgroundImage.match(/plus\/(\d+)\.webp/)[1]));
+   if(urls.size!==7)throw Error('Missing sheet');
+   const images=[...el.querySelectorAll('.badge')];
+   if(images.length!==2)throw Error('Missing badges');
+   for(const n of urls){const img=new Image();img.src='art/plus/'+n+'.webp';images.push(img)}
+   await Promise.all(images.map(img=>img.decode()));
+   if(images.some(img=>img.naturalWidth!==img.naturalHeight||img.naturalWidth<480))throw Error('Invalid sheet');
+  });
   await picker.locator('img.kit').evaluateAll(async imgs=>{
    if(imgs.length!==28)throw Error('Missing icons');
    await Promise.all(imgs.map(img=>img.decode()));
    if(imgs.some(img=>!img.naturalWidth||img.naturalWidth!==img.naturalHeight))throw Error('Invalid icon');
   });
   await shot('clothing');
-  for(const group of [0,1,2]){
+  for(const group of [0,1,2,3,4,5,6,7]){
    await tap('group:'+group);
    const visible=picker.locator('.choice:visible');
-   assert.equal(await visible.count(),14);
+   assert.equal(await visible.count(),[14,14,14,14,14,14,12,11][group]);
    for(const cell of await visible.all()){
     await cell.tap();
     assert.equal(await active.getAttribute('aria-label'),await cell.getAttribute('aria-label'));
    }
   }
-  await shot('essentials');
+  await tap('iconSearch');
+  const input=picker.locator('#iconQuery');
+  await input.fill('zzzzxy');
+  assert.equal(await picker.locator('.iconEmpty').isVisible(),true);
+  await input.fill('AaDK');
+  assert.equal(await picker.locator('.choice:visible').count(),2);
+  await input.press('Enter');
+  await picker.getByRole('button',{name:'AADK 3D',exact:true}).tap();
+  assert.equal(await active.getAttribute('aria-label'),'AADK 3D');
+  assert.equal(await active.isVisible(),true);
+  await shot('course');
+  await tap('group:2');await shot('essentials');
   for(const [width,height] of [[320,568],[844,390],[390,844]]){
    await p.setViewportSize({width,height});
    assert.ok(await picker.evaluate(el=>{
@@ -136,7 +170,19 @@ const engine=process.argv[2]||'webkit';
   assert.equal(await active.getAttribute('aria-label'),'Minyak luka');
   assert.equal(await active.isVisible(),true);
   await tap('cancel');
+  await p.waitForTimeout(300);
+  await tap('more');await tap('rename');await tap('group:3');
+  await picker.getByRole('button',{name:'AADK 3D',exact:true}).tap();
+  await form.locator('button[type=submit]').tap();
+  await tap('add');await name.fill('Bantal leher');
+  assert.equal(await active.getAttribute('aria-label'),'Bantal leher');
+  await form.locator('button[type=submit]').tap();
+  await p.evaluate(async()=>await (await import('./store.js')).flush());
+  await p.reload();await check('1/9');
+  assert.equal(await p.locator('.overview img.badge').getAttribute('src'),'art/plus/aadk-3d.webp');
+  assert.equal(await p.locator('.itemName .atlas').count(),1);
+  await shot('aadk');
   assert.deepEqual(errors,[]);
-  console.log('PASS all 42 touch choices, 28 offline images, suggestions, draft, manual override, edit and folder after reload');
+  console.log('PASS 107 offline touch choices, AADK, search, suggestions, draft, manual override, edit and folder after reload');
  }finally{if(!dev.killed)dev.kill();await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

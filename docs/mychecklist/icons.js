@@ -1,3 +1,4 @@
+import {extraGroups,cleanName,suggestExtra} from './library.js';
 // Saved lists and backups use stable IDs. Positions are for the picker only.
 const original=[
  ['bag','Beg'],[0,'Kerja'],[1,'Bagasi'],[2,'Dapur'],[3,'Folder'],[4,'Kad'],[5,'Surat'],
@@ -35,12 +36,22 @@ const essentials=[
  ['minyak-luka','Minyak luka',/\b(?:minyak luka|ubat luka|minyak gamat)\b/],
  ['ubat','Ubat-ubatan',/\b(?:ubat|ubatan|ubatubatan|medicine|medication)\b/]
 ];
-export const iconGroups=[['Asal',original],['Pakaian',clothing],['Keperluan',essentials]];
+export const iconGroups=[['Asal',original],['Pakaian',clothing],['Keperluan',essentials],...extraGroups];
 const kit=[...clothing,...essentials];
-export const iconLabels=new Map([...original,...kit].map(([id,label])=>[id,label]));
+export const iconLabels=new Map(iconGroups.flatMap(([,items])=>items).map(([id,label])=>[id,label]));
 export const icons=[...iconLabels.keys()];
 export const kitIds=new Set(kit.map(([id])=>id));
 export function suggestKitIcon(name){
  const text=name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
- return kit.find(([, ,pattern])=>pattern.test(text))?.[0];
+ return suggestExtra(text)??kit.find(([, ,pattern])=>pattern.test(text))?.[0];
+}
+const words=iconGroups.flatMap(([group,items])=>items.map(([id,label,alias])=>({
+ id,words:cleanName([group,label,typeof id==='string'?id:'',typeof alias==='string'?alias:''].join(' '))
+})));
+export function searchIcons(query){
+ const text=cleanName(query), terms=text.split(' ');
+ const matches=new Set(words.filter(entry=>terms.every(t=>entry.words.includes(t))).map(entry=>entry.id));
+ const suggested=suggestKitIcon(text);
+ if(suggested!==undefined)matches.add(suggested);
+ return matches;
 }

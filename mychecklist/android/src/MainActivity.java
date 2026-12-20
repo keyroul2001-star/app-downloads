@@ -168,7 +168,14 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.mcPause&&window.mcPause()",null);
         web.onPause();super.onPause();
     }
-    @Override protected void onResume(){super.onResume();web.onResume();}
+    @Override protected void onStop(){
+        web.evaluateJavascript("window.mcBackground&&window.mcBackground()",null);
+        super.onStop();
+    }
+    @Override protected void onResume(){
+        super.onResume();web.onResume();
+        web.evaluateJavascript("window.mcForeground&&window.mcForeground()",null);
+    }
     @Override protected void onDestroy(){
         dead=true;
         storage.execute(()->db.close());storage.shutdown();network.shutdownNow();

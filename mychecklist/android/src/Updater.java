@@ -36,7 +36,7 @@ final class Updater {
     }
     private JSONObject set(String phase,String msg){
         JSONObject obj=message(phase,msg);
-        if(release!=null)try{obj.put("version",version).put("notes",notes).put("size",size);}catch(JSONException ignored){}
+        if(release!=null)try{obj.put("code",code).put("version",version).put("notes",notes).put("size",size);}catch(JSONException ignored){}
         return state=obj;
     }
     JSONObject status(){return state;}
@@ -57,7 +57,8 @@ final class Updater {
         if(!yes)throw new java.security.GeneralSecurityException("Release mismatch");
     }
     private String manifest()throws IOException{
-        HttpsURLConnection c=open("latest.json");
+        HttpsURLConnection c=open("latest.json?check="+System.currentTimeMillis()/60000L);
+        c.setRequestProperty("Cache-Control","no-cache");
         try{
             if(c.getResponseCode()!=200)throw new IOException();
             try(InputStream in=c.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream()){

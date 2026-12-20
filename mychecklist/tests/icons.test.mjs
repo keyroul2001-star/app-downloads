@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {autoIcon,copyFolder,template,validate,icons} from '../../docs/mychecklist/model.js';
-import {iconGroups,iconLabels,kitIds} from '../../docs/mychecklist/icons.js';
+import {iconGroups,iconLabels,kitIds,searchIcons} from '../../docs/mychecklist/icons.js';
+import {badges,slots} from '../../docs/mychecklist/library.js';
 
 const labels=[
  ['Gambar Passport (4)','foto-pasport'],['sign pengetua','pengetua'],['sign copy doc','sah-salinan'],
@@ -16,15 +17,40 @@ const labels=[
  ['marker','marker'],['minyak angin','minyak-angin'],['minyak luka','minyak-luka']
 ];
 test('All 28 item names suggest the corresponding icon without changing generic fallback IDs',()=>{
- assert.equal(icons.length,42);
+ assert.equal(icons.length,107);
  assert.deepEqual(icons.slice(0,14),['bag',0,1,2,3,4,5,6,7,8,9,10,11,'travel']);
- assert.deepEqual(iconGroups.map(([,items])=>items.length),[14,14,14]);
+ assert.deepEqual(iconGroups.map(([,items])=>items.length),[14,14,14,14,14,14,12,11]);
  assert.deepEqual(kitIds,new Set(labels.map(([,id])=>id)));
  for(const [name,id] of labels){
   assert.equal(autoIcon(name),id,name);
   assert.equal(autoIcon(iconLabels.get(id)),id);
  }
- for(const [name,id] of [['MyKad',4],['Pasport',4],['Surat tawaran',5],['Baju',6],['Pengecas telefon',9],['iPad',3],['Minyak masak',3]])assert.equal(autoIcon(name),id);
+ for(const [name,id] of [['MyKad',4],['Pasport',4],['Surat tawaran',5],['Baju',6],['Pengecas telefon',9],['iPad','tablet'],['Minyak masak',3]])assert.equal(autoIcon(name),id);
+});
+test('Two selectable badges and all 63 new items use distinct labels and verified offline sheets',()=>{
+ assert.equal(slots.size,63);
+ assert.deepEqual([...slots.values()],Array.from({length:63},(_,i)=>i));
+ assert.deepEqual(icons.slice(42),[...badges,...slots.keys()]);
+ assert.deepEqual(searchIcons('AaDK'),badges);
+ for(const id of icons.slice(42)){
+  const name=iconLabels.get(id);
+  assert.equal(autoIcon(name),id,name);
+  assert.ok(searchIcons(name).has(id),name);
+ }
+ for(const [name,id] of [['Kursus PLAK','aadk-3d'],['logo aadk','aadk-3d'],['bantal travel','bantal-leher'],['kabel telefon','kabel-usb'],['tuala wanita','pad-wanita'],['ubat gigi','ubat-gigi'],['Salinan sijil',5],['airpods','fon-telinga']])assert.equal(autoIcon(name),id,name);
+ assert.equal(searchIcons('zzzzxy').size,0);
+ assert.ok(searchIcons('laptop').has('komputer-riba'));
+ const root=new URL('../../docs/mychecklist/',import.meta.url);
+ const sw=readFileSync(new URL('sw.js',root),'utf8');
+ const hashes=JSON.parse(sw.match(/^const HASHES=(.*?), META=/)[1]);
+ const files=new Set();
+ for(const n of [1,2,3,4,5,6,7,...badges]){
+  const file='art/plus/'+n+'.webp',bytes=readFileSync(new URL(file,root));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),hashes[file]);
+  files.add(hashes[file]);
+ }
+ assert.equal(files.size,9);
 });
 test('Each new ID resolves to a distinct WebP in the verified offline cache',()=>{
  const art=new URL('../../docs/mychecklist/art/kit/',import.meta.url);

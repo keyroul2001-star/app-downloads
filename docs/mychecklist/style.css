@@ -4,8 +4,12 @@
 html,body{height:100%;margin:0;overscroll-behavior:none;background:#080808;color:var(--ink);font:16px system-ui,sans-serif}
 body{height:100dvh;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
-button{border:0;background:none;text-align:inherit;cursor:pointer;padding:0;touch-action:manipulation;transition:transform .13s var(--ease),background-color .16s;user-select:none;-webkit-user-select:none}
-button:active{transform:scale(.97);transition-duration:80ms}
+button{border:0;background:none;text-align:inherit;cursor:pointer;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{transition:transform .21s var(--ease),background-color .16s}
+button:active{transform:scale(.975);transition-duration:65ms}
+:is(.ico,.choice,.ftab,.iconTabs button):active{transform:scale(.93)}
+:is(button,.brand,.overview,.updateArt) :is(.logo,.art),.ico svg{transition:scale .22s var(--ease)}
+:is(button,.brand,.overview,.updateArt):active :is(.logo,.art),.ico:active svg{scale:.92;transition-duration:65ms}
 button:disabled{opacity:.45;cursor:auto}
 button:focus-visible,a:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
 h1,h2,h3,p{margin:0}
@@ -42,6 +46,9 @@ svg{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2.25;s
 .progress i{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .2s var(--ease)}
 .art{display:inline-block;aspect-ratio:1;object-fit:contain;vertical-align:middle;flex-shrink:0}
 .tile{background:url(art/items.webp);background-position:var(--x) var(--y);background-size:400% 300%;background-repeat:no-repeat}
+.tile.atlas{background-size:300% 300%}
+.overview>.art.tile{aspect-ratio:1;max-height:none;max-width:clamp(84px,30cqw,132px)}
+.itemName .art.atlas,.ftab .art.atlas,.rowbtn .art.atlas{filter:drop-shadow(0 0 1px #fff6)}
 .subhead{margin-top:clamp(21px,3.8dvh,34px);gap:8px;margin-bottom:5px}
 .subhead h2{font-size:clamp(21px,5.8cqw,27px)}
 .soft{color:var(--soft);font-size:14px}
@@ -95,6 +102,8 @@ input.tick:focus-visible+.box{outline:2px solid var(--sun);outline-offset:3px}
 .box svg{opacity:0;transform:scale(.4);color:#101010;width:89%;height:89%;stroke-width:4;transition:opacity .1s,transform .16s var(--ease)}
 .tick:checked+.box{background:var(--sun);border-color:var(--sun)}
 .tick:checked+.box svg{opacity:1;transform:none}
+.tick+.box{transition:transform .2s var(--ease),background-color .13s,border-color .13s}
+.tick:active+.box{transform:scale(.84);transition-duration:65ms}
 .itemName{display:flex;justify-content:space-between;align-items:center;flex:1;min-width:0;font:700 clamp(16px,4.35cqw,20px) var(--bold);letter-spacing:-.035em;overflow-wrap:anywhere;gap:7px;padding:1px 0}
 .itemName .art{width:clamp(46px,14cqw,64px);height:auto;max-height:64px}
 .done .itemName{color:#ddd}
@@ -139,12 +148,18 @@ input,select{width:100%;min-width:0;border-radius:14px;background:#121212;outlin
 input:focus,select:focus{border-color:var(--sun)}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) 28%;gap:12px}
 .picker{margin-top:13px}
-.iconLabel{display:flex;align-items:baseline;gap:12px;justify-content:space-between;font-size:14px;margin-bottom:8px}
-.iconLabel span{text-align:right;font-size:13px;color:var(--sun);overflow-wrap:anywhere}
-.iconTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#121212;padding:3px;border-radius:24px;margin-bottom:10px}
-.iconTabs button{border-radius:22px;text-align:center;min-height:44px;font:700 clamp(13px,3.7vw,15px) var(--bold);color:#ddd;letter-spacing:-.02em}
+.iconLabel{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:5px}
+.iconLabel span{font-size:13px;color:var(--sun);overflow-wrap:anywhere}
+.iconLabel button{margin-left:auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:62px;font:700 14px var(--bold)}
+.iconLabel svg{width:17px;height:17px}
+.iconTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#121212;padding:3px;border-radius:20px;margin-bottom:10px}
+.iconTabs button{border-radius:18px;text-align:center;min-height:44px;font:700 clamp(12px,3.5vw,15px) var(--bold);color:#ddd;letter-spacing:-.035em;overflow-wrap:anywhere}
 .iconTabs button[aria-pressed=true]{background:var(--sun);color:#101010}
-.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);animation:appear .14s var(--ease)}
+.choices,.iconGrid.finding{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.8vw,9px)}
+#iconQuery{margin:0 0 10px}
+.iconGrid.finding{max-height:clamp(152px,26dvh,240px);overflow-y:auto;padding:3px;scroll-padding:4px}
+.finding .choices{display:contents}
+.iconEmpty{text-align:center;padding:10px}
 .choice{position:relative;min-width:0;height:clamp(48px,7.3dvh,71px);display:grid;place-items:center;background:linear-gradient(154deg,#454545,#2e2e2e);border:2px solid transparent;border-radius:14px}
 .choice[aria-pressed=true]{border-color:var(--sun);background:#54491f}
 .choice[aria-pressed=true]::after{content:'';position:absolute;right:-2px;top:-2px;border-radius:50%;background:var(--sun);width:11px;height:11px;box-shadow:0 0 0 2px #202020}
@@ -168,8 +183,9 @@ input:focus,select:focus{border-color:var(--sun)}
 #toast{position:absolute;visibility:hidden;left:5%;width:90%;bottom:calc(89px + var(--b));border-radius:17px;padding:14px 16px;color:#fff;background:#363636;box-shadow:0 2px 18px #0007;z-index:7;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;line-height:1.4}
 #toast.show{visibility:visible;animation:rise .18s var(--ease)}
 #toast button{white-space:nowrap;font-weight:bold;color:var(--sun);min-height:42px;padding-inline:8px;margin:-10px -6px -10px 0}
-.updateArt{text-align:center}
-.updateArt .art{width:93px}
+.updateArt{display:flex;align-items:center;gap:14px;background:linear-gradient(115deg,#42381a,#2f2c22);border:1px solid #635123;border-radius:18px;padding:12px}
+.updateArt .logo{width:52px;height:52px}
+.update .version{font-size:16px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .update p{margin:10px 0}.update .progress{width:100%;height:10px;max-width:none;color:var(--sun);background:#424242;margin:14px 0}
 .update progress{width:100%;accent-color:var(--sun)}
 .version{font-weight:700;color:var(--sun);font-size:14px}

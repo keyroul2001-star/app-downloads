@@ -1,4 +1,4 @@
-export const VERSION='1.0.3', BUILD=4;
+export const VERSION='1.1.0', BUILD=5;
 export const id=()=>crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
 import {icons,suggestKitIcon} from './icons.js';
 export {icons};

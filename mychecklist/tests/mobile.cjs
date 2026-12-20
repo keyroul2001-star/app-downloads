@@ -43,13 +43,22 @@ const engine=process.argv[2]||'webkit';
    logo.parentElement.click();logo.parentElement.click();
    return logo.getAnimations().filter(a=>a.playState==='running').length===1;
   }));
-  await p.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await p.evaluate(()=>{
+  // A separate launch avoids counting a previously cancelled animation while
+  // WebKit is still processing a change to the system media preference.
+  const quiet=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await quiet.goto(url);await quiet.locator('.brand').waitFor();
+  assert.equal(await quiet.evaluate(()=>{
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)throw Error('Media preference not set');
    const logo=document.querySelector('.brand .logo');
-   logo.getAnimations().forEach(a=>a.cancel());logo.parentElement.click();
-   return logo.getAnimations().length;
+   logo.parentElement.click();
+   return logo.getAnimations().filter(a=>a.playState==='running').length;
   }),0);
-  await p.emulateMedia({reducedMotion:'no-preference'});
+  await quiet.locator('[data-a="use:0"]').tap();
+  assert.equal(await quiet.locator('.tick').first().evaluate(el=>{
+   el.click();return el.checked&&el.nextElementSibling.getAnimations({subtree:true}).length===0;
+  }),true);
+  await quiet.close();
+  console.log('PASS instant repeat taps and reduced motion on logo and tick');
   await tap('use:0');await check('0/6');
   for(const i of [0,1,4])await ticks.nth(i).tap();
   await check('3/6');await check('Baki 3');

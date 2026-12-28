@@ -1,8 +1,8 @@
 {
-  "version": "1.6.6",
-  "versionCode": 30,
-  "apk": "OM-Content-Tracker-1.6.6.apk",
-  "sha256": "ca7bcdf132a16406a6a99a4437db340c12a213c8586ced786cfe6265e7f68592",
-  "size": 672770,
-  "notes": "Tanda Siap shoot boleh disimpan sementara akses sync pasukan disahkan."
+  "version": "1.7.0",
+  "versionCode": 31,
+  "apk": "OM-Content-Tracker-1.7.0.apk",
+  "sha256": "8b373f7ef7304216ce0f5cc4175a4d90437ca6d359afd9d625ba32107698aac6",
+  "size": 915498,
+  "notes": "OM 3D dengan senarai mengikut host, pratonton skrip bila ditekan dan fungsi Buat asal."
 }

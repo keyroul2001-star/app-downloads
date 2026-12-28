@@ -1,4 +1,4 @@
-import {id,icons,autoIcon,template,templates,stats,filtered,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
+import {id,icons,autoIcon,template,templates,stats,groups,validate,copyFolder,swipeTarget,VERSION} from './model.js';
 import {iconGroups,iconLabels,kitIds,searchIcons} from './icons.js';
 import {categories,categoryOptions} from './categories.js';
 import {collectionSlots} from './collection.js';
@@ -181,7 +181,7 @@ function overview(f){
  return `<header class="sheethead overview">
  <div class="topline">
  ${tool('home','ChevronLeft','Folder saya')}
- <div class="identity">${art(f.icon)}<h1 class="${nameClass(f)}" title="${esc(f.name)}">${esc(f.name)}</h1></div>
+ <div class="identity">${art(f.icon)}<h1 class="${f.name.length>16?'long':''}" title="${esc(f.name)}">${esc(f.name)}</h1></div>
  <div class="actions">${tool('tabs','LayoutGrid','Tukar folder')}${tool('more','Ellipsis','Pilihan folder')}</div>
  </div>
  <div class="summary"><span class="status" aria-live="polite" aria-atomic="true">${status(f,s)}</span>${s.n?progress(f,true,s):''}</div>
@@ -337,15 +337,20 @@ function refresh(f){
 }
 // While filtering, most ticks can keep all the other rows mounted. Rebuild
 // at a group boundary because filtering can also reorder / remove headings.
-function removeFilteredRow(f,root,prevY){
+function removeFilteredRow(f,root,prevY,cat){
  const list=root.closest('.list'),rows=root.parentElement;
- const next=root.nextElementSibling;
- if(!root.previousElementSibling){
-  list.innerHTML=listHtml(f);
+ const next=root.nextElementSibling,section=root.closest('section');
+ const heading=$('.cat button',section);
+ // Only the first visible item of a group can change that group's position.
+ const moved=!root.previousElementSibling&&heading&&next&&
+  groups(f,state(f.id).filter)[Number(heading.dataset.a.split(':')[1])]?.[0]!==cat;
+ if(moved||(!root.previousElementSibling&&!next)){
+  const y=list.scrollTop;
+  list.innerHTML=listHtml(f);list.scrollTop=y;
   motion(list,[{opacity:.78},{opacity:1}],140);
   return;
  }
- const count=rows.closest('section').querySelector('.catCount');
+ const count=$('.catCount',section);
  const y=list.scrollTop,h=root.offsetHeight;
  root.remove();
  if(count)count.dataset.count=rows.childElementCount;
@@ -372,7 +377,8 @@ function tick(key,el){
   if(!s.complete){$('.success')?.remove();if(toast.textContent==='Semua siap!')toast.classList.remove('show')}
  }else{
   const prevY=root.getBoundingClientRect().top;
-  removeFilteredRow(f,root,prevY);
+  $('.success')?.remove();
+  removeFilteredRow(f,root,prevY,item.cat);
   tell(item.name+(next?' ditanda siap.':' belum siap.'),'Buat asal',()=>{
    const actual=folder(f.id),i=actual?.items.find(x=>x.id===key);
    if(!i||i.done!==next)return;

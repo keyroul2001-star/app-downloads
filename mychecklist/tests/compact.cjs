@@ -33,10 +33,11 @@ module.exports=async function compact(browser,url,engine){
     const store=await import('./store.js');
     await store.save([f],null,e=>{throw e});
     await store.flush();
-    localStorage.setItem('mcl:view',JSON.stringify({current:f.id}));
    },folder);
    await page.reload();
+   await page.locator('[data-a="open:sample01"]').tap();
    await page.locator('header').waitFor();
+   await page.waitForTimeout(280);
    await page.evaluate(()=>document.fonts.ready);
    const geometry=()=>page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();

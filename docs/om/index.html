@@ -10,12 +10,13 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" as="image" href="camera.webp">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header class="masthead">
     <div class="bar">
-      <img class="logo" src="mark.png" width="38" height="30" alt="One Mart">
+      <img class="logo" src="mark.png" width="48" height="48" alt="One Mart">
       <span class="app-name">OM Content Tracker</span>
       <button type="button" class="icon-button" id="settings-button" data-page="Tetapan" aria-label="Tetapan" aria-haspopup="dialog"></button>
     </div>
@@ -40,12 +41,6 @@
     <section class="dialog-body">
       <h2 id="calendar-title"></h2>
       <div id="calendar"></div>
-    </section>
-  </dialog>
-  <dialog id="detail" aria-labelledby="detail-title">
-    <section class="dialog-body">
-      <h2 id="detail-title"></h2>
-      <p id="detail-body"></p>
     </section>
   </dialog>
   <dialog id="script-reader" class="reader-dialog" aria-labelledby="reader-title">

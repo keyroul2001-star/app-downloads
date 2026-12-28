@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.6.6';
+const version='1.7.0';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -298,10 +298,10 @@ function renderSettings(container){
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
  ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets','script',sources)}
  <h2>${tr('Tetapan app','App preferences')}</h2>
- ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart Light','palette',appearance)}
+ ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart 3D','palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
  ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' '+version,'info',update)}
- <p class="creator-credit">${tr('Dicipta oleh','Created by')} Khairul Al Amin</p></div>`;
+ <p class="creator-credit"><img src="creator.webp" width="36" height="36" alt=""><span>${tr('Dicipta oleh','Created by')} Khairul Al Amin</span></p></div>`;
  const groups=[...container.querySelectorAll('details.group')];
  for(const detail of groups){
   detail.querySelector('summary').onclick=e=>{
@@ -351,8 +351,9 @@ function toggleShoot(key){
   if(id.includes('/')||id==='.'||id==='..'){showNotice(tr('Content ID tidak sah.','Invalid Content ID.'));return;}
   try{saveTeamQueue(team.key,{...teamQueue[team.key],[id]:done});}
   catch{showNotice(tr('Tanda gagal disimpan. Semak ruang telefon.','Unable to save. Check device storage.'));return;}
-  render();
-  if(!teamReady||offline||writesPaused)showNotice(tr('Disimpan pada telefon · menunggu sync pasukan','Saved on this phone · awaiting team sync'));
+  markFeedback(item,done,!teamReady||offline||writesPaused
+   ?tr('Disimpan pada telefon · menunggu sync pasukan','Saved on this phone · awaiting team sync')
+   :done?tr('Ditanda siap','Marked as shot'):tr('Tanda siap dibatalkan','Marked as not shot'));
   flushTeamQueue();
   return;
  }
@@ -362,8 +363,7 @@ function toggleShoot(key){
  try{put('checklist',next);}
  catch{showNotice(tr('Tanda gagal disimpan. Semak ruang telefon.','Unable to save. Check device storage.'));return;}
  checklist=next;
- render();
- showNotice(tr('Disimpan pada telefon ini sahaja.','Saved on this phone only.'));
+ markFeedback(item,done,done?tr('Ditanda siap pada telefon ini','Marked as shot on this device'):tr('Tanda siap dibatalkan pada telefon ini','Mark removed on this device'));
 }
 
 function sheetReference(url){
@@ -430,7 +430,7 @@ async function loadSheetScripts(){
   if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
   const changed=JSON.stringify(sheetScripts)!==JSON.stringify(next);
   commit({sheetScripts:next,scriptSheetSync:Date.now()});
-  sheetScripts=next;scriptsFailed=false;health();
+  sheetScripts=next;scriptsFailed=false;health();refreshOpeningLine();
   return changed?'changed':'same';
  }catch(error){
   if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
@@ -450,28 +450,182 @@ async function openSheetScript(row){
  }
  if(ticket!==readerRequest||scriptSource()?.key!==source)return;
  const item=sheetScripts.sheet===source&&sheetScripts.items?.[id];
- if(!item){showNotice(tr('Skrip untuk konten ini belum tersedia.','The script for this content is not ready.'));return;}
+ if(!item?.body?.trim()){showNotice(tr('Skrip untuk konten ini belum tersedia.','The script for this content is not ready.'));return;}
  showReader({title:item.title||row[2],date:row[0],text:item.body,note:item.note});
 }
 
-function cards(items){
+// Transient UI only. Neither backups nor sync events can select a shot for the user.
+let previewKey=null;
+let homeStatus=null,homeHost='',homeKind='',homeDay='';
+const foldedHosts=new Set();
+const movingCards=new WeakMap();
+let undoMark=null;
+
+function clearHomeFilters(){
+ homeStatus=null;
+ homeHost=homeKind='';
+ foldedHosts.clear();
+ previewKey=null;
+}
+function faceIcon(name){
+ return `<img class="sculpt sculpt-${name}" src="ui-${name}.webp" alt="" draggable="false">`;
+}
+function rowTitle(row){
+ return [row[2],row[1]].filter(Boolean).join(' · ');
+}
+function shootLabel(item){
+ return !item.row[4]?tr('Semak ID','Check ID'):item.state==='done'?tr('Siap shoot','Shot'):tr('Belum shoot','To shoot');
+}
+function markLabel(item){
+ return shootLabel(item)+(item.queued?' · '+tr('Menunggu sync','Pending sync'):'');
+}
+function scriptControl({key,row},full=false){
+ const label=full?tr('Skrip penuh','Full script'):tr('Skrip','Script');
+ const attrs=`class="script-link${full?' full':''}" aria-label="${esc(tr('Buka skrip','Open script')+' · '+rowTitle(row))}"`;
+ const inner=(full?icon('script'):faceIcon('paper'))+`<span>${label}</span>`;
+ if(row[4])return `<button type="button" ${attrs} data-sheet-script="${esc(key)}">${inner}</button>`;
+ if(row[5])return `<a ${attrs} href="${esc(row[5])}">${inner}</a>`;
+ if(cfg.doc)return `<button type="button" ${attrs} data-script="${esc(key)}">${inner}</button>`;
+ return full?'<span></span>':'<span class="no-script"></span>';
+}
+function openingLine(row){
+ const source=scriptSource()?.key;
+ const id=row[4];
+ if(id&&source&&sheetScripts.sheet===source&&Object.prototype.hasOwnProperty.call(sheetScripts.items||{},id)){
+  // Only use this Content ID's first non-empty line, never a different shot with the same title.
+  const body=sheetScripts.items[id].body.trim().replace(/^(?:\*{0,2})(?:hook|ayat pembuka|pembuka|opening)(?:\*{0,2})(?=\s|:|[-–—]|$)\s*[:–—-]?\s*\**\s*/i,'');
+  const line=body.split(/\r?\n/,1)[0].trim();
+  if(line)return line.length>120?line.slice(0,117)+'…':line;
+ }
+ if(!id&&row[5])return tr('Buka pautan untuk membaca skrip.','Open the link to read the script.');
+ return tr('Skrip belum tersedia.','Script not available yet.');
+}
+function compactFace(item,grouped){
+ const {row,key,state,queued}=item;
+ const done=state==='done';
+ const extra=!grouped&&row[3]?`<span class="meta">${esc(row[3])}</span>`:'';
+ const stateLine=(!row[4]||queued||done||!grouped)?`<span class="card-state ${done?'done':''}">${markLabel(item)}</span>`:'';
+ return `<div class="compact face">
+  <button type="button" class="item-title" data-detail="${esc(key)}" aria-expanded="false">
+   <b>${esc(rowTitle(row))}</b>${extra}${stateLine}</button>
+  ${scriptControl(item)}
+  <button type="button" class="shoot-status ${done?'is-shot':''}" data-shoot="${esc(key)}" aria-pressed="${done}" aria-label="${esc(markLabel(item)+' · '+rowTitle(row))}">
+   ${faceIcon(done?'tick':'box')}</button>
+ </div>`;
+}
+function previewFace(item){
+ const {row,key,state}=item,done=state==='done';
+ const mark=done?tr('Batal siap','Undo shot'):tr('Tanda siap','Mark as shot');
+ const meta=page==='Konten'&&row[3]?`<span class="shot-owner">${esc(row[3])}</span>`:'';
+ return `<div class="peek face">
+  <button class="shot-copy" type="button" aria-expanded="true" data-detail="${esc(key)}">
+   <b class="shot-title layer">${esc(rowTitle(row))}</b>${meta}
+   <img class="shot-camera layer" src="camera.webp" alt="" width="417" height="360" draggable="false">
+   <span class="shot-prompt layer">${tr('Ayat pembuka','Opening line')}</span>
+   <span class="shot-line layer" aria-live="polite">${esc(openingLine(row))}</span>
+  </button>
+  <div class="shot-actions">${scriptControl(item,true)}
+   <button type="button" data-shoot="${esc(key)}" class="mark-action${done?' undo':''}" aria-pressed="${done}">${icon('check')}<span>${mark}</span></button>
+  </div>
+ </div>`;
+}
+function cards(items,grouped=false){
  if(!items.length)return '';
- return `<div class="card-list">${items.map(({row,key,state,queued})=>{
-  const completed=state==='done';
-  const label=!row[4]?tr('Semak ID','Check ID'):completed?tr('Siap shoot','Shot'):tr('Belum shoot','To shoot');
-  const syncLabel=queued?' · '+tr('Menunggu sync','Pending sync'):'';
-  const scriptLabel=tr('Buka skrip','Open script');
-  const script=row[4]?`<button type="button" class="script-link" data-sheet-script="${esc(key)}" aria-label="${scriptLabel}">${icon('script')}</button>`
-   :row[5]?`<a class="script-link" href="${esc(row[5])}" aria-label="${scriptLabel}">${icon('script')}</a>`
-   :cfg.doc?`<button type="button" class="script-link" data-script="${esc(key)}" aria-label="${scriptLabel}">${icon('script')}</button>`:'';
-  return `<div class="card">
-   <button type="button" class="item-title" data-detail="${esc(key)}"><b>${esc(row[2])}</b>
-   <span class="meta">${[row[3],row[1]].filter(Boolean).map(esc).join(' · ')}</span>
-   <span class="card-state ${completed?'done':''}">${label}${syncLabel}</span></button>
-   ${script||'<span></span>'}
-   <button type="button" class="shoot-status ${completed?'is-shot':''}" data-shoot="${esc(key)}" aria-pressed="${completed}" aria-label="${esc(label+' · '+row[2])}"><span class="tick-box" aria-hidden="true">${icon('check')}</span></button>
-  </div>`;
+ return `<div class="card-list">${items.map(item=>{
+  const selected=previewKey===item.key;
+  return `<div class="card${selected?' expanded':''}" data-card="${esc(item.key)}" data-grouped="${grouped}">${selected?previewFace(item):compactFace(item,grouped)}</div>`;
  }).join('')}</div>`;
+}
+
+// A new tap interrupts from the current height. Detached faces never receive a second tap.
+function changeFace(node,item,opening,keyboard=false){
+ const previous=movingCards.get(node);
+ const height=node.getBoundingClientRect().height;
+ if(previous){
+  previous.animation.cancel();
+  previous.leaving.remove();
+  movingCards.delete(node);
+ }
+ const leaving=node.firstElementChild;
+ const focusInside=keyboard||leaving.contains(document.activeElement)&&document.activeElement?.matches?.(':focus-visible');
+ node.insertAdjacentHTML('beforeend',opening?previewFace(item):compactFace(item,node.dataset.grouped==='true'));
+ const arriving=node.lastElementChild;
+ node.classList.toggle('expanded',opening);
+ leaving.inert=true;
+ leaving.classList.remove('arriving');
+ leaving.classList.add('leaving');
+ if(focusInside)arriving.querySelector('[data-detail]').focus({preventScroll:true});
+ leaving.setAttribute('aria-hidden','true');
+ const end=arriving.getBoundingClientRect().height;
+ function settle(){
+  leaving.remove();
+  arriving.classList.remove('arriving');
+  movingCards.delete(node);
+  if(opening&&node.isConnected&&previewKey===item.key&&node.closest('#app')){
+   const bottom=$('nav').getBoundingClientRect().top-12;
+   const rect=node.getBoundingClientRect();
+   const delta=Math.min(rect.bottom-bottom,rect.top-$('.masthead').getBoundingClientRect().bottom-8);
+   if(delta>1)globalThis.scrollBy?.({top:delta,behavior:reduced()?'instant':'smooth'});
+  }
+ }
+ if(reduced()||!node.animate){settle();return;}
+ arriving.classList.add('arriving');
+ const animation=node.animate([{height:height+'px'},{height:end+'px'}],
+  {duration:opening?420:285,easing:opening?'cubic-bezier(.23,.82,.29,1)':'cubic-bezier(.42,0,.25,1)'});
+ movingCards.set(node,{animation,leaving});
+ animation.onfinish=()=>{if(movingCards.get(node)?.animation===animation)settle();};
+}
+function hidePreview(restoreFocus=false){
+ if(previewKey===null)return false;
+ const key=previewKey;
+ previewKey=null;
+ ++readerRequest;
+ const current=$('#app .card.expanded');
+ const item=current&&makeItems().find(i=>i.key===key);
+ if(item&&current?.dataset?.card===key)changeFace(current,item,false,restoreFocus);
+ return true;
+}
+function togglePreview(node,keyboard){
+ if(!node)return;
+ const key=node.dataset.card;
+ const same=previewKey===key;
+ hidePreview(keyboard&&same);
+ if(same)return;
+ const item=makeItems().find(i=>i.key===key);
+ if(!item)return;
+ ++readerRequest;
+ previewKey=key;
+ changeFace(node,item,true,keyboard);
+}
+function refreshOpeningLine(){
+ if(previewKey===null)return;
+ const card=$('#app .card.expanded'),line=card?.querySelector?.('.shot-line');
+ const item=line&&makeItems().find(i=>i.key===previewKey);
+ if(item&&card.dataset.card===item.key)line.textContent=openingLine(item.row);
+}
+function markFeedback(item,done,text){
+ previewKey=null;
+ render();
+ const banner=$('#notice');
+ showNotice(text);
+ if(!banner?.append||!document.createElement)return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.dataset.undoMark='1';
+ button.textContent=tr('Buat asal','Undo');
+ undoMark={key:item.key,done,source:teamSource()?.key||'',button};
+ banner.append(button);
+}
+function undoShot(button){
+ const undo=undoMark;
+ if(!undo||undo.button!==button)return;
+ undoMark=null;
+ const current=makeItems().find(i=>i.key===undo.key);
+ if(!current||(teamSource()?.key||'')!==undo.source||(current.state==='done')!==undo.done){
+  showNotice(tr('Status telah berubah. Semak senarai.','Status changed. Check the list.'));
+  return;
+ }
+ toggleShoot(undo.key);
 }
 
 function empty(text,source=''){
@@ -542,9 +696,10 @@ function shortDate(date,withWeekday=false){
 function pageHeading(title,date,calendarOnly=false){
  const label=tr('Pilih tarikh','Choose a date');
  return `<div class="screen-heading"><h1>${title}</h1>
- <button id="header-calendar" type="button" class="date-picker" data-calendar aria-label="${esc(label+' · '+fmt(date))}" aria-haspopup="dialog">${icon('calendar')}${calendarOnly?'':shortDate(date)}</button></div>`;
+ <button id="header-calendar" type="button" class="date-picker" data-calendar aria-label="${esc(label+' · '+fmt(date))}" aria-haspopup="dialog">${faceIcon('calendar')}${calendarOnly?'':shortDate(date)}</button></div>`;
 }
 function selectDate(date){
+ previewKey=null;
  const dialog=$('#calendar-dialog');
  if(dialog.open)dialog.close();
  if(page==='Utama'){go('Konten','',0,date);return;}
@@ -562,23 +717,84 @@ function weekStrip(date){
   return `<button type="button" data-view-date="${key}" aria-label="${esc(fmt(key))}" ${key===date?'aria-current="date"':''}><span>${label}</span><b>${day.getUTCDate()}</b></button>`;
  }).join('')}</div>`;
 }
-function renderHome(container,items,date){
- const daily=items.filter(item=>item.row[0]===date);
- const done=daily.filter(item=>item.state==='done').length;
- const pct=daily.length?Math.round(done*100/daily.length):0;
- const next=daily.filter(item=>item.state!=='done').slice(0,4);
- const heading=next.length?tr('Seterusnya','Up next'):tr('Jadual hari ini','Today’s schedule');
- container.innerHTML=pageHeading(shortDate(date,true),date,true)+weekStrip(date)+`<section class="home-card">
- <img class="storefront" src="mart-front.jpg" width="1100" height="619" alt="" decoding="async" fetchpriority="high">
- <div class="shoot-progress">
- <div><p>${tr('Kemajuan shoot','Shooting progress')}</p><h2>${tr(done+' daripada '+daily.length+' siap',done+' of '+daily.length+' shot')}</h2>
- <p class="progress-remaining">${tr((daily.length-done)+' lagi untuk shoot',(daily.length-done)+' left to shoot')}</p></div>
- <div class="progress-ring" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}" style="--arc:${pct}%"><strong>${pct}%</strong></div></div></section>
- <div class="schedule-heading"><h2>${heading}</h2>${daily.length?`<button type="button" class="text-action" data-view-date="${date}">${tr('Lihat semua','View all')} (${daily.length}) ${icon('chevron')}</button>`:''}</div>
- ${daily.length?cards(next.length?next:daily.slice(0,4)):empty(cfg.sheet
-  ?tr('Tiada konten hari ini.','No content today.'):tr('Sambungkan sumber jadual.','Connect your schedule source.'),cfg.sheet?'':'sheet')}
- ${cfg.sheet?refreshControl('sheet'):''}`;
+function homeOptions(daily){
+ const select=(id,label,column,value)=>{
+  const choices=[...new Set(daily.map(item=>item.row[column]).filter(Boolean))];
+  return `<label for="${id}">${label}</label><select id="${id}">
+   <option value="">${tr('Semua','All')}</option>${choices.map(v=>
+    `<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+ };
+ $('#filter-title').textContent=tr('Tapis rakaman hari ini','Filter today’s shoots');
+ const form=$('#content-filters');
+ form.innerHTML=select('home-host',tr('Host','Host'),3,homeHost)+select('home-kind',tr('Jenis','Type'),1,homeKind)
+  +`<button type="submit" class="action">${tr('Guna penapis','Apply filters')}</button>
+    <button type="button" data-clear-home class="action secondary">${tr('Kosongkan penapis','Clear filters')}</button>`;
+ form.onsubmit=e=>{
+  e.preventDefault();
+  homeHost=$('#home-host').value;
+  homeKind=$('#home-kind').value;
+  foldedHosts.clear();previewKey=null;
+  $('#filter-dialog').close();
+  render();
+ };
 }
+function shotCount(n){
+ return tr(n+' video',n+' '+(n===1?'video':'videos'));
+}
+function hostGroup(name,items){
+ const visible=!foldedHosts.has(name);
+ const fallback=tr('Tiada host','Unassigned');
+ const title=name||fallback;
+ const initial=Array.from(title.trim())[0]?.toUpperCase()||'–';
+ return `<section class="host-group">
+  <button type="button" data-host-group="${esc(name)}" class="host-heading" aria-expanded="${visible}">
+   <span class="initial" aria-hidden="true">${esc(initial)}</span>
+   <span class="host-details"><b>${esc(title)}</b><small>${shotCount(items.length)}</small></span>${icon('chevron')}</button>
+  ${visible?cards(items,true):''}</section>`;
+}
+function renderHome(container,items,date){
+ if(homeDay!==date){clearHomeFilters();homeDay=date;}
+ const daily=items.filter(item=>item.row[0]===date);
+ const done=daily.filter(item=>item.state==='done').length,left=daily.length-done;
+ const pct=daily.length?Math.round(done*100/daily.length):0;
+ const title=daily.length?(left?tr('Baki '+left+' video',left+(left===1?' video left':' videos left')):tr('Semua siap','All done')):tr('Tiada video','No videos');
+ const subtitle=daily.length?tr(done+' daripada '+daily.length+' siap',done+' of '+daily.length+' shot'):tr('Jadual hari ini','Today’s schedule');
+ const banner=`<section class="home-card">
+ <img class="storefront" src="mart.webp" width="1080" height="410" alt="" fetchpriority="high">
+ <div class="shoot-progress"><h2>${title}</h2><p>${subtitle}</p>
+ <div class="progress-reading" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}">
+  <span class="meter"><span style="width:${pct}%"></span></span><strong>${pct}%</strong>
+ </div></div></section>`;
+ let listing='';
+ if(daily.length){
+  const matching=daily.filter(({row})=>(!homeHost||row[3]===homeHost)&&(!homeKind||row[1]===homeKind));
+  const finished=matching.filter(i=>i.state==='done').length;
+  const selected=homeStatus??(matching.length>finished?'pending':'done');
+  const filters=[['pending',tr('Belum','To shoot'),matching.length-finished],['done',tr('Siap','Shot'),finished],['all',tr('Semua','All'),matching.length]];
+  const shown=matching.filter(i=>selected==='all'||i.state===selected);
+  const groups=new Map();
+  for(const item of shown){
+   const name=item.row[3].trim();
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push(item);
+  }
+  const narrowed=!!(homeHost||homeKind);
+  const tabs=filters.map(([key,label,n])=>`<button type="button" data-home-status="${key}" aria-pressed="${key===selected}">${label} (${n})</button>`).join('');
+  const groupList=[...groups].map(([name,items])=>hostGroup(name,items)).join('');
+  listing=`<section class="home-sheet">
+   <div class="home-tabs" role="group" aria-label="${tr('Status shoot','Shooting status')}">${tabs}
+   <button type="button" class="filter-gear" data-open-panel="filter-dialog" aria-label="${tr('Tapis konten','Filter content')}" aria-haspopup="dialog">${faceIcon('filter')}</button></div>
+   ${narrowed?`<button class="filter-summary" data-clear-home>${esc([homeHost,homeKind].filter(Boolean).join(' · '))} · ${tr('Kosongkan','Clear')}</button>`:''}
+   ${groupList||empty(!matching.length?tr('Tiada konten sepadan.','No matching videos.'):selected==='pending'?tr('Semua video sudah dirakam.','All videos have been filmed.'):tr('Belum ada video yang siap.','No videos completed yet.'))}
+  </section>`;
+  if(previewKey!==null&&!shown.some(i=>i.key===previewKey))previewKey=null;
+ }else{
+  previewKey=null;
+  listing=empty(cfg.sheet?tr('Tiada konten hari ini.','No content today.'):tr('Sambungkan sumber jadual.','Connect your schedule source.'),cfg.sheet?'':'sheet');
+ }
+ container.innerHTML=pageHeading(shortDate(date,true),date,true)+weekStrip(date)+banner+listing+(cfg.sheet?refreshControl('sheet'):'');
+}
+
 function renderContent(container){
  const date=dateFilters.Konten||listDate;
  const heading=pageHeading(tr('Konten','Content'),date);
@@ -591,7 +807,7 @@ function renderContent(container){
  container.innerHTML=heading+`<div class="list-tools">
  <div class="search-row"><form id="find-content" class="search" role="search">${icon('search')}
  <input type="search" id="query" value="${esc(query)}" aria-label="${searchLabel}" placeholder="${searchLabel}"></form>
- <button type="button" id="open-filters" class="icon-button" data-open-panel="filter-dialog" aria-label="${tr('Tapis konten','Filter content')}" aria-haspopup="dialog">${icon('filter')}</button></div>
+ <button type="button" id="open-filters" class="icon-button" data-open-panel="filter-dialog" aria-label="${tr('Tapis konten','Filter content')}" aria-haspopup="dialog">${faceIcon('filter')}</button></div>
  <div id="status-filters" class="status-filters" role="group" aria-label="${tr('Status shoot','Shooting status')}"></div></div>
  <div id="content-list"></div>${art}`;
  const select=(id,label,values,value)=>`<label for="${id}">${label}</label><select id="${id}">
@@ -602,14 +818,14 @@ function renderContent(container){
   +`<button type="submit" class="action">${tr('Guna penapis','Apply filters')}</button>`;
  $('#content-filters').onsubmit=e=>{
   e.preventDefault();
-  host=$('#host').value;kind=$('#kind').value;
+  previewKey=null;host=$('#host').value;kind=$('#kind').value;
   $('#filter-dialog').close();
   drawContent();
  };
  const input=$('#query');
  let scheduled=false;
  input.oninput=()=>{
-  query=input.value;
+  previewKey=null;query=input.value;
   if(scheduled)return;
   scheduled=true;
   (globalThis.requestAnimationFrame||setTimeout)(()=>{
@@ -653,13 +869,13 @@ function render(){
  document.documentElement.lang=lang;
  document.documentElement.dataset.theme='one-mart';
  const gear=$('#settings-button');
- gear.innerHTML=icon('settings');
+ if(!gear.firstElementChild)gear.innerHTML=faceIcon('settings');
  gear.setAttribute('aria-label',tr('Tetapan','Settings'));
  gear.setAttribute('aria-expanded',settings);
  const dock=$('nav');
  dock.ariaLabel=tr('Menu utama','Main menu');
  if(!dock.dataset||dock.dataset.state!==active+lang){
-  dock.innerHTML=pages.map(([ms,en])=>`<button type="button" class="${active===ms?'on ':''}${ms==='Utama'?'home-tab':''}" data-page="${ms}" ${active===ms?'aria-current="page"':''}><span class="tab-icon">${icon(ms==='Utama'?'home':ms==='Konten'?'video':'script')}</span><span>${tr(ms,en)}</span></button>`).join('');
+  dock.innerHTML=pages.map(([ms,en])=>`<button type="button" class="${active===ms?'on ':''}${ms==='Utama'?'home-tab':''}" data-page="${ms}" ${active===ms?'aria-current="page"':''}><span class="tab-icon">${faceIcon(ms==='Utama'?'home':ms==='Konten'?'video':'script')}</span><span>${tr(ms,en)}</span></button>`).join('');
   if(dock.dataset)dock.dataset.state=active+lang;
  }
  if(settings){
@@ -830,6 +1046,7 @@ function stopSlide(){
 }
 function go(target,open='',offset=0,requestedDate=''){
  const main=$('#app'),from=page,order=tabOrder();
+ if(target!==from||requestedDate)previewKey=null;
  ++readerRequest;
  if(target==='Tetapan'){
   if(from!=='Tetapan')previousPage=from;
@@ -948,8 +1165,11 @@ function closeTopPanel(){
  const panels=document.querySelectorAll('dialog[open]');
  const dialog=panels[panels.length-1];
  if(dialog){dialog.close();return true;}
- return false;
+ return hidePreview(true);
 }
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('dialog[open]')&&hidePreview(true))event.preventDefault();
+});
 document.addEventListener('close',event=>{
  if(event.target.id==='settings-dialog'&&page==='Tetapan')go(previousPage);
 },true);
@@ -963,14 +1183,48 @@ document.onclick=event=>{
    return;
   }
  }
+ if(target.closest('.leaving'))return;
+ const undo=target.closest('[data-undo-mark]');
+ if(undo){undoShot(undo);return;}
+ const rowNode=target.closest('[data-card]');
+ if(!dialog&&previewKey!==null&&!rowNode)hidePreview();
  const opener=target.closest('[data-open-panel]');
- if(opener){openPanel(opener.dataset.openPanel);return;}
+ if(opener){
+  if(page==='Utama'&&opener.dataset.openPanel==='filter-dialog')homeOptions(makeItems().filter(i=>i.row[0]===today()));
+  openPanel(opener.dataset.openPanel);
+  return;
+ }
+ const homeTab=target.closest('[data-home-status]');
+ if(homeTab){
+  previewKey=null;
+  homeStatus=homeTab.dataset.homeStatus;
+  foldedHosts.clear();
+  render();
+  if(!event.detail)$('[data-home-status="'+homeStatus+'"]')?.focus?.({preventScroll:true});
+  return;
+ }
+ const fold=target.closest('[data-host-group]');
+ if(fold){
+  const name=fold.dataset.hostGroup;
+  if(foldedHosts.has(name))foldedHosts.delete(name);
+  else foldedHosts.add(name);
+  previewKey=null;
+  render();
+  if(!event.detail)Array.from($('#app').querySelectorAll('[data-host-group]')).find(n=>n.dataset.hostGroup===name)?.focus({preventScroll:true});
+  return;
+ }
+ if(target.closest('[data-clear-home]')){
+  if($('#filter-dialog').open)$('#filter-dialog').close();
+  clearHomeFilters();
+  render();
+  return;
+ }
  const dayView=target.closest('[data-view-date]');
  if(dayView){go('Konten','',0,dayView.dataset.viewDate);return;}
  const nextScript=target.closest('[data-script-date]');
  if(nextScript){selectDate(nextScript.dataset.scriptDate);return;}
  const statusButton=target.closest('[data-status]');
- if(statusButton){status=statusButton.dataset.status;drawContent();return;}
+ if(statusButton){previewKey=null;status=statusButton.dataset.status;drawContent();return;}
  const shoot=target.closest('[data-shoot]');
  if(shoot){toggleShoot(shoot.dataset.shoot);return;}
  const calendar=target.closest('[data-calendar]');
@@ -998,16 +1252,15 @@ document.onclick=event=>{
  }
  const refreshButton=target.closest('[data-refresh]');
  if(refreshButton){refresh(refreshButton.dataset.refresh);return;}
- const item=target.closest('[data-detail],[data-script],[data-sheet-script]');
- if(!item)return;
- const match=makeItems().find(i=>i.key===(item.dataset.detail||item.dataset.script||item.dataset.sheetScript));
- if(!match)return;
- const [date,type,title,owner]=match.row;
- if(item.dataset.sheetScript){openSheetScript(match.row);return;}
- if(item.dataset.script){go('Skrip','',0,date);return;}
- $('#detail-title').textContent=title;
- $('#detail-body').textContent=[fmt(date),type,owner].filter(Boolean).join(' · ');
- openPanel('detail');
+ const item=target.closest('[data-script],[data-sheet-script]');
+ if(item){
+  const match=makeItems().find(i=>i.key===(item.dataset.script||item.dataset.sheetScript));
+  if(!match)return;
+  if(item.dataset.sheetScript)openSheetScript(match.row);
+  else go('Skrip','',0,match.row[0]);
+  return;
+ }
+ if(rowNode&&!target.closest('button:not([data-detail]),a'))togglePreview(rowNode,event.detail===0);
 };
 function parseDate(v){let m=String(v).match(/^Date\((\d+),(\d+),(\d+)/);if(m)return m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+m[3].padStart(2,'0');if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;m=String(v).match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}
 function validSheetLink(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='docs.google.com'&&/^\/spreadsheets\/d\/[\w-]+/.test(u.pathname);}catch{return false;}}
@@ -1092,7 +1345,7 @@ async function save(event){
   ++refreshId;++scriptRequest;
   cfg=settings;rows=next;sheetScripts=changes.sheetScripts||sheetScripts;
   sheetFailed=scriptsFailed=false;
-  host=kind=status=query='';
+  host=kind=status=query='';clearHomeFilters();
   message=tr('Tetapan disimpan.','Settings saved.');
   if(page==='Tetapan')render();
   if(!scripts)refresh('scripts',true);
@@ -1129,6 +1382,7 @@ async function refresh(type,quiet=false){
 }
 let noticeTimer;
 function showNotice(message){
+ undoMark=null;
  const banner=$('#notice'),panel=$('#settings-dialog')?.open?$('#settings-dialog .panel-notice'):null;
  const node=panel||banner;
  if(panel)banner.textContent='';
@@ -1136,7 +1390,7 @@ function showNotice(message){
  node.textContent=message;
  if(typeof clearTimeout==='function'){
   clearTimeout(noticeTimer);
-  if(message)noticeTimer=setTimeout(()=>{if(node.textContent===message)node.textContent='';},6000);
+  if(message)noticeTimer=setTimeout(()=>{node.textContent='';undoMark=null;},6000);
  }
 }
 async function showScripts(id){
@@ -1168,7 +1422,7 @@ function refreshListDate(){
   refreshSources(true);
   return;
  }
- if((page==='Utama'||page==='Konten')&&listDate!==today()){render();refreshSources();}
+ if((page==='Utama'||page==='Konten')&&listDate!==today()){clearHomeFilters();render();refreshSources();}
 }
 document.addEventListener('visibilitychange',refreshListDate);
 globalThis.addEventListener?.('pageshow',refreshListDate);
@@ -1213,7 +1467,7 @@ function restoreBackup(raw){
    ++refreshId;++scriptRequest;++saveRequest;
    cfg=settings;sheetScripts={};if(!sameSheet)rows=[];
    sheetFailed=scriptsFailed=false;
-   host=kind=status=query='';
+   host=kind=status=query='';clearHomeFilters();
    settingsGroup='sources';
    message=tr('Sumber dan tab skrip diimport.','Sources and script tabs imported.');
    render();
@@ -1252,7 +1506,7 @@ function restoreBackup(raw){
   ++refreshId;++scriptRequest;++saveRequest;
   cfg=settings;checklist=changes.checklist;Object.assign(prefs,preferences);
   rows=changes.rows??rows;sheetScripts=changes.sheetScripts??sheetScripts;
-  sheetFailed=scriptsFailed=false;host=kind=status=query='';
+  sheetFailed=scriptsFailed=false;host=kind=status=query='';clearHomeFilters();
   render();
   showNotice(tr('Sandaran dipulihkan.','Backup restored.'));
   refreshSources(true);

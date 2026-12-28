@@ -1,7 +1,6 @@
-const version='om-ios-1.6.6';
+const version='om-ios-1.7.0';
 const root=self.registration.scope;
-const shell=['index.html','app.css','app.js','team.js','ios.js','logo.png','mark.png',
- 'apple-touch-icon.png','icon-512.png','manifest.webmanifest','mart-front.jpg','mart-truck.jpg','mart-delivery.jpg'];
+const shell=['app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'camera.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'mart-delivery.jpg', 'mart-front.jpg', 'mart-truck.jpg', 'mart.webp', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
 const urls=new Set(shell.map(file=>new URL(file,root).href));
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{

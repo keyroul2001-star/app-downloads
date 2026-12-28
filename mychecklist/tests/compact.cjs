@@ -37,12 +37,17 @@ module.exports=async function compact(browser,url,engine){
    await page.reload();
    await page.locator('[data-a="open:sample01"]').tap();
    await page.locator('header').waitFor();
-   const settle=()=>page.evaluate(async()=>{
-    await document.fonts.ready;
-    await new Promise(requestAnimationFrame);
-    await Promise.all(document.querySelector('.page').getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));
-    await new Promise(requestAnimationFrame);
-   });
+   await page.evaluate(()=>document.fonts.ready);
+   // Wait only for geometry-changing transitions. An offscreen child layer
+   // skipped by content-visibility can keep a finished promise pending.
+   const settle=async()=>{
+    await page.waitForFunction(()=>{
+     const layers=document.querySelectorAll('.page,.list,.slider,.slider>div');
+     return [...layers].every(el=>el.getAnimations().every(a=>a.playState!=='running'&&!a.pending))
+      &&getComputedStyle(document.querySelector('.page')).transform==='none'
+      &&getComputedStyle(document.querySelector('.list')).transform==='none';
+    },null,{timeout:5000});
+   };
    await settle();
    const geometry=()=>page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
@@ -78,7 +83,9 @@ module.exports=async function compact(browser,url,engine){
    const y=()=>page.locator('.list').evaluate(el=>el.scrollTop);
    console.log('Filter scroll after rapid taps',await y());
    const yBefore=await y();
-   await tick.nth(1).tap();
+   const target=await tick.nth(1).boundingBox();
+   assert.ok(target&&target.y>initial.top&&target.y+target.height<650);
+   await page.touchscreen.tap(target.x+target.width/2,target.y+target.height/2);
    assert.equal(await page.locator('.percent').textContent(),'4%');
    assert.equal(await page.locator('.overview .progress').getAttribute('aria-valuenow'),'4');
    await settle();
@@ -87,18 +94,19 @@ module.exports=async function compact(browser,url,engine){
    await shot('checked');
    const pulse=await tick.first().evaluate(el=>{
     el.click();el.click();
-    const running=el.nextElementSibling.getAnimations().filter(a=>a.effect.getKeyframes().some(k=>/rotateX|perspective|matrix3d/.test(k.transform)));
+    const running=el.nextElementSibling.getAnimations().filter(a=>a.playState==='running'&&a.effect.getKeyframes().some(k=>/rotateX|perspective|matrix3d/.test(k.transform)));
     return [el.checked,running.length];
    });
    assert.deepEqual(pulse,[false,1]);
    await settle();
-   const position=await page.evaluate(async()=>{
+   const position=await page.evaluate(()=>{
     const list=document.querySelector('.list');
     list.scrollTop=289;
     const before=list.scrollTop;
     for(const n of [2,1,0])document.querySelector('[data-a="filter:'+n+'"]').click();
     return [before,list.scrollTop];
    });
+   console.log('Mid-list scroll before and after',position);
    assert.ok(position[0]>200&&Math.abs(position[0]-position[1])<2,'preserve scroll position between filters');
    await settle();
    for(const [width,height] of [[320,568],[390,844],[844,390]]){

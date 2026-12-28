@@ -1,3 +1,37 @@
+# MyChecklist 1.4.0
+
+28 Disember 2026 · Android, web dan iPhone
+
+## Ruang senarai
+
+Ujian Chromium menggunakan folder contoh 57 barang dengan satu tanda siap, nama folder pendek, ikon AADK dan ruang paparan 360 × 736 piksel CSS. Kedua-dua versi menggunakan data ujian dan saiz tulisan yang sama. Kiraan di bawah hanya merangkumi baris yang kelihatan sepenuhnya.
+
+| Ukuran | 1.3.0 | 1.4.0 |
+| --- | ---: | ---: |
+| Tinggi header | 195 px | 93 px |
+| Kedudukan atas kawasan senarai | 258 px | 154 px |
+| Baris penuh sebelum menatal | 6 | 9 |
+| Lebar kawasan sentuhan kotak semak | 49 px | 49 px |
+
+Logo dan nama folder berkongsi satu baris. Status, bar kemajuan dan peratus berkongsi baris di bawahnya. Nama yang panjang boleh menggunakan dua baris dan nama penuh tersedia dalam menu tiga titik. Ketik grid untuk memilih folder, termasuk ketika melihat **Belum siap**. Nombor di sebelah tajuk kategori mengikut penapis yang dipilih.
+
+## Semakan interaksi
+
+1. Tukar penapis beberapa kali, termasuk pertukaran arah semasa animasi. Pastikan header dan butang kekal pada kedudukan yang sama serta setiap penapis mengingati kedudukan tatalannya.
+2. Tanda satu barang dan ketik semula sebelum lantunan selesai. Semak warna kotak, nama barang, bilangan siap dan baki, peratus serta nilai pembaca skrin.
+3. Dalam **Belum siap**, tanda satu barang dalam kategori berbilang baris dan tekan **Buat asal**. Pastikan barang dan bilangan kategori kembali seperti semula.
+4. Uji buka dan tutup kategori, kawalan gerakan dikurangkan, pilihan ikon dan borang pada skrin kecil dan melintang.
+5. Pasang 1.4.0 di atas 1.3.0 dalam emulator Android 15 tanpa rangkaian. Semak tanda siap dan kategori selepas aplikasi dihentikan dan dibuka semula.
+
+Ujian mengukur susun atur dan keadaan kawalan. Kadar bingkai sebenar bergantung pada peranti dan versi WebView.
+
+## Pengenalan keluaran
+
+- APK Android versi 1.4.0 (binaan 8)
+- SHA-256 `948e7830fe3f7bdce0f862c11acc51d41eb5082c5303d680e2f12580d4c03b5f`
+
+---
+
 # MyChecklist 1.3.0
 
 20 Disember 2026 · Android, web dan iPhone

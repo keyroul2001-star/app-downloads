@@ -1,1 +1,1 @@
-Semua kategori kini dipaparkan dalam huruf besar. Ketik tajuk untuk membuka atau menutup senarai dengan animasi baharu. Pilih daripada 219 ikon termasuk 112 ikon 3D baharu. Taip nama barang untuk melihat cadangan atau pilih sendiri. Tekan Auto untuk kembali kepada cadangan.
+Header folder lebih kecil supaya lebih banyak barang kelihatan. Tab kekal di tempat yang sama semasa menapis. Ketik ikon grid untuk menukar folder. Butang dan tanda semak kini bergerak dalam 3D dengan lantunan pendek.

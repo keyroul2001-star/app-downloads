@@ -35,27 +35,39 @@ let folders=[],current=null,homeY=0,states=Object.create(null),toastTimer,endToa
 const folder=(fid=current)=>folders.find(f=>f.id===fid);
 const ordered=()=>folders.slice().sort((a,b)=>Number(b.pin)-Number(a.pin));
 const state=fid=>states[fid]??={filter:0,y:0};
-const shortName=f=>f.name==='Barang perlu dibawa ke kursus'?'Kursus':f.name;
 const nameClass=f=>f.name.length>32?'long':'';
-const status=f=>{const s=stats(f);return !s.n?'Belum ada barang':s.ready+'/'+s.n+' siap  ·  '+(s.complete?'Semua siap':'Baki '+s.left)};
-function progress(f,withPct=false){
- const {pct,n}=stats(f);
- const bar=`<span class="progress" role="progressbar" aria-label="Kemajuan ${pct}%" aria-valuetext="${pct}%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`;
+const status=(f,s=stats(f))=>!s.n?'Belum ada barang':s.ready+'/'+s.n+' siap  ·  '+(s.complete?'Semua siap':'Baki '+s.left);
+function progress(f,withPct=false,s=stats(f)){
+ const {pct,n}=s;
+ const bar=`<span class="progress" role="progressbar" aria-label="Kemajuan ${pct}%" aria-valuetext="${pct}%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="transform:scaleX(${pct/100})"></i></span>`;
  return withPct&&n?`<span class="meter">${bar}<b aria-hidden="true" class="percent">${pct}%</b></span>`:bar;
 }
-const duration=n=>reduce.matches?0:n;
-const motion=(el,frames,ms=180)=>!reduce.matches&&el?.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.72,.14,1)'});
-// Give short taps a visible release even when the pointer is already up within one frame.
+const motion=(el,frames,ms=180)=>!reduce.matches&&el?.animate?.(frames,{duration:ms,easing:'cubic-bezier(.2,.72,.14,1)'});
+// Only the pressed surface moves. Interrupt a previous release on a second tap.
 const pulses=new WeakMap();
-function pulse(el,from=.9,peak=1.04){
- if(!el||reduce.matches)return;
+function pulse(el,from=.90,peak=1.045,angle=14){
+ if(!el?.isConnected||reduce.matches||!el.animate)return;
  pulses.get(el)?.cancel();
- const a=motion(el,[{transform:'scale('+from+')'},{transform:'scale('+peak+')',offset:.55},{transform:'scale(1)'}],235);
+ const pose=(scale,tilt,y)=>'perspective(520px) translate3d(0,'+y+'px,0) rotateX('+tilt+'deg) scale('+scale+')';
+ const a=motion(el,[
+  {transform:pose(from,angle,1)},
+  {transform:pose(peak,-angle*.22,-.4),offset:.56},
+  {transform:pose(1,0,0)}
+ ],Math.abs(angle)>10?225:185);
  pulses.set(el,a);
 }
 document.addEventListener('click',e=>{
- const mark=e.target.closest('.brand,.overview,.updateArt');
- if(mark)pulse($('.logo,.art',mark));
+ const btn=e.target.closest('button:not(:disabled)');
+ if(btn){
+  // A modal or page change already animates the destination. Never delay the action.
+  queueMicrotask(()=>{
+   if(!btn.isConnected||btn.closest('dialog:not([open])'))return;
+   const small=btn.matches('.choice,.ico,.iconTabs button,.catFilters button');
+   pulse(btn,small ? .93 : .978,small?1.025:1.008,small?9:5);
+  });
+ }else if(e.target.closest('.brand,.updateArt,.identity')){
+  pulse($('.logo,.art',e.target.closest('.brand,.updateArt,.identity')));
+ }
 },true);
 function tell(text,cmd='',fn=null,ms=4700){
  clearTimeout(toastTimer);endToast=fn;
@@ -70,11 +82,12 @@ function close(now=false,discard=true){
  editing=false;
  if(!dialog.open)return;
  if(now||reduce.matches){dialog.close();return}
- const a=motion(dialog,[{transform:'translateY(0)'},{transform:'translateY(95%)',opacity:.1}],175);
+ const a=motion(dialog,[{transform:'none'},{transform:'perspective(900px) translate3d(0,65%,-48px) rotateX(5deg)',opacity:0}],165);
  if(a)a.onfinish=()=>{if(!menuAction&&dialog.open)dialog.close()};else dialog.close();
 }
 function panel(title,html,handler,cls=''){
  if(dialog.open)close(true,false);
+ dialog.getAnimations().forEach(a=>a.cancel());
  dialog.className=cls;
  dialog.innerHTML=`<div class="grab"><i></i></div><h2 id="panelTitle">${esc(title)}</h2>${html}`;
  menuAction=handler;
@@ -146,7 +159,7 @@ function folderHero(f,example){
  ${art(f.icon)}<svg class="corner" aria-hidden="true"><use href="art/ui.svg#ArrowUpRight"></use></svg></button>`;
 }
 function folderRow(f,example=-1){
- return `<button class="folderRow line" data-a="${example>=0?'use:'+example:'open:'+f.id}">${art(f.icon)}
+ return `<button class="folderRow line" ${f.id===current?'aria-current="true"':''} data-a="${example>=0?'use:'+example:'open:'+f.id}">${art(f.icon)}
  <span class="desc"><b>${esc(f.name)}${f.pin?svg('Pin'):''}</b>
  <span class="soft">${example>=0?f.items.length+' barang':status(f)+(stats(f).complete?svg('Check'):'')}</span></span>${svg('ChevronRight')}</button>`;
 }
@@ -161,13 +174,28 @@ function home(){
 }
 const tickLabel=i=>i.name+(i.q>1?', kuantiti '+i.q:'')+(i.done?', sudah siap':', belum siap');
 function itemRow(i){
- return `<div data-key="${i.id}" class="item ${i.done?'done':''}"><span class="tickArea"><input type="checkbox" class="tick" data-a="tick:${i.id}" ${i.done?'checked':''} autocomplete="off" aria-label="${esc(tickLabel(i))}"><span class="box">${svg('Check')}</span></span><button class="itemName" data-a="edit:${i.id}" aria-label="Sunting ${esc(i.name)}"><span>${esc(i.name)}${i.q>1?' × '+i.q:''}</span>${art(i.icon)}</button></div>`;
+ return `<div data-key="${i.id}" class="item ${i.done?'done':''}"><span class="tickArea"><input type="checkbox" class="tick" data-a="tick:${i.id}" ${i.done?'checked':''} autocomplete="off" aria-label="${esc(tickLabel(i))}"><span class="box">${svg('Check')}</span></span><button class="itemName" data-a="edit:${i.id}" aria-label="Sunting ${esc(i.name)}"><span class="itemLabel">${esc(i.name)}${i.q>1?' <span class="qty">× '+i.q+'</span>':''}</span>${art(i.icon)}</button></div>`;
 }
 function overview(f){
- const s=stats(f),pending=state(f.id).filter===1;
- return `<div class="overview"><div class="lead"><h1 class="${nameClass(f)}">${esc(f.name)}</h1>
- ${pending?'<strong class="big">Baki '+s.left+'</strong>':''}
- <span class="status" aria-live="polite">${pending&&s.n?s.ready+'/'+s.n+' siap':status(f)}</span>${progress(f,true)}</div>${art(pending?'travel':f.icon)}</div>`;
+ const s=stats(f);
+ return `<header class="sheethead overview">
+ <div class="topline">
+ ${tool('home','ChevronLeft','Folder saya')}
+ <div class="identity">${art(f.icon)}<h1 class="${nameClass(f)}" title="${esc(f.name)}">${esc(f.name)}</h1></div>
+ <div class="actions">${tool('tabs','LayoutGrid','Tukar folder')}${tool('more','Ellipsis','Pilihan folder')}</div>
+ </div>
+ <div class="summary"><span class="status" aria-live="polite" aria-atomic="true">${status(f,s)}</span>${s.n?progress(f,true,s):''}</div>
+ </header>`;
+}
+function updateProgress(f,s){
+ const head=$('.overview'),bar=$('.progress',head);
+ $('.status',head).textContent=status(f,s);
+ if(!bar)return;
+ $('i',bar).style.transform='scaleX('+s.pct/100+')';
+ bar.setAttribute('aria-valuenow',s.pct);
+ bar.setAttribute('aria-valuetext',s.pct+'%');
+ bar.setAttribute('aria-label','Kemajuan '+s.pct+'%');
+ $('.percent',head).textContent=s.pct+'%';
 }
 function listHtml(f){
  const filter=state(f.id).filter;
@@ -179,7 +207,7 @@ function listHtml(f){
  return (done?'<div class="success">Semua siap!</div>':'')+cats.map(([cat,items],idx)=>{
   if(!cat&&cats.length===1)return '<section>'+items.map(itemRow).join('')+'</section>';
   const open=!f.closed.includes(cat),key='rows-'+f.id+'-'+idx;
-  return `<section><h3 class="cat"><button data-a="cat:${idx}" aria-expanded="${open}" aria-controls="${key}">${esc(cat||'Lain-lain')}${svg('ChevronDown')}</button></h3>
+  return `<section><h3 class="cat"><button data-a="cat:${idx}" aria-expanded="${open}" aria-controls="${key}"><span>${esc(cat||'Lain-lain')}</span><span class="catCount" aria-hidden="true" data-count="${items.length}"></span>${svg('ChevronDown')}</button></h3>
   <div class="catBody" id="${key}" ${open?'':'hidden inert'}><div>${open?items.map(itemRow).join(''):''}</div></div></section>`;
  }).join('');
 }
@@ -219,21 +247,19 @@ function toggleCategory(button,index){
  const from=Math.min(limit,currentHeight),to=open?Math.min(limit,rows.offsetHeight):0;
  if(from===to){finish();return}
  const anim=body.animate([{height:from+'px'},{height:to+'px'}],{
-  duration:Math.min(310,(open?205:160)+Math.abs(to-from)*.21),
+  duration:Math.min(255,(open?170:145)+Math.abs(to-from)*.17),
   easing:'cubic-bezier(.24,.66,.22,1)',fill:'both'
  });
  expanding.set(body,anim);
  anim.onfinish=()=>{if(expanding.get(body)===anim){finish();anim.cancel()}};
 }
 function details(f,preview=false){
- const filter=state(f.id).filter,pending=filter===1;
- const tabstrip=()=>`<div class="tabstrip">${ordered().map(x=>`<button class="ftab" data-a="tab:${x.id}" aria-current="${x.id===f.id}" aria-label="${esc(x.name)}">${art(x.icon)}<span>${esc(shortName(x))}</span></button>`).join('')}${tool('new','FolderPlus','Folder baharu')}</div>`;
- return `<section class="page ${pending?'pending':''}" data-page="${f.id}" ${preview?'aria-hidden="true" inert':''}>
- <header class="${pending?'tabsHead':'sheethead'}"><div class="topline">
- ${pending?`<div class="mini">${tool('home','ArrowLeft','Folder saya')}${brand}</div>`:`<button class="back" data-a="home">${svg('ChevronLeft')}Folder saya</button>`}
- <div class="actions">${!pending?tool('tabs','LayoutGrid','Tukar folder'):''}${tool('more','Ellipsis','Pilihan folder')}</div></div>
- ${pending?tabstrip():''}${overview(f)}</header>
- <div class="filters" role="group" aria-label="Tapis barang"><i style="--pos:${filter*100}%"></i>${['Semua','Belum siap','Siap'].map((label,n)=>`<button aria-pressed="${n===filter}" data-a="filter:${n}">${label}</button>`).join('')}</div>
+ const filter=state(f.id).filter,labels=['Semua','Belum siap','Siap'];
+ return `<section class="page" data-page="${f.id}" ${preview?'aria-hidden="true" inert':''}>
+ ${overview(f)}
+ <div class="filters" role="group" aria-label="Tapis barang" style="--pos:${filter*100}%">
+ <div class="slider" aria-hidden="true"><div>${labels.map(label=>'<span>'+label+'</span>').join('')}</div></div>
+ ${labels.map((label,n)=>`<button aria-pressed="${n===filter}" data-a="filter:${n}">${label}</button>`).join('')}</div>
  <div class="list scroll">${listHtml(f)}</div>
  <div class="foot">${action('add','Tambah barang')}</div></section>`;
 }
@@ -244,16 +270,17 @@ function restoreScroll(el,f){
   if(anchor){list.scrollTop+=anchor.getBoundingClientRect().top-list.getBoundingClientRect().top-v.offset}
   else list.scrollTop=v.y;
  }else list.scrollTop=v.y;
- const tab=$('.ftab[aria-current=true]',el);
- if(tab)tab.parentElement.scrollLeft=tab.offsetLeft-tab.parentElement.clientWidth/2+tab.offsetWidth/2;
 }
 function render(why=''){
  const f=folder();
  if(!f)current=null;
  screen.innerHTML=f?'<div class="viewport">'+details(f)+'</div>':home();
  if(f)restoreScroll($('.page'),f);else $('.home').scrollTop=homeY;
- $('meta[name="theme-color"]').content=f&&state(current).filter!==1?'#ffd21f':'#101010';
- if(why)motion($('.page'),[{opacity:.5,transform:'translateX('+(why==='back'?'-9%':'10%')+')'},{opacity:1,transform:'none'}],220);
+ $('meta[name="theme-color"]').content=f?'#ffd21f':'#101010';
+ if(why){
+  const dir=why==='back'?-1:1;
+  motion($('.page'),[{opacity:.68,transform:'perspective(950px) translate3d('+dir*7+'%,0,-18px) rotateY('+(-dir*3)+'deg)'},{opacity:1,transform:'none'}],210);
+ }
 }
 function enter(fid,filter,focus){
  remember();
@@ -292,11 +319,15 @@ function setFilter(n){
  if(n===old)return;
  remember();v.mem??={};v.mem[old]={y:v.y,anchor:v.anchor,offset:v.offset};
  Object.assign(v,{filter:n,y:0,anchor:null},v.mem[n]||{});
- render();
- motion($('.filters i'),[{transform:'translateX('+old*100+'%)'},{transform:'translateX('+n*100+'%)'}],190);
- pulse($('.filters [aria-pressed=true]'),.96,1.015);
- motion($('.list'),[{opacity:.3,transform:'translateX('+(n>old?10:-10)+'px)'},{opacity:1,transform:'none'}],185);
- if((old===1)!==(n===1))motion($('header'),[{opacity:.5,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],200);
+ // Keep the header, controls and focused filter mounted, even on rapid reversals.
+ const strip=$('.filters'),list=$('.list');
+ strip.style.setProperty('--pos',n*100+'%');
+ $$('button',strip).forEach((btn,i)=>btn.setAttribute('aria-pressed',n===i));
+ list.getAnimations().forEach(a=>a.cancel());
+ list.innerHTML=listHtml(f);
+ restoreScroll($('.page'),f);
+ const dir=n>old?1:-1;
+ motion(list,[{opacity:.68,transform:'perspective(900px) translate3d('+dir*12+'px,0,-9px) rotateY('+(-dir*2)+'deg)'},{opacity:1,transform:'none'}],185);
 }
 function refresh(f){
  if(current!==f.id){if(!current)render();return}
@@ -304,36 +335,50 @@ function refresh(f){
  list.innerHTML=listHtml(f);list.scrollTop=y;
  $('.overview').outerHTML=overview(f);
 }
+// While filtering, most ticks can keep all the other rows mounted. Rebuild
+// at a group boundary because filtering can also reorder / remove headings.
+function removeFilteredRow(f,root,prevY){
+ const list=root.closest('.list'),rows=root.parentElement;
+ const next=root.nextElementSibling;
+ if(!root.previousElementSibling){
+  list.innerHTML=listHtml(f);
+  motion(list,[{opacity:.78},{opacity:1}],140);
+  return;
+ }
+ const count=rows.closest('section').querySelector('.catCount');
+ const y=list.scrollTop,h=root.offsetHeight;
+ root.remove();
+ if(count)count.dataset.count=rows.childElementCount;
+ if(!next||reduce.matches||y!==list.scrollTop)return;
+ // Move only the few rows that can be on screen. No delayed state changes.
+ const limit=list.getBoundingClientRect().bottom-prevY;
+ for(let row=next,dy=0;row&&dy<limit;row=row.nextElementSibling,dy+=48){
+  row.getAnimations().forEach(a=>a.cancel());
+  motion(row,[{transform:'translate3d(0,'+h+'px,0)'},{transform:'none'}],170);
+ }
+}
 function tick(key,el){
  const f=folder(),item=f.items.find(i=>i.id===key);
  if(!item)return;
  item.done=el.checked;
- const next=item.done;
+ const next=item.done,root=el.closest('.item'),s=stats(f);
  transaction(f);
  if(local.get('haptic',true)&&!reduce.matches){if(native)native.pulse();else navigator.vibrate?.(9)}
+ updateProgress(f,s);
  if(!state(current).filter){
-  const s=stats(f);
-  pulse(el.nextElementSibling,.82,next?1.11:1.04);
-  el.setAttribute('aria-label',tickLabel(item));el.closest('.item').classList.toggle('done',item.done);
-  $('.overview .status').textContent=status(f);
-  const bar=$('.overview .progress');
-  $('i',bar).style.width=s.pct+'%';
-  bar.setAttribute('aria-valuenow',s.pct);
-  bar.setAttribute('aria-valuetext',s.pct+'%');
-  bar.setAttribute('aria-label','Kemajuan '+s.pct+'%');
-  const pct=$('.overview .percent');if(pct)pct.textContent=s.pct+'%';
-  if(s.complete){tell('Semua siap!');motion($('.overview .art'),[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],260)}
+  pulse(el.nextElementSibling,.78,next?1.105:1.055,next?29:-17);
+  el.setAttribute('aria-label',tickLabel(item));root.classList.toggle('done',next);
+  if(s.complete){tell('Semua siap!');pulse($('.overview .art'))}
   if(!s.complete){$('.success')?.remove();if(toast.textContent==='Semua siap!')toast.classList.remove('show')}
  }else{
-  const root=el.closest('.item');
   const prevY=root.getBoundingClientRect().top;
-  refresh(f);
-  motion($('.list'),[{opacity:.72},{opacity:1}],150);
+  removeFilteredRow(f,root,prevY);
   tell(item.name+(next?' ditanda siap.':' belum siap.'),'Buat asal',()=>{
    const actual=folder(f.id),i=actual?.items.find(x=>x.id===key);
    if(!i||i.done!==next)return;
    i.done=!next;transaction(actual);refresh(actual);
-   const r=$('[data-key="'+key+'"]');if(r&&$('.list'))$('.list').scrollTop+=r.getBoundingClientRect().top-prevY;
+   const r=$('[data-key="'+key+'"]');
+   if(r&&$('.list')){$('.list').scrollTop+=r.getBoundingClientRect().top-prevY;pulse($('.box',r))}
   },5000);
  }
 }
@@ -599,7 +644,10 @@ function more(){
 }
 function tabs(){
  panel('Tukar folder',ordered().map(f=>folderRow(f)).join('')+action('new','Folder baharu'),a=>{
-  close(true);if(a==='new')form('folder');else enter(a.split(':')[1])
+  close(true);
+  if(a==='new')return form('folder');
+  const fid=a.split(':')[1];
+  if(fid!==current)enter(fid,state(current).filter===1?1:undefined);
  });
 }
 function search(){
@@ -674,7 +722,6 @@ screen.onclick=e=>{
  case 'edit':form('item',k);break;
  case 'more':more();break;
  case 'tabs':tabs();break;
- case 'tab':if(current!==k)enter(k,1);pulse($('.ftab[aria-current=true] .art'));break;
  case 'tick':tick(k,btn);break;
  case 'filter':setFilter(Number(k));break;
  case 'cat':toggleCategory(btn,Number(k));break;
@@ -704,7 +751,7 @@ function shift(g){
 }
 screen.addEventListener('pointerdown',e=>{
  lastInput=Date.now();
- if(!current||hold||!e.isPrimary||e.button!==0||dialog.open||e.target.closest('.tabstrip,.actions,.foot,.filters'))return;
+ if(!current||hold||!e.isPrimary||e.button!==0||dialog.open||e.target.closest('.topline .ico,.foot,.filters'))return;
  const view=$('.viewport'),r=view.getBoundingClientRect();
  if(e.clientX<r.left+19||e.clientX>r.right-19)return;
  abortDrag();
@@ -734,7 +781,6 @@ function dragEnd(e){
  const finish=()=>{
   if(!g.view.isConnected){hold=false;return}
   if(move){g.page.remove();g.next.removeAttribute('aria-hidden');g.next.inert=false;g.next.style.transform='';current=g.all[index].id;
-   $('meta[name="theme-color"]').content=state(current).filter===1?'#101010':'#ffd21f';
   }else{g.next?.remove();g.page.style.transform=''}
   hold=false;
  };

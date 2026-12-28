@@ -13,6 +13,7 @@ const engine=process.argv[2]||'webkit';
   await once(dev.stdout,'data');
   mkdirSync('build/qa',{recursive:true});
   console.log(engine,browser.version(),url);
+  await require('./compact.cjs')(browser,url,engine);
   const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'ms-MY'});
   const errors=[];p.on('pageerror',e=>{console.log(String(e));errors.push(String(e))});
   p.setDefaultTimeout(12000);

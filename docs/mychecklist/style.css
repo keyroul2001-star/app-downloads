@@ -116,8 +116,10 @@ svg{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2.25;s
  color:#cececb;background:#282828;font:700 12px/1.2 var(--bold);font-variant-numeric:tabular-nums;letter-spacing:0}
 .catCount::before{content:attr(data-count)}
 .cat svg{margin-left:auto;color:var(--soft);width:18px}
-.item{display:flex;align-items:stretch;gap:4px;border-bottom:1px solid #ffffff1c;min-height:var(--row-h)}
-.item:last-child{border:0}
+/* An inset divider keeps actual and skipped rows the same height.
+   A physical border adds one pixel per offscreen row during restoration. */
+.item{display:flex;align-items:stretch;gap:4px;min-height:var(--row-h)}
+.item:not(:last-child){box-shadow:inset 0 -1px #ffffff1c}
 .tickArea{display:grid;place-items:center;min-width:49px;margin-left:-9px;position:relative}
 input.tick{position:absolute;inset:0;z-index:1;margin:0;padding:0;min-height:0;height:100%;width:100%;appearance:none;-webkit-appearance:none;background:transparent;border:0;cursor:pointer;touch-action:pan-y pinch-zoom}
 input.tick:focus-visible+.box{outline:2px solid var(--sun);outline-offset:3px}
@@ -143,7 +145,7 @@ input.tick:focus-visible+.box{outline:2px solid var(--sun);outline-offset:3px}
 .empty .art{width:88px}
 .empty strong{font-size:21px;color:var(--ink)}
 .empty p{max-width:280px;line-height:1.5;font-size:15px}
-.list{--row-h:clamp(51px,6.6dvh,61px)}
+.list{position:relative;--row-h:clamp(51px,6.6dvh,61px)}
 .viewport .foot{padding-block:9px max(12px,calc(var(--b) + 7px));background:linear-gradient(transparent,#101010 9px)}
 .viewport .primary{min-height:clamp(49px,6.8dvh,56px);font-size:clamp(17px,4.65cqw,20px)}
 @media(max-width:365px){
@@ -296,6 +298,9 @@ input:focus,select:focus{border-color:var(--sun)}
 .tile.collection{background-size:400% 400%}
 .list,.catResults,.iconGrid.finding{overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .list .itemName .art:is(.kit,.atlas,.collection){filter:none;background-color:transparent}
+.list .itemName img:is([src$="/slack-hitam.webp"],[src$="/stokin.webp"],[src$="/songkok.webp"]){
+ background:radial-gradient(ellipse closest-side,#ffffff55 0%,#ffffff28 60%,transparent 100%)
+}
 .list .itemName .art:is(.atlas,.collection){isolation:isolate;position:relative}
 .list .itemName .art:is(.atlas,.collection)::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#ffffff19,transparent);z-index:-1}
 @media(prefers-reduced-motion:no-preference){

@@ -62,6 +62,11 @@ document.addEventListener('click',e=>{
   // A modal or page change already animates the destination. Never delay the action.
   queueMicrotask(()=>{
    if(!btn.isConnected||btn.closest('dialog:not([open])'))return;
+   if(btn.matches('.filters button[aria-pressed=true]')){
+    const label=btn.parentElement.querySelectorAll('.slider span')[Number(btn.dataset.a.split(':')[1])];
+    pulse(label,.945,1.018,8);
+    return;
+   }
    const small=btn.matches('.choice,.ico,.iconTabs button,.catFilters button');
    pulse(btn,small ? .93 : .978,small?1.025:1.008,small?9:5);
   });
@@ -120,8 +125,10 @@ function confirmAct(title,desc,label,fn,danger=false){
 function remember(){
  if(!current){homeY=$('.home')?.scrollTop||0;return}
  const el=$('.list');if(!el)return;
- const saved=state(current),top=el.getBoundingClientRect().top;
+ const saved=state(current);
  saved.y=el.scrollTop;
+ if(!saved.y){saved.anchor=null;saved.offset=0;return}
+ const top=el.getBoundingClientRect().top;
  const rows=el.querySelectorAll('.item:not([inert] .item)');
  let lo=0,hi=rows.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom>top)hi=mid;else lo=mid+1}
@@ -246,6 +253,14 @@ function toggleCategory(button,index){
  const limit=list.clientHeight+40;
  const from=Math.min(limit,currentHeight),to=open?Math.min(limit,rows.offsetHeight):0;
  if(from===to){finish();return}
+ if(open&&!previous){
+  // A small cascade at the fold, with a fixed upper bound regardless of list length.
+  for(let i=0;i<Math.min(4,rows.childElementCount);i++){
+   const icon=$('.art',rows.children[i]);
+   icon?.animate?.([{transform:'perspective(340px) rotateX(21deg) scale(.88)',opacity:.55},{}],
+    {duration:165,delay:i*16,fill:'backwards',easing:'cubic-bezier(.2,.72,.14,1)'});
+  }
+ }
  const anim=body.animate([{height:from+'px'},{height:to+'px'}],{
   duration:Math.min(255,(open?170:145)+Math.abs(to-from)*.17),
   easing:'cubic-bezier(.24,.66,.22,1)',fill:'both'
@@ -265,11 +280,11 @@ function details(f,preview=false){
 }
 function restoreScroll(el,f){
  const list=$('.list',el),v=state(f.id);
- if(v.anchor){
+ list.scrollTop=v.y;
+ if(v.y&&v.anchor){
   const anchor=$('[data-key="'+CSS.escape(v.anchor)+'"]',list);
-  if(anchor){list.scrollTop+=anchor.getBoundingClientRect().top-list.getBoundingClientRect().top-v.offset}
-  else list.scrollTop=v.y;
- }else list.scrollTop=v.y;
+  if(anchor&&!anchor.closest('[inert]'))list.scrollTop+=anchor.getBoundingClientRect().top-list.getBoundingClientRect().top-v.offset;
+ }
 }
 function render(why=''){
  const f=folder();
@@ -317,15 +332,23 @@ window.onpopstate=()=>{
 function setFilter(n){
  const f=folder(),v=state(current),old=v.filter;
  if(n===old)return;
- remember();v.mem??={};v.mem[old]={y:v.y,anchor:v.anchor,offset:v.offset};
- Object.assign(v,{filter:n,y:0,anchor:null},v.mem[n]||{});
- // Keep the header, controls and focused filter mounted, even on rapid reversals.
  const strip=$('.filters'),list=$('.list');
+ // Measure in layout coordinates even if the previous transition was interrupted.
+ list.getAnimations().forEach(a=>a.cancel());
+ remember();
+ v.mem??={};
+ const width=list.clientWidth;
+ v.mem[old]={y:v.y,anchor:v.anchor,offset:v.offset,edit:editSeq,width};
+ const target=v.mem[n];
+ Object.assign(v,{filter:n,y:target?.y??0,anchor:target?.anchor??null,offset:target?.offset??0});
+ // Keep the header, controls and focused filter mounted, even on rapid reversals.
  strip.style.setProperty('--pos',n*100+'%');
  $$('button',strip).forEach((btn,i)=>btn.setAttribute('aria-pressed',n===i));
- list.getAnimations().forEach(a=>a.cancel());
  list.innerHTML=listHtml(f);
- restoreScroll($('.page'),f);
+ // Reuse exact pixels within one revision. After edits or a rotation,
+ // the saved row is a better anchor because earlier rows may have changed.
+ if(target&&target.edit===editSeq&&target.width===width)list.scrollTop=v.y;
+ else restoreScroll($('.page'),f);
  const dir=n>old?1:-1;
  motion(list,[{opacity:.68,transform:'perspective(900px) translate3d('+dir*12+'px,0,-9px) rotateY('+(-dir*2)+'deg)'},{opacity:1,transform:'none'}],185);
 }

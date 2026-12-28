@@ -28,7 +28,7 @@ Ujian mengukur susun atur dan keadaan kawalan. Kadar bingkai sebenar bergantung 
 ## Pengenalan keluaran
 
 - APK Android versi 1.4.0 (binaan 8)
-- SHA-256 `948e7830fe3f7bdce0f862c11acc51d41eb5082c5303d680e2f12580d4c03b5f`
+- SHA-256 `b652beb8f6203aeb04d672bcfa7be68ed4b27202852e26cad40a11c4dc453ae5`
 
 ---
 

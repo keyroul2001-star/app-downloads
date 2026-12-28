@@ -421,7 +421,7 @@ h1{font-size:clamp(1.35rem,7vw,1.85rem);font-weight:700;letter-spacing:-.04em}
 .shot-copy{width:100%;min-height:112px;color:#fff;padding:14px 38.5% 13px 2px;position:relative;gap:0}
 .shot-camera{
  position:absolute;right:-12px;top:-10px;width:40%;height:auto;max-height:calc(100% + 7px);
- object-fit:contain;object-position:right center;pointer-events:none;filter:drop-shadow(0 4px 4px #07193870)
+ object-fit:contain;object-position:right center;pointer-events:none
 }
 .shot-title{font-size:clamp(1rem,5.32vw,1.4rem)}
 .shot-owner,.shot-prompt{font:600 .84rem/1.32 system-ui,sans-serif;color:#b3ddff}
@@ -447,37 +447,30 @@ h1{font-size:clamp(1.35rem,7vw,1.85rem);font-weight:700;letter-spacing:-.04em}
 .mark-action .line-icon{stroke-width:3.2}
 .mark-action.undo{background:#e9f5ff;box-shadow:var(--ice);border-color:white}
 .peek :focus-visible{outline-color:white}
-/* The panel owns its height. Child layers only composite opacity and transforms. */
+/* The grid has its final dimensions throughout each transition. */
+#app{overflow-anchor:none}
+.face.arriving,.face.leaving{transform-origin:50% 0}
+.card button,.dock button,.script-link{touch-action:manipulation}
 .face.leaving{position:absolute;top:0;left:0;pointer-events:none}
 .shot-title{--step:0}
-.shot-camera{--step:1}
+.shot-camera,.shot-owner{--step:1}
 .shot-prompt{--step:2}
 .shot-line{--step:3}
 .shot-actions>:first-child{--step:4}
 .shot-actions>:last-child{--step:5}
 @media(prefers-reduced-motion:no-preference){
- button,.script-link,summary{transition:transform .25s cubic-bezier(.22,.78,.25,1.36)}
- button:active,.script-link:active,summary:active{transform:perspective(500px) translateZ(-14px) rotateX(3deg) scale(.965);transition-duration:.08s}
- .face.arriving{transform-origin:50% 15%;animation:fold-in .31s cubic-bezier(.18,.79,.28,1.08) both}
- .face.compact.arriving{animation-duration:.19s;animation-delay:.08s}
- .face.leaving{transform-origin:50% 15%;animation:fold-out .12s ease-in both}
- .face.peek.leaving{animation-duration:.17s;animation-delay:.09s}
+ button,.script-link,summary{transition:transform .16s cubic-bezier(.2,.76,.26,1)}
+ button:active,.script-link:active,summary:active{transform:perspective(500px) translateZ(-9px) rotateX(2deg) scale(.975);transition-duration:.065s}
  .arriving .layer,.arriving .shot-actions>*{
-  animation:element-in .215s cubic-bezier(.18,.75,.2,1.09) backwards;
-  animation-delay:calc(.035s + var(--step) * .032s);
+  animation:element-in .16s cubic-bezier(.18,.75,.2,1) backwards;
+  animation-delay:calc(.028s + var(--step) * .022s);
  }
  .leaving .layer,.leaving .shot-actions>*{
-  animation:element-out .135s ease-in both;animation-delay:calc((5 - var(--step)) * .018s)
+  animation:element-out .10s ease-in both;animation-delay:calc((5 - var(--step)) * .013s)
  }
  .home-tabs [aria-pressed=true]::after{animation:line-in .22s ease-out}
  .group[open] .group-body{animation:panel-in .18s ease-out}
  @keyframes line-in{from{transform:scaleX(.5);opacity:.4}}
- @keyframes fold-in{
-  0%{opacity:.08;transform:perspective(640px) translate3d(0,1px,-43px) rotateX(-10deg) scaleY(.72)}
-  72%{opacity:1;transform:perspective(640px) translateZ(1px) rotateX(1deg) scaleY(1.015)}
-  100%{opacity:1;transform:perspective(640px) translateZ(0) rotateX(0) scaleY(1)}
- }
- @keyframes fold-out{to{opacity:0;transform:perspective(650px) translateZ(-24px) rotateX(7deg) scaleY(.66)}}
  @keyframes element-in{from{opacity:0;transform:perspective(450px) translate3d(0,9px,-36px) rotateX(13deg)}to{opacity:1;transform:perspective(450px) translate3d(0,0,0) rotateX(0)}}
  @keyframes element-out{from{opacity:1}to{opacity:0;transform:perspective(460px) translate3d(0,-5px,-35px) rotateX(-13deg)}}
 }

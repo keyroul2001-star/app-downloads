@@ -57,10 +57,11 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.7.0';
+const version='1.7.1';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
-const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
+const today=()=>dateInMalaysia.format(new Date()),fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(tr('ms-MY','en-MY'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 let cfg=get('settings',{}),rows=cfg.sheet?get('rows',[]):[];
 if(webApp&&!cfg.sheet){
  const setup=new URLSearchParams(location.hash.slice(1)).get('source');
@@ -135,7 +136,9 @@ function teamLabel(){
  return tr('Pasukan · Bersambung','Team · Connected');
 }
 function renderTeamBanner(){
- if(cloud)$('#team-banner').textContent=waiting||offline||failed||writesPaused||queuedTeamMarks()?teamLabel():'';
+ if(!cloud)return;
+ const banner=$('#team-banner'),message=waiting||offline||failed||writesPaused||queuedTeamMarks()?teamLabel():'';
+ if(banner.textContent!==message)banner.textContent=message;
 }
 function teamPanel(){
  if(!cloud)return '<p>'+tr('Firebase belum dikonfigurasi.','Firebase is not configured.')+'</p>';
@@ -225,9 +228,11 @@ function connectTeam(){
     return;
    }
    shared=values;offline=cached;waiting=pending;teamReady=true;snapshot++;
-   renderTeamBanner();
-   if(page==='Utama'||page==='Konten')render();
-   else if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
+   if(page==='Utama'||page==='Konten')queueSyncRender();
+   else{
+    renderTeamBanner();
+    if(page==='Tetapan'&&$('#team-label'))$('#team-label').textContent=teamLabel();
+   }
    flushTeamQueue();
   },denied);
   flushTeamQueue();
@@ -263,7 +268,7 @@ async function flushTeamQueue(){
   sending.delete(source);
   if(activeSource===source){
    if(page==='Tetapan'&&writesPaused)render();
-   else if(page==='Utama'||page==='Konten')render();
+   else if(page==='Utama'||page==='Konten')queueSyncRender();
    else renderTeamBanner();
   }
  }
@@ -326,21 +331,43 @@ function renderSettings(container){
 }
 
 let checklist=get('checklist',{});
-function makeItems(){
+// Rows are replaced together by sync/restore. Keep the lookup tied to that
+// exact source. Status always comes from the current queue, team or checklist.
+let rowCache;
+function scheduleIndex(){
  const source=cfg.sheet||'';
+ if(rowCache?.rows===rows&&rowCache.source===source&&rowCache.entries.length===rows.length)return rowCache;
  const book=source.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1]||source;
  const gid=source.match(/[?#&]gid=(\d+)/)?.[1]||'0';
- const team=teamSource(),marks=team?teamQueue[team.key]:null;
- return rows.map((row,index)=>{
-  const key=row[4]?JSON.stringify([book,gid,row[4]]):String(index);
-  const original=row[6]==='done';
-  const queued=!!marks&&Object.prototype.hasOwnProperty.call(marks,row[4]);
-  const done=team?(queued?marks[row[4]]:shared.get(row[4])??original):(checklist[key]??original);
-  return {row,key,original,queued,state:done?'done':'pending'};
+ const byKey=new Map(),byDay=new Map(),hosts=new Set(),kinds=new Set();
+ const entries=rows.map((row,index)=>{
+  const ref={row,key:row[4]?JSON.stringify([book,gid,row[4]]):String(index)};
+  if(row[3])hosts.add(row[3]);
+  if(row[1])kinds.add(row[1]);
+  if(!byKey.has(ref.key))byKey.set(ref.key,ref);
+  if(!byDay.has(row[0]))byDay.set(row[0],[]);
+  byDay.get(row[0]).push(ref);
+  return ref;
  });
+ return rowCache={rows,source,entries,byKey,byDay,hosts:[...hosts],kinds:[...kinds]};
+}
+function resolveItem({row,key},team){
+ const original=row[6]==='done',marks=team&&teamQueue[team.key];
+ const queued=!!marks&&Object.prototype.hasOwnProperty.call(marks,row[4]);
+ const done=team?(queued?marks[row[4]]:shared.get(row[4])??original):(checklist[key]??original);
+ return {row,key,original,queued,state:done?'done':'pending'};
+}
+function itemFor(key){
+ const ref=scheduleIndex().byKey.get(key);
+ return ref&&resolveItem(ref,teamSource());
+}
+function makeItems(day){
+ const index=scheduleIndex(),team=teamSource();
+ const refs=day?index.byDay.get(day)||[]:index.entries;
+ return refs.map(ref=>resolveItem(ref,team));
 }
 function toggleShoot(key){
- const item=makeItems().find(i=>i.key===key);
+ const item=itemFor(key);
  if(!item?.row[4]){
   showNotice(tr('Perlu Content ID yang unik dalam Google Sheets.','A unique Content ID is required in Google Sheets.'));
   return;
@@ -430,7 +457,7 @@ async function loadSheetScripts(){
   if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
   const changed=JSON.stringify(sheetScripts)!==JSON.stringify(next);
   commit({sheetScripts:next,scriptSheetSync:Date.now()});
-  sheetScripts=next;scriptsFailed=false;health();refreshOpeningLine();
+  sheetScripts=next;scriptsFailed=false;health();if(changed)refreshOpeningLine();
   return changed?'changed':'same';
  }catch(error){
   if(ticket!==scriptRequest||source.key!==scriptSource()?.key)return false;
@@ -458,7 +485,7 @@ async function openSheetScript(row){
 let previewKey=null;
 let homeStatus=null,homeHost='',homeKind='',homeDay='';
 const foldedHosts=new Set();
-const movingCards=new WeakMap();
+let cardMotion=null;
 let undoMark=null;
 
 function clearHomeFilters(){
@@ -516,11 +543,11 @@ function compactFace(item,grouped){
 function previewFace(item){
  const {row,key,state}=item,done=state==='done';
  const mark=done?tr('Batal siap','Undo shot'):tr('Tanda siap','Mark as shot');
- const meta=page==='Konten'&&row[3]?`<span class="shot-owner">${esc(row[3])}</span>`:'';
+ const meta=page==='Konten'&&row[3]?`<span class="shot-owner layer">${esc(row[3])}</span>`:'';
  return `<div class="peek face">
   <button class="shot-copy" type="button" aria-expanded="true" data-detail="${esc(key)}">
    <b class="shot-title layer">${esc(rowTitle(row))}</b>${meta}
-   <img class="shot-camera layer" src="camera.webp" alt="" width="417" height="360" draggable="false">
+   <img class="shot-camera layer" src="camera.webp" decoding="async" alt="" width="417" height="360" draggable="false">
    <span class="shot-prompt layer">${tr('Ayat pembuka','Opening line')}</span>
    <span class="shot-line layer" aria-live="polite">${esc(openingLine(row))}</span>
   </button>
@@ -537,70 +564,153 @@ function cards(items,grouped=false){
  }).join('')}</div>`;
 }
 
-// A new tap interrupts from the current height. Detached faces never receive a second tap.
-function changeFace(node,item,opening,keyboard=false){
- const previous=movingCards.get(node);
- const height=node.getBoundingClientRect().height;
- if(previous){
-  previous.animation.cancel();
-  previous.leaving.remove();
-  movingCards.delete(node);
- }
- const leaving=node.firstElementChild;
- const focusInside=keyboard||leaving.contains(document.activeElement)&&document.activeElement?.matches?.(':focus-visible');
- node.insertAdjacentHTML('beforeend',opening?previewFace(item):compactFace(item,node.dataset.grouped==='true'));
- const arriving=node.lastElementChild;
- node.classList.toggle('expanded',opening);
- leaving.inert=true;
- leaving.classList.remove('arriving');
- leaving.classList.add('leaving');
- if(focusInside)arriving.querySelector('[data-detail]').focus({preventScroll:true});
- leaving.setAttribute('aria-hidden','true');
- const end=arriving.getBoundingClientRect().height;
- function settle(){
-  leaving.remove();
-  arriving.classList.remove('arriving');
-  movingCards.delete(node);
-  if(opening&&node.isConnected&&previewKey===item.key&&node.closest('#app')){
-   const bottom=$('nav').getBoundingClientRect().top-12;
-   const rect=node.getBoundingClientRect();
-   const delta=Math.min(rect.bottom-bottom,rect.top-$('.masthead').getBoundingClientRect().bottom-8);
-   if(delta>1)globalThis.scrollBy?.({top:delta,behavior:reduced()?'instant':'smooth'});
+// A switch is one layout change. Measure nearby rows together, install the
+// final faces, then move the rows from their previous *visual* positions.
+// No per-frame style writes or height animation, even on an interrupted tap.
+function motionPositions(changes){
+ const positions=new Map(),limit=globalThis.innerHeight+260;
+ const remember=node=>{
+  if(!positions.has(node))positions.set(node,node.getBoundingClientRect().top);
+  return positions.get(node);
+ };
+ for(const {node} of changes){
+  remember(node);
+  let cursor=node;
+  for(let i=0;i<24;i++){
+   while(cursor&&!cursor.nextElementSibling&&cursor.id!=='app')cursor=cursor.parentElement;
+   if(!cursor||cursor.id==='app')break;
+   cursor=cursor.nextElementSibling;
+   while(cursor.firstElementChild&&cursor.matches('.card-list,.host-group,.date-group'))cursor=cursor.firstElementChild;
+   if(remember(cursor)>limit)break;
   }
  }
- if(reduced()||!node.animate){settle();return;}
- arriving.classList.add('arriving');
- const animation=node.animate([{height:height+'px'},{height:end+'px'}],
-  {duration:opening?420:285,easing:opening?'cubic-bezier(.23,.82,.29,1)':'cubic-bezier(.42,0,.25,1)'});
- movingCards.set(node,{animation,leaving});
- animation.onfinish=()=>{if(movingCards.get(node)?.animation===animation)settle();};
+ // Keep the motion of siblings above a second tap continuous too.
+ for(const node of cardMotion?.shifted||[])if(node.isConnected)remember(node);
+ return positions;
+}
+function finishCards(batch=cardMotion){
+ if(!batch||batch!==cardMotion)return;
+ cardMotion=null;
+ clearTimeout(batch.timer);
+ for(const effect of batch.effects)effect.cancel();
+ for(const {leaving,arriving} of batch.changes){
+  leaving.remove();
+  arriving.classList.remove('arriving');
+ }
+ if(batch.refreshLine)refreshOpeningLine();
+ schedulePendingRender();
+}
+function revealCard(node,smooth){
+ if(!node?.isConnected||!node.closest('#app'))return;
+ const rect=node.getBoundingClientRect(),top=$('.masthead').getBoundingClientRect().bottom+8;
+ const bottom=$('nav').getBoundingClientRect().top-12;
+ const delta=rect.top<top?rect.top-top:Math.max(0,Math.min(rect.bottom-bottom,rect.top-top));
+ if(Math.abs(delta)>1)
+  globalThis.scrollBy?.({top:delta,behavior:smooth?'smooth':'instant'});
+}
+function visualPose(face){
+ const style=getComputedStyle(face);
+ return {transform:style.transform,opacity:Number(style.opacity)};
+}
+function changeFaces(changes,keyboard){
+ if(!changes.length)return;
+ const opening=changes.find(c=>c.opening);
+ const motion=!reduced()&&changes.every(c=>typeof c.node.animate==='function');
+ const before=motion&&motionPositions(changes);
+ if(motion)for(const c of changes){
+  c.start=c.node.getBoundingClientRect().height;
+  // When reversing, resume both faces where the previous tap left them.
+  const running=cardMotion?.changes.find(prev=>prev.node===c.node);
+  if(running){
+   c.outgoing=visualPose(running.arriving);
+   c.incoming=visualPose(running.leaving);
+  }
+ }
+ finishCards();
+ for(const c of changes){
+  const {node,item,opening:expand}=c;
+  const old=c.leaving=node.firstElementChild;
+  c.focus=keyboard&&(expand||!opening)||old.contains(document.activeElement)&&document.activeElement?.matches?.(':focus-visible');
+  node.insertAdjacentHTML('beforeend',expand?previewFace(item):compactFace(item,node.dataset.grouped==='true'));
+  c.arriving=node.lastElementChild;
+  node.classList.toggle('expanded',expand);
+  old.inert=true;
+  if(motion)old.classList.add('leaving');
+  else old.remove();
+ }
+ for(const c of changes){
+  if(c.focus)c.arriving.querySelector('[data-detail]').focus({preventScroll:true});
+  c.leaving.setAttribute('aria-hidden','true');
+ }
+ if(!motion){revealCard(opening?.node,false);return;}
+ const moves=[];
+ for(const [node,start] of before){
+  const rect=node.getBoundingClientRect(),delta=start-rect.top;
+  if(Math.abs(delta)>.5&&Math.max(start,rect.top)+rect.height>=-50)moves.push([node,delta]);
+ }
+ for(const c of changes)c.end=c.arriving.getBoundingClientRect().height;
+ revealCard(opening?.node,true);
+ const duration=opening?300:210,easing='cubic-bezier(.22,.72,.24,1)';
+ const batch=cardMotion={changes,effects:[],shifted:moves.map(([node])=>node)};
+ function play(node,from,to,ms,delay=0){
+  const animation=node.animate([from,to],{duration:ms,easing,delay,fill:'both'});
+  batch.effects.push(animation);
+  return animation;
+ }
+ const straight='perspective(720px) translateZ(0) rotateX(0deg) scaleY(1)';
+ let last;
+ for(const {arriving,leaving,opening:expand,start,end,incoming,outgoing} of changes){
+  const ratio=Math.max(.12,Math.min(1,expand?start/end:end/start))||1;
+  arriving.classList.add('arriving');
+  const from='perspective(720px) translateZ(-15px) rotateX(-7deg) scaleY('+(expand?ratio:.94)+')';
+  const to='perspective(720px) translateZ(-12px) rotateX(6deg) scaleY('+(expand ? .9 : ratio)+')';
+  play(leaving,outgoing||{transform:straight,opacity:1},{transform:to,opacity:0},expand?110:duration);
+  const delay=expand||incoming?0:55;
+  const show=play(arriving,incoming||{transform:from,opacity:0},{transform:straight,opacity:1},duration-delay,delay);
+  if(expand||!opening)last=show;
+ }
+ for(const [node,delta] of moves){
+  play(node,{transform:'translate3d(0,'+delta+'px,0)'},{transform:'translate3d(0,0,0)'},duration);
+ }
+ const settle=()=>finishCards(batch);
+ last.onfinish=settle;
+ last.oncancel=settle;
+ // Some WebViews suspend the animation timeline when the app loses focus.
+ batch.timer=setTimeout(settle,duration+120);
+}
+function setPreview(node,keyboard){
+ const next=node&&itemFor(node.dataset.card);
+ if(node&&!next)return;
+ const changes=[];
+ if(previewKey!==null){
+  const current=$('#app .card.expanded'),item=itemFor(previewKey);
+  if(current&&!item){
+   // The last sync removed the visible row before its deferred repaint.
+   ++readerRequest;
+   previewKey=next?.key??null;
+   render();
+   return;
+  }
+  if(current?.dataset?.card===previewKey&&item)changes.push({node:current,item,opening:false});
+ }
+ if(next)changes.push({node,item:next,opening:true});
+ ++readerRequest;
+ previewKey=next?.key??null;
+ changeFaces(changes,keyboard);
 }
 function hidePreview(restoreFocus=false){
  if(previewKey===null)return false;
- const key=previewKey;
- previewKey=null;
- ++readerRequest;
- const current=$('#app .card.expanded');
- const item=current&&makeItems().find(i=>i.key===key);
- if(item&&current?.dataset?.card===key)changeFace(current,item,false,restoreFocus);
+ setPreview(null,restoreFocus);
  return true;
 }
 function togglePreview(node,keyboard){
- if(!node)return;
- const key=node.dataset.card;
- const same=previewKey===key;
- hidePreview(keyboard&&same);
- if(same)return;
- const item=makeItems().find(i=>i.key===key);
- if(!item)return;
- ++readerRequest;
- previewKey=key;
- changeFace(node,item,true,keyboard);
+ if(node)setPreview(previewKey===node.dataset.card?null:node,keyboard);
 }
 function refreshOpeningLine(){
+ if(cardMotion){cardMotion.refreshLine=true;return;}
  if(previewKey===null)return;
  const card=$('#app .card.expanded'),line=card?.querySelector?.('.shot-line');
- const item=line&&makeItems().find(i=>i.key===previewKey);
+ const item=line&&itemFor(previewKey);
  if(item&&card.dataset.card===item.key)line.textContent=openingLine(item.row);
 }
 function markFeedback(item,done,text){
@@ -620,7 +730,7 @@ function undoShot(button){
  const undo=undoMark;
  if(!undo||undo.button!==button)return;
  undoMark=null;
- const current=makeItems().find(i=>i.key===undo.key);
+ const current=itemFor(undo.key);
  if(!current||(teamSource()?.key||'')!==undo.source||(current.state==='done')!==undo.done){
   showNotice(tr('Status telah berubah. Semak senarai.','Status changed. Check the list.'));
   return;
@@ -752,9 +862,8 @@ function hostGroup(name,items){
    <span class="host-details"><b>${esc(title)}</b><small>${shotCount(items.length)}</small></span>${icon('chevron')}</button>
   ${visible?cards(items,true):''}</section>`;
 }
-function renderHome(container,items,date){
+function renderHome(container,daily,date){
  if(homeDay!==date){clearHomeFilters();homeDay=date;}
- const daily=items.filter(item=>item.row[0]===date);
  const done=daily.filter(item=>item.state==='done').length,left=daily.length-done;
  const pct=daily.length?Math.round(done*100/daily.length):0;
  const title=daily.length?(left?tr('Baki '+left+' video',left+(left===1?' video left':' videos left')):tr('Semua siap','All done')):tr('Tiada video','No videos');
@@ -813,8 +922,9 @@ function renderContent(container){
  const select=(id,label,values,value)=>`<label for="${id}">${label}</label><select id="${id}">
  <option value="">${tr('Semua','All')}</option>${values.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
  $('#filter-title').textContent=tr('Tapis konten','Filter content');
- $('#content-filters').innerHTML=select('host',tr('Host','Host'),[...new Set(rows.map(r=>r[3]).filter(Boolean))],host)
-  +select('kind',tr('Jenis','Type'),[...new Set(rows.map(r=>r[1]).filter(Boolean))],kind)
+ const {hosts,kinds}=scheduleIndex();
+ $('#content-filters').innerHTML=select('host',tr('Host','Host'),hosts,host)
+  +select('kind',tr('Jenis','Type'),kinds,kind)
   +`<button type="submit" class="action">${tr('Guna penapis','Apply filters')}</button>`;
  $('#content-filters').onsubmit=e=>{
   e.preventDefault();
@@ -837,10 +947,21 @@ function renderContent(container){
  drawContent();
 }
 function drawContent(){
+ finishCards();
  const selected=dateFilters.Konten,limit=upcomingLimit(listDate),term=query.trim().toLowerCase();
- const matches=makeItems().filter(({row})=>(!host||row[3]===host)&&(!kind||row[1]===kind)&&
-  (!term||row.slice(1,5).join(' ').toLowerCase().includes(term)));
- const visible=matches.filter(({row})=>selected?row[0]===selected:row[0]>=listDate&&row[0]<=limit);
+ const team=teamSource(),visible=[];
+ let later='';
+ // Ignore archived days before matching text or resolving team status.
+ for(const [day,refs] of scheduleIndex().byDay){
+  if(selected?day!==selected:day<listDate)continue;
+  if(later&&day>=later)continue;
+  for(const ref of refs){
+   const row=ref.row;
+   if(host&&row[3]!==host||kind&&row[1]!==kind||term&&!row.slice(1,5).join(' ').toLowerCase().includes(term))continue;
+   if(!selected&&day>limit){later=day;break;}
+   visible.push(resolveItem(ref,team));
+  }
+ }
  const done=visible.filter(item=>item.state==='done').length;
  const options=[['',tr('Semua','All'),visible.length],['pending',tr('Belum shoot','To shoot'),visible.length-done],['done',tr('Siap shoot','Shot'),done]];
  $('#status-filters').innerHTML=options.map(([value,label,count])=>`<button type="button" data-status="${value}" aria-pressed="${status===value}">${label} ${count}</button>`).join('');
@@ -856,11 +977,31 @@ function drawContent(){
   const heading=`<h3><time datetime="${date}">${fmt(date)}</time></h3>`;
   return `<section class="date-group">${index===0?`<div class="content-date-row">${refreshControl('sheet',heading)}</div>`:heading}${schedule(byDate.get(date))}</section>`;
  }).join('');
- const later=!selected&&matches.map(i=>i.row[0]).filter(day=>day>limit).sort()[0];
+ if(previewKey!==null&&!visible.some(i=>i.key===previewKey&&(!status||i.state===status)))previewKey=null;
  $('#content-list').innerHTML=(list||refreshControl('sheet')+empty(tr('Tiada konten untuk pilihan ini.','No content matches this selection.')))
   +(later?`<button type="button" class="date-picker more-dates" data-calendar data-calendar-month="${later.slice(0,7)}" aria-haspopup="dialog">${icon('calendar')}${tr('Lihat tarikh seterusnya','See later dates')}</button>`:'');
 }
+// Cloud callbacks can arrive in bursts (optimistic write, snapshot, ack).
+// Apply the data immediately, but let the current gesture finish before paint.
+let renderPending=false,renderFrame=0;
+function duringMotion(){
+ return cardMotion||slide||drag;
+}
+function queueSyncRender(){
+ renderPending=true;
+ schedulePendingRender();
+}
+function schedulePendingRender(){
+ if(!renderPending||renderFrame||duringMotion())return;
+ if(!globalThis.requestAnimationFrame){render();return;}
+ renderFrame=requestAnimationFrame(()=>{
+  renderFrame=0;
+  if(renderPending&&!duringMotion())render();
+ });
+}
 function render(){
+ renderPending=false;
+ finishCards();
  scriptObserver?.disconnect();
  health();
  connectTeam();
@@ -887,7 +1028,7 @@ function render(){
  const container=$('#app');
  listDate=today();
  if(page==='Skrip'){renderScripts(container);return;}
- if(page==='Utama'){renderHome(container,makeItems(),listDate);return;}
+ if(page==='Utama'){renderHome(container,makeItems(listDate),listDate);return;}
  renderContent(container);
 }
 
@@ -1039,16 +1180,28 @@ function renderScripts(container){
 
 const tabOrder=()=>pages.map(([id])=>id);
 const reduced=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let slide=null,ghost=null,drag=null,suppressUntil=0,previousPage='Utama';
+let slide=null,ghost=null,drag=null,suppressUntil=0,previousPage='Utama',slideTimer;
 function stopSlide(){
- slide?.cancel();slide=null;
+ const previous=slide;
+ slide=null;
+ if(slideTimer){clearTimeout(slideTimer);slideTimer=0;}
+ previous?.cancel();
  ghost?.remove();ghost=null;
+ schedulePendingRender();
+}
+function trackSlide(effect,duration){
+ slide=effect;
+ const settle=()=>{if(slide===effect)stopSlide();};
+ effect.onfinish=settle;
+ effect.oncancel=settle;
+ slideTimer=setTimeout(settle,duration+120);
 }
 function go(target,open='',offset=0,requestedDate=''){
  const main=$('#app'),from=page,order=tabOrder();
- if(target!==from||requestedDate)previewKey=null;
+ if(target!==from||requestedDate){previewKey=null;finishCards();}
  ++readerRequest;
  if(target==='Tetapan'){
+  stopSlide();
   if(from!=='Tetapan')previousPage=from;
   settingsGroup=open;
   page=target;
@@ -1094,30 +1247,30 @@ function go(target,open='',offset=0,requestedDate=''){
  if(motion){
   const outgoing=ghost;
   outgoing.animate([{transform:'translate3d('+offset+'px,0,0)',opacity:1},
-   {transform:'translate3d('+(-direction*width)+'px,0,0)',opacity:.75}],timing).onfinish=()=>{
-   outgoing.remove();
-   if(ghost===outgoing)ghost=null;
-  };
-  slide=main.animate([{transform:'translate3d('+(direction*width+offset)+'px,0,0)',opacity:.8},
-   {transform:'translate3d(0,0,0)',opacity:1}],timing);
+   {transform:'translate3d('+(-direction*width)+'px,0,0)',opacity:.75}],{...timing,fill:'forwards'});
+  trackSlide(main.animate([{transform:'translate3d('+(direction*width+offset)+'px,0,0)',opacity:.8},
+   {transform:'translate3d(0,0,0)',opacity:1}],timing),timing.duration);
  }
 }
 function releaseDrag(animate=true){
  if(!drag)return;
  const main=$('#app');
  if(drag.frame)globalThis.cancelAnimationFrame?.(drag.frame);
- if(animate&&drag.offset&&main.animate&&!reduced())
-  slide=main.animate([{transform:main.style.transform},{transform:'translate3d(0,0,0)'}],{duration:170,easing:'ease-out'});
+ if(animate&&drag.painted&&main.animate&&!reduced())
+  trackSlide(main.animate([{transform:main.style.transform},{transform:'translate3d(0,0,0)'}],{duration:155,easing:'ease-out'}),155);
  main.style.transform='';
  drag=null;
+ schedulePendingRender();
 }
 document.addEventListener('touchstart',event=>{
+ // Suppress only the synthetic click belonging to the previous swipe.
+ suppressUntil=0;
  if(drag)releaseDrag(false);
  if(event.touches.length!==1||page==='Tetapan'||$('dialog[open]')||
     event.target.closest('input,textarea,select,article,nav,header,[contenteditable]'))return;
  const touch=event.touches[0];
  if(touch.clientX<20||touch.clientX>innerWidth-20)return;
- drag={x:touch.clientX,y:touch.clientY,time:event.timeStamp,axis:'',page,atTop:window.scrollY<=0,offset:0,frame:0};
+ drag={x:touch.clientX,y:touch.clientY,time:event.timeStamp,axis:'',page,atTop:window.scrollY<=0,offset:0,painted:0,frame:0};
 },{passive:true});
 document.addEventListener('touchmove',event=>{
  if(!drag)return;
@@ -1132,9 +1285,12 @@ document.addEventListener('touchmove',event=>{
  if(reduced())return;
  const order=tabOrder(),valid=order[order.indexOf(page)-Math.sign(dx)];
  drag.offset=Math.sign(dx)*Math.min(Math.abs(dx)*(valid ? .82 : .28),innerWidth*(valid ? .42 : .08));
- if(!drag.frame)drag.frame=requestAnimationFrame(()=>{
-  $('#app').style.transform='translate3d('+drag.offset+'px,0,0)';
-  drag.frame=0;
+ const gesture=drag;
+ if(!gesture.frame)gesture.frame=requestAnimationFrame(()=>{
+  if(drag!==gesture)return;
+  gesture.painted=gesture.offset;
+  $('#app').style.transform='translate3d('+gesture.painted+'px,0,0)';
+  gesture.frame=0;
  });
 },{passive:false});
 document.addEventListener('touchcancel',()=>releaseDrag(),{passive:true});
@@ -1146,7 +1302,7 @@ document.addEventListener('touchend',event=>{
   suppressUntil=performance.now()+260;
   const fast=Math.abs(dx)>34&&Math.abs(dx)/Math.max(1,event.timeStamp-drag.time)>.52;
   if(page===drag.page&&target&&(Math.abs(dx)>innerWidth*.16||fast)){
-   const offset=drag.offset;
+   const offset=drag.painted;
    if(drag.frame)globalThis.cancelAnimationFrame?.(drag.frame);
    drag=null;
    go(target,'',offset);
@@ -1187,10 +1343,14 @@ document.onclick=event=>{
  const undo=target.closest('[data-undo-mark]');
  if(undo){undoShot(undo);return;}
  const rowNode=target.closest('[data-card]');
- if(!dialog&&previewKey!==null&&!rowNode)hidePreview();
+ // Navigation and filter clicks replace the list themselves.
+ if(!dialog&&previewKey!==null&&!rowNode&&!target.closest('[data-home-status],[data-host-group],[data-clear-home],[data-status],[data-view-date]')){
+  const tab=target.closest('[data-page]');
+  if(!tab||tab.dataset.page===page)hidePreview();
+ }
  const opener=target.closest('[data-open-panel]');
  if(opener){
-  if(page==='Utama'&&opener.dataset.openPanel==='filter-dialog')homeOptions(makeItems().filter(i=>i.row[0]===today()));
+  if(page==='Utama'&&opener.dataset.openPanel==='filter-dialog')homeOptions(makeItems(today()));
   openPanel(opener.dataset.openPanel);
   return;
  }
@@ -1254,7 +1414,7 @@ document.onclick=event=>{
  if(refreshButton){refresh(refreshButton.dataset.refresh);return;}
  const item=target.closest('[data-script],[data-sheet-script]');
  if(item){
-  const match=makeItems().find(i=>i.key===(item.dataset.script||item.dataset.sheetScript));
+  const match=itemFor(item.dataset.script||item.dataset.sheetScript);
   if(!match)return;
   if(item.dataset.sheetScript)openSheetScript(match.row);
   else go('Skrip','',0,match.row[0]);
@@ -1357,7 +1517,7 @@ async function save(event){
 
 async function refresh(type,quiet=false){
  if(type==='scripts'){
-  try{if(!quiet&&cfg.sheet)await refresh('sheet',true);const result=await loadSheetScripts();if(!result)return;if(page==='Skrip'&&result==='changed')render();if(!quiet)showNotice('Skrip Google Sheets dikemas kini.');}catch(error){if(!quiet)showNotice('Sync skrip gagal: '+error.message);}
+  try{if(!quiet&&cfg.sheet)await refresh('sheet',true);const result=await loadSheetScripts();if(!result)return;if(page==='Skrip'&&result==='changed')queueSyncRender();if(!quiet)showNotice('Skrip Google Sheets dikemas kini.');}catch(error){if(!quiet)showNotice('Sync skrip gagal: '+error.message);}
   return;
  }
  if(type==='doc'){
@@ -1373,8 +1533,9 @@ async function refresh(type,quiet=false){
   if(id!==refreshId||cfg.sheet!==source)return;
   commit({rows:next,sheetSync:Date.now()});
   const changed=JSON.stringify(rows)!==JSON.stringify(next);
-  rows=next;sheetFailed=false;health();
-  if((changed||!quiet)&&['Utama','Konten','Skrip'].includes(page))render();
+  if(changed)rows=next;
+  sheetFailed=false;health();
+  if((changed||!quiet)&&['Utama','Konten','Skrip'].includes(page))queueSyncRender();
  }catch(error){
   if(id===refreshId){sheetFailed=true;health();}
   if(id===refreshId&&!quiet)showNotice(error.message);
@@ -1425,9 +1586,22 @@ function refreshListDate(){
  if((page==='Utama'||page==='Konten')&&listDate!==today()){clearHomeFilters();render();refreshSources();}
 }
 document.addEventListener('visibilitychange',refreshListDate);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){releaseDrag(false);stopSlide();finishCards();}
+});
 globalThis.addEventListener?.('pageshow',refreshListDate);
 setInterval(refreshListDate,15000);
 render();
+// Decode the preloaded illustration off the first tap's critical path.
+if(typeof Image==='function'){
+ const warmCamera=()=>{
+  const camera=new Image();
+  camera.src='camera.webp';
+  camera.decode?.().catch(()=>{});
+ };
+ if(globalThis.requestIdleCallback)requestIdleCallback(warmCamera,{timeout:1200});
+ else setTimeout(warmCamera,250);
+}
 if(cloud)cloud.observe(user=>{
  staff=user;authLoading=false;showNotice('');render();
 });

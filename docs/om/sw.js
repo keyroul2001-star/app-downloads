@@ -1,4 +1,4 @@
-const version='om-ios-1.7.0';
+const version='om-ios-1.7.1';
 const root=self.registration.scope;
 const shell=['app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'camera.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'mart-delivery.jpg', 'mart-front.jpg', 'mart-truck.jpg', 'mart.webp', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
 const urls=new Set(shell.map(file=>new URL(file,root).href));

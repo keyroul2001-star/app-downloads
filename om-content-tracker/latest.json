@@ -1,8 +1,8 @@
 {
-  "version": "1.7.0",
-  "versionCode": 31,
-  "apk": "OM-Content-Tracker-1.7.0.apk",
-  "sha256": "8b373f7ef7304216ce0f5cc4175a4d90437ca6d359afd9d625ba32107698aac6",
+  "version": "1.7.1",
+  "versionCode": 32,
+  "apk": "OM-Content-Tracker-1.7.1.apk",
+  "sha256": "e90853d34460cc5ca1c4d6623ffd2e6cd8acc864d4ae88b6c302f5b2944a3cbc",
   "size": 915498,
-  "notes": "OM 3D dengan senarai mengikut host, pratonton skrip bila ditekan dan fungsi Buat asal."
+  "notes": "Gerakan kad 3D lebih lancar, pertukaran tab lebih stabil dan carian Content ID lebih pantas."
 }

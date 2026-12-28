@@ -37,8 +37,13 @@ module.exports=async function compact(browser,url,engine){
    await page.reload();
    await page.locator('[data-a="open:sample01"]').tap();
    await page.locator('header').waitFor();
-   await page.waitForTimeout(280);
-   await page.evaluate(()=>document.fonts.ready);
+   const settle=()=>page.evaluate(async()=>{
+    await document.fonts.ready;
+    await new Promise(requestAnimationFrame);
+    await Promise.all(document.querySelector('.page').getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));
+    await new Promise(requestAnimationFrame);
+   });
+   await settle();
    const geometry=()=>page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
     const list=rect('.list');
@@ -61,18 +66,24 @@ module.exports=async function compact(browser,url,engine){
     return [head.isConnected,strip.isConnected,buttons[1].getAttribute('aria-pressed'),document.querySelectorAll('.tick').length];
    });
    assert.deepEqual(retained,[true,true,'true',56]);
-   await page.waitForTimeout(290);
-   assert.equal((await geometry()).top,initial.top);
+   await settle();
+   assert.ok(Math.abs((await geometry()).top-initial.top)<.5,'filter shift must stay below half a pixel');
    await shot('pending');
    const tick=page.locator('.tick');
    await tick.nth(2).tap();await page.locator('#toast button').tap();
    assert.equal(await tick.count(),56);
    assert.equal(await page.locator('.catCount').first().getAttribute('data-count'),'12');
    await page.locator('[data-a="filter:0"]').tap();
+   await settle();
+   const y=()=>page.locator('.list').evaluate(el=>el.scrollTop);
+   console.log('Filter scroll after rapid taps',await y());
+   const yBefore=await y();
    await tick.nth(1).tap();
    assert.equal(await page.locator('.percent').textContent(),'4%');
    assert.equal(await page.locator('.overview .progress').getAttribute('aria-valuenow'),'4');
-   await page.waitForTimeout(250);
+   await settle();
+   console.log('Filter scroll after check',await y());
+   assert.equal(await y(),yBefore);
    await shot('checked');
    const pulse=await tick.first().evaluate(el=>{
     el.click();el.click();
@@ -80,6 +91,16 @@ module.exports=async function compact(browser,url,engine){
     return [el.checked,running.length];
    });
    assert.deepEqual(pulse,[false,1]);
+   await settle();
+   const position=await page.evaluate(async()=>{
+    const list=document.querySelector('.list');
+    list.scrollTop=289;
+    const before=list.scrollTop;
+    for(const n of [2,1,0])document.querySelector('[data-a="filter:'+n+'"]').click();
+    return [before,list.scrollTop];
+   });
+   assert.ok(position[0]>200&&Math.abs(position[0]-position[1])<2,'preserve scroll position between filters');
+   await settle();
    for(const [width,height] of [[320,568],[390,844],[844,390]]){
     await page.setViewportSize({width,height});
     assert.ok(await page.evaluate(()=>{

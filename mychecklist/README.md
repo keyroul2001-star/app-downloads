@@ -2,7 +2,7 @@
 
 Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat, atau cipta folder kosong untuk senarai sendiri. Templat bermula tanpa tanda.
 
-- [Pasang APK Android 1.3.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.3.0.apk)
+- [Pasang APK Android 1.4.0](https://raw.githubusercontent.com/keyroul2001-star/app-downloads/main/mychecklist/MyChecklist-1.4.0.apk)
 - [Buka versi web atau iPhone](https://keyroul2001-star.github.io/app-downloads/mychecklist/)
 - [Kod antaramuka](../docs/mychecklist/)
 - [Ujian dan semakan paparan](design-qa.md)
@@ -11,7 +11,13 @@ Aplikasi senarai barang berbahasa Melayu. Gunakan folder kursus sebagai templat,
 
 Android memerlukan Android 8 atau lebih baharu dan Android System WebView yang menyokong modul JavaScript moden serta elemen dialog. Benarkan pemasangan melalui pemasang Android jika diminta oleh sistem. Untuk iPhone, buka pautan di Safari, pilih Kongsi dan pilih Tambah ke Skrin Utama. Buka aplikasi terpasang semasa dalam talian dan biarkan persediaan luar talian selesai sebelum memutuskan internet.
 
-Ketik **Guna templat** untuk menyediakan enam barang kursus atau **Folder baharu** untuk bermula dengan senarai kosong. Ketik kotak untuk menanda dan nama untuk menyunting. Kuantiti dua bermaksud kedua-dua unit perlu disediakan sebelum satu baris itu ditanda. Leret di bahagian senarai untuk bertukar folder. Ketik **Belum siap** untuk paparan baki dan tab ikon. Menu tiga titik mengurus folder termasuk salinan tanpa tanda, sematan, susunan, pengosongan tanda dan pemadaman.
+Ketik **Guna templat** untuk menyediakan enam barang kursus atau **Folder baharu** untuk bermula dengan senarai kosong. Ketik kotak untuk menanda dan nama untuk menyunting. Kuantiti dua bermaksud kedua-dua unit perlu disediakan sebelum satu baris itu ditanda.
+
+## Paparan folder
+
+- Anak panah kiri membawa anda ke **Folder saya**. Ketik ikon grid untuk memilih folder atau leret ke kiri atau kanan pada senarai. Tekan tiga titik untuk melihat nama penuh, menyunting, menyalin atau memadam folder.
+- Bilangan siap, baki dan peratus di atas merangkumi seluruh folder. Pilih **Semua**, **Belum siap** atau **Siap** untuk menapis senarai. Nombor di sisi kategori menunjukkan bilangan baris yang sepadan dengan penapis itu.
+- Tanda semak kuning dan nama berpalang menunjukkan barang yang siap. Jika menanda atau membuang tanda semasa menapis, ketik **Buat asal** untuk membatalkan perubahan terakhir.
 
 ## Kategori barang
 
@@ -33,11 +39,11 @@ Semua kategori berfungsi di luar talian. Nama kategori dipaparkan dalam huruf be
 
 Untuk menukar ikon folder, buka **Pilihan folder → Sunting folder**. Kedua-dua ikon AADK masih berada dalam kumpulan **Kursus**.
 
-Terdapat 219 ikon dalam 15 kumpulan. Versi ini menambah 112 ikon 3D dalam kumpulan **Alat tulis**, **Busana**, **Peranti**, **Penjagaan**, **Makanan**, **Rumah** dan **Aktiviti**. Semua ikon serta cadangan BM dan Inggeris tersedia di luar talian. Gunakan versi 1.3.0 atau lebih baharu untuk mengimport sandaran yang menggunakan ikon baharu.
+Terdapat 219 ikon dalam 15 kumpulan. Ini termasuk 112 ikon 3D dalam kumpulan **Alat tulis**, **Busana**, **Peranti**, **Penjagaan**, **Makanan**, **Rumah** dan **Aktiviti**. Semua ikon serta cadangan BM dan Inggeris tersedia di luar talian. Gunakan versi 1.3.0 atau lebih baharu untuk mengimport sandaran yang menggunakan ikon baharu.
 
 ## Sentuhan dan kemas kini
 
-Butang, tab, logo dan kotak tanda memberi maklum balas apabila disentuh. Gerakan menghormati tetapan pengurangan gerakan pada peranti yang menyokongnya.
+Butang, ikon dan tanda semak memberi kesan tekan 3D yang singkat. Anda boleh terus mengetik atau beralih penapis semasa animasi berlangsung. Gerakan mengikut tetapan pengurangan gerakan pada peranti yang menyokongnya.
 
 Semakan berjalan ketika aplikasi dibuka dan apabila kembali dari latar. Apabila versi yang lebih baharu tersedia, panel menunggu sehingga borang dan menu ditutup. **Nanti** menangguhkan tawaran untuk sesi semasa. Pilih **Tetapan → Kemas kini** untuk kembali pada bila-bila masa.
 
@@ -58,7 +64,7 @@ bash mychecklist/build.sh
 node mychecklist/verify.mjs
 ```
 
-Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.3.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
+Fail build/aligned.apk ialah hasil binaan tanpa tandatangan untuk pembangun. Fail pemasangan pengguna ialah MyChecklist-1.4.0.apk dalam direktori mychecklist. GitHub Actions membina kod dengan kebenaran baca sahaja dan memeriksa sijil, metadata, versi, aset serta SHA-256 APK keluaran.
 
 Untuk menjalankan ujian pelayar, sediakan Playwright dan Chromium dalam persekitaran pembangunan. Dalam satu terminal, jalankan `node mychecklist/dev.mjs --port 4310`. Dalam terminal lain, jalankan arahan berikut dengan Chromium dan WebKit tersedia. Gunakan CHROMIUM_PATH untuk menetapkan lokasi Chrome jika perlu.
 

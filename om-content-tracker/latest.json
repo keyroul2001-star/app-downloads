@@ -1,8 +1,8 @@
 {
-  "version": "1.8.0",
-  "versionCode": 33,
-  "apk": "OM-Content-Tracker-1.8.0.apk",
-  "sha256": "7b44020797f5b571655a4a44cecfad0b6a8a1d0ba0de6dce41372186e7ff623b",
-  "size": 919594,
-  "notes": "Log masuk atau daftar terus tanpa pengesahan e-mel. Status shoot diselaraskan dengan pasukan secara automatik."
+  "version": "1.9.0",
+  "versionCode": 34,
+  "apk": "OM-Content-Tracker-1.9.0.apk",
+  "sha256": "6f63c71fde57453bdf2af83623b8a5f3e80536b2c6888351864ff0ebc3aea901",
+  "size": 927786,
+  "notes": "Simpan pautan konten dan skrip sekali untuk semua peranti. Pautan disemak dan diselaraskan semula selepas internet pulih."
 }

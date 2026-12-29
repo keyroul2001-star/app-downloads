@@ -6,7 +6,20 @@
   <meta name="theme-color" content="#edf5fc">
   <title>OM Content Tracker</title>
   <link rel="icon" href="logo.png">
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // iOS Home Screen has separate storage. Use the installation page, with its
+    // team fragment, as the start URL without sending the fragment to the host.
+    (() => {
+      const appleMobile = 'standalone' in navigator || /iPhone|iPod|iPad/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const staffLink = /^#team=[a-zA-Z0-9_-]{15,150}$/.test(location.hash);
+      const manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = appleMobile && staffLink ? 'staff.webmanifest' : 'manifest.webmanifest';
+      document.head.appendChild(manifest);
+    })();
+  </script>
+  <noscript><link rel="manifest" href="manifest.webmanifest"></noscript>
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">

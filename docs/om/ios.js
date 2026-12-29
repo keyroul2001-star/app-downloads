@@ -33,7 +33,7 @@ function offerWebUpdate(manual=false){
  openPanel('update-dialog');
 }
 $('#update-apply').onclick=()=>{
- if(waiting){
+ if(syncBusy()){
   $('#update-text').textContent=tr('Tunggu sync pasukan selesai sebelum membuka versi baharu.','Wait for team sync to finish before opening the new version.');
   return;
  }

@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.9.0';
+const version='1.10.0';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -590,7 +590,7 @@ function platformAction(kind,label,secondary=false){
 }
 function renderSettings(container){
  const teamSettings=!!sourceHub;
- const sources=`<form id="sources-form">
+ const sources=`<button type="button" class="om-copy" data-open-group="guide">${icon('content')}${tr('Lihat panduan Google Sheets','View Google Sheets guide')}</button><form id="sources-form">
  ${teamSettings?`<p class="note">${tr('Perubahan kedua-dua pautan akan digunakan pada semua peranti pasukan.','Changes to both links apply to all team devices.')}</p>`:''}
  <label for="sheet">${tr('Pautan Google Sheets Konten','Content Google Sheets link')}</label>
  <input type="url" id="sheet" autocapitalize="none" spellcheck="false" value="${esc(cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
@@ -612,6 +612,7 @@ function renderSettings(container){
  <div class="settings-groups"><h2>${tr('Ruang kerja','Workspace')}</h2>
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
  ${group('sources',tr('Sumber Konten','Content Sources'),'<span id="source-label">'+(teamSettings?sourceLabel():'Google Sheets')+'</span>','script',sources)}
+ ${globalThis.omNotices?.settings()||''}
  <h2>${tr('Tetapan app','App preferences')}</h2>
  ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart 3D','palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
@@ -627,6 +628,7 @@ function renderSettings(container){
    settingsGroup=open?detail.dataset.group:'';
   };
  }
+ globalThis.omNotices?.bind(container);
  if(cloud)bindTeam();
  $('#sources-form').onsubmit=save;
  $('#retry-sources').onclick=retrySources;
@@ -1109,6 +1111,7 @@ function renderCalendar(){
  ${page==='Konten'?'<button data-day="">'+tr('Paparan asal','Default view')+'</button>':''}</div>`;
 }
 function openPanel(id){
+ if(globalThis.omNotices?.active())return;
  const dialog=$('#'+id);
  if(dialog&&!dialog.open){
   dialog.showModal?.();
@@ -1636,6 +1639,7 @@ document.addEventListener('click',event=>{
 },true);
 
 function closeTopPanel(){
+ if(globalThis.omNotices?.active())return true;
  const panels=document.querySelectorAll('dialog[open]');
  const dialog=panels[panels.length-1];
  if(dialog){dialog.close();return true;}
@@ -1648,6 +1652,7 @@ document.addEventListener('close',event=>{
  if(event.target.id==='settings-dialog'&&page==='Tetapan')go(previousPage);
 },true);
 document.onclick=event=>{
+ if(globalThis.omNotices?.active())return;
  const target=event.target;
  const dialog=target.closest('dialog[open]');
  if(dialog===target){
@@ -2019,3 +2024,5 @@ function restoreBackup(raw){
   refreshSources(true);
  }catch{backupResult(false);}
 }
+
+globalThis.omNotices?.start();

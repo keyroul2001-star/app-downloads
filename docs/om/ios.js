@@ -24,7 +24,7 @@ let controlled=Boolean(worker?.controller),updateReady=false,offered=false,manua
 function offerWebUpdate(manual=false){
  if(!updateReady||document.hidden)return;
  const panel=$('#update-dialog');
- if(panel.open)return;
+ if(panel.open||globalThis.omNotices?.active())return;
  if(!manual&&(offered||$('dialog[open]')||document.activeElement?.matches('input,textarea,select')))return;
  offered=true;
  $('#update-title').textContent=tr('Kemas kini tersedia','Update available');

@@ -1,6 +1,6 @@
-const version='om-ios-1.9.0-r2';
+const version='om-ios-1.10.0';
 const root=self.registration.scope;
-const shell=['app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'camera.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'mart-delivery.jpg', 'mart-front.jpg', 'mart-truck.jpg', 'mart.webp', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
+const shell=['amin-merc.webp','notices.css','notices.js','om-27.ics','app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'camera.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'mart-delivery.jpg', 'mart-front.jpg', 'mart-truck.jpg', 'mart.webp', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
 const urls=new Set([...shell,'staff.webmanifest'].map(file=>new URL(file,root).href));
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -28,4 +28,15 @@ self.addEventListener('fetch',event=>{
  if(url.href===root)url.pathname+='index.html';
  if(!urls.has(url.href))return;
  event.respondWith(caches.open(version).then(async cache=>(await cache.match(url.href))||fetch(event.request)));
+});
+
+self.addEventListener('notificationclick',event=>{
+ if(!event.notification.data?.omForms)return;
+ event.notification.close();
+ event.waitUntil((async()=>{
+  const pages=await self.clients.matchAll({type:'window'});
+  const current=pages.find(p=>p.url.startsWith(root));
+  if(current)return current.focus();
+  return self.clients.openWindow(root);
+ })());
 });

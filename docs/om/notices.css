@@ -1,0 +1,79 @@
+/* Inline help uses the same layout as the source form. */
+.om-guide,.om-reminders,.om-due-content p,.om-due-content ul{font: .93rem/1.5 system-ui,-apple-system,sans-serif;letter-spacing:0}
+.om-guide h3,.om-table h4,.om-date strong{font-family:OM,system-ui,sans-serif;letter-spacing:-.025em}
+.om-guide h3{font-size:1rem;color:#0b4789;margin:18px 0 5px}
+.om-guide h3:first-child{margin-top:2px}
+.om-guide ol{margin:8px 0 16px;padding-left:1.4rem}
+.om-guide li+li{margin-top:.6rem}
+.om-guide li::marker{color:#0757a8;font-weight:bold}
+.om-guide aside{padding:12px 14px 6px;background:#ebf6ff;border-left:3px solid #2387cb;border-radius:4px 12px 12px 4px;margin:12px 0}
+.om-table{overflow:hidden;margin:14px 0 9px;border:1px solid #d2e3f1;border-radius:14px;background:#fff}
+.om-table h4{padding:10px 12px;background:#103761;color:white;font-size:.87rem;letter-spacing:.05em;margin:0}
+.om-table table{width:100%;border-collapse:collapse;font-size:.87rem;table-layout:fixed}
+.om-table th,.om-table td{overflow-wrap:anywhere;padding:7px 11px;border-bottom:1px solid #e8eef4;text-align:left;vertical-align:top}
+.om-table thead{background:#eff5fd;color:#35608b}
+.om-table thead th:first-child{width:47%}
+.om-table tbody th{font-weight:600}
+.om-table [role=status]:not(:empty){color:#175b3e;text-align:center;padding:3px 9px 10px;font-size:.84rem}
+.om-table textarea{width:100%;padding:7px;min-height:80px;font-size:1rem}
+.om-copy{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:.88rem;font-weight:650;color:#0256a7;padding:9px}
+.om-copy svg,.om-due-content li svg{width:18px;height:18px;flex:none}
+.om-date{display:flex;align-items:center;gap:12px}
+.om-date b{display:grid;place-items:center;width:52px;min-height:54px;border-radius:14px;color:#065eb7;background:linear-gradient(#1677d3 0 11px,#fff 11px,#ebf6ff);box-shadow:0 2px 6px #10417920,inset 0 -2px 3px #7db0cb54;font:700 1.4rem OM,system-ui,sans-serif;padding-top:9px;flex:none}
+.om-date strong,.om-date small{display:block}
+.om-date small{color:#455e79;font-size:.83rem}
+.om-date strong{font-size:1.03rem}
+.om-reminders .action{margin:12px 0 6px}
+#om-forms{width:min(calc(100% - 32px),394px);background:linear-gradient(145deg,#edf8ff,#fff 50%)}
+.om-due-content{padding:22px}
+.om-due-content h2{font-size:1.23rem;margin:18px 0 6px;line-height:1.3}
+.om-due-content p{color:#42576f;margin:0}
+.om-due-content ul{margin:16px 0 19px;padding:0;list-style:none;border:1px solid #e0eaf2;border-radius:15px;background:#f6faff}
+.om-due-content li{display:flex;align-items:center;gap:11px;padding:12px 14px;font-weight:550}
+.om-due-content li+li{border-top:1px solid #e0eaf2}
+.om-due-content li svg{color:#075fb6}
+/* A letter on warm paper. The photo and the prose scroll as one on small screens. */
+dialog.om-modal{margin:auto;max-height:92vh;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);overflow-y:auto;overflow-x:hidden;outline:none;scrollbar-width:thin}
+dialog.om-modal::backdrop{background:#06162aea;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#om-letter{
+ width:min(calc(100% - 28px),416px);padding:0;background:#fffaf1;border:1px solid #f6dfb7;box-shadow:0 20px 58px #020c1e63,inset 0 0 0 4px #fffbf1;
+ border-radius:24px;color:#1b2739;text-align:left;letter-spacing:0;scrollbar-width:none;
+}
+#om-letter::-webkit-scrollbar{display:none}
+.om-photo{position:relative;isolation:isolate;background:#132338;color:#fff;overflow:hidden;border-bottom:2px solid #dab67a}
+.om-photo img{display:block;width:100%;height:auto;aspect-ratio:1120/701;object-fit:cover;object-position:50% 22%}
+.om-photo::after{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#071727fa,#0a192caa 22%,transparent 60%),linear-gradient(90deg,#09172c70,transparent 67%);z-index:1}
+.om-caption{position:absolute;z-index:2;inset:auto 0 0;padding:12px 6.1% 5%;text-shadow:0 1px 6px #09142380}
+.om-salute{display:flex;align-items:center;gap:9px;color:#ffde9e;font:600 .67rem/1.4 OM,system-ui,sans-serif;letter-spacing:.22em}
+.om-salute i,.om-end i{display:block;width:25px;height:1px;background:currentColor}
+.om-salute i:last-child{display:none}
+#om-letter-heading{margin:6px 0 0;color:#fff;font:normal clamp(1.53rem,6.9vw,2rem)/1.03 Georgia,'Times New Roman',serif;letter-spacing:-.03em}
+#om-letter-heading em{display:block;color:#ffe2a8;font-weight:400}
+.om-page{padding:clamp(17px,5.5vw,24px) clamp(17px,5.8vw,25px) 20px;background:linear-gradient(140deg,#fffefb,#fcf5e8)}
+#om-letter-body{font:400 1rem/1.55 system-ui,-apple-system,sans-serif;letter-spacing:.002em;overflow-wrap:anywhere}
+#om-letter-body p{margin:0}
+#om-letter-body p+p{margin-top:.8em}
+#om-letter-body p:first-child::first-letter{text-transform:uppercase}
+#om-letter-body strong,#om-letter-body span{text-transform:capitalize}
+#om-letter-body strong{color:#173651;font-weight:675}
+.om-end{margin:15px auto;display:flex;align-items:center;justify-content:center;color:#97611f;gap:12px}
+.om-end i{width:47px;background:linear-gradient(90deg,transparent,#be975c)}
+.om-end i:last-child{transform:scaleX(-1)}
+#om-letter #om-read{width:100%;min-height:49px;display:block;background:linear-gradient(130deg,#223f5d,#0f253f);color:#fff8e7;border:1px solid #c39f62;border-radius:15px;font:600 .94rem/1.3 OM,system-ui,sans-serif;letter-spacing:-.017em;box-shadow:0 4px 9px #102c4324,inset 0 1px 2px #fff4;padding:13px 9px}
+#om-read:focus-visible{outline:3px solid #cc8a33;outline-offset:3px}
+@media(max-height:760px) and (min-width:366px){
+ .om-photo img{aspect-ratio:1.88;object-position:50% 15%}
+ .om-page{padding:16px 20px 17px}
+ #om-letter-body{font-size:.96rem;line-height:1.5}
+ .om-end{margin:12px auto}
+}
+@media(max-width:365px){
+ #om-letter-body{font-size:.95rem;line-height:1.5}
+ .om-caption{padding-bottom:13px}
+ #om-letter-heading{font-size:1.4rem}
+ .om-end{margin:12px auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ #om-letter[open]{animation:om-unfold .34s cubic-bezier(.2,.7,.25,1)}
+ @keyframes om-unfold{from{opacity:0;transform:perspective(880px) translateY(10px) rotateX(-5deg) scale(.98)}to{opacity:1;transform:none}}
+}

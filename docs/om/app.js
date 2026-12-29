@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.8.0';
+const version='1.9.0';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -128,6 +128,247 @@ let teamReady=false,offline=false,waiting=false,failed=false,epoch=0,snapshot=0;
 let teamQueue=get('teamQueue',{}),writesPaused=false;
 let submitting=false,retryTimer=0,retryCount=0,retryable=false;
 const sending=new Set();
+// The workspace is the original team invitation, never a newly selected sheet.
+// A source revision contains both tabs. Only confirmed server snapshots can switch them.
+const sheetIdPattern=/^[a-zA-Z0-9_-]{15,150}$/;
+const tabPattern=/^(?:0|[1-9]\d{0,9})$/;
+let sourceHub=null;
+function sourceLinks(pair){
+ if(!pair||!['bookId','tabId','scriptId','scriptTab'].every(k=>typeof pair[k]==='string')||
+    !sheetIdPattern.test(pair.bookId)||!sheetIdPattern.test(pair.scriptId)||!tabPattern.test(pair.tabId)||
+    (pair.scriptTab!=='named'&&!tabPattern.test(pair.scriptTab))||
+    (pair.bookId===pair.scriptId&&pair.tabId===pair.scriptTab))
+  throw Error(tr('Semak fail dan tab Google Sheets.','Check both Google Sheets files and tabs.'));
+ const link=(id,tab)=>'https://docs.google.com/spreadsheets/d/'+id+'/edit'+(tab==='named'?'':'#gid='+tab);
+ return {sheet:link(pair.bookId,pair.tabId),scriptSheet:link(pair.scriptId,pair.scriptTab)};
+}
+function parseTeamLink(raw){
+ const bad=()=>Error(tr('Gunakan pautan tab Google Sheets yang sah.','Use a valid Google Sheets tab link.'));
+ let u;
+ try{u=new URL(raw);}catch{throw bad();}
+ const id=u.pathname.match(/^\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{15,150})(?:\/(?:edit|view|preview|htmlview)?)?\/?$/)?.[1];
+ if(!id||u.origin!=='https://docs.google.com'||u.username||u.password)throw bad();
+ const gids=[...u.searchParams.getAll('gid'),...new URLSearchParams(u.hash.slice(1)).getAll('gid')];
+ if(gids.some(g=>!tabPattern.test(g)||g!==gids[0]))throw bad();
+ return {id,gid:gids[0]};
+}
+function teamSelection(sheet,scriptSheet){
+ const a=parseTeamLink(sheet),b=scriptSheet?parseTeamLink(scriptSheet):a;
+ const tabId=a.gid||'0';
+ let scriptTab=b.gid;
+ if(b.id===a.id&&(scriptTab===tabId||scriptTab===undefined)){
+  if(tabId==='277435911')scriptTab='907660229';
+  else if(scriptSheet&&scriptTab!==undefined)throw Error(tr('Pilih tab berbeza untuk konten dan skrip.','Select different tabs for content and scripts.'));
+  else scriptTab='named';
+ }
+ return {bookId:a.id,tabId,scriptId:b.id,scriptTab:scriptTab||'0'};
+}
+function sameSelection(a,b){
+ return !!a&&!!b&&['bookId','tabId','scriptId','scriptTab'].every(k=>a[k]===b[k]);
+}
+function currentSelection(){
+ try{return !cfg.doc&&cfg.sheet?teamSelection(cfg.sheet,cfg.scriptSheet):null;}catch{return null;}
+}
+function defaultSelection(root){
+ return {bookId:root,tabId:'277435911',scriptId:root,scriptTab:'907660229',rev:0};
+}
+function sourceLabel(){
+ const h=sourceHub;
+ if(!staff)return tr('Telefon ini sahaja','This phone only');
+ if(!h)return tr('Sumber OM diperlukan','OM source required');
+ if(h.error)return tr('Sumber belum dikemas kini','Sources not updated');
+ if(h.saving)return tr('Menyimpan untuk pasukan…','Saving for the team…');
+ if(h.loading)return tr('Memuatkan sumber pasukan…','Loading team sources…');
+ if(!h.live)return h.cached?tr('Menunggu internet','Waiting for internet'):tr('Menyemak sumber…','Checking sources…');
+ return tr('Diselaraskan dengan pasukan','Synced with team');
+}
+function sourceReady(h=sourceHub){
+ return h&&h.live&&h.active&&!h.error&&!h.loading&&h.active.rev===h.latest?.rev;
+}
+function sourceUI(){
+ if(!cloud)return;
+ renderTeamBanner();
+ if(page!=='Tetapan')return;
+ const label=$('#source-label'),save=$('#save-sources'),retry=$('#retry-sources'),note=$('#msg');
+ for(const id of ['#sheet','#doc']){
+  const input=$(id);
+  if(input)input.readOnly=!!sourceHub?.saving;
+ }
+ if(label)label.textContent=sourceLabel();
+ if(save)save.disabled=!!(authLoading||sourceHub?.saving||(sourceHub&&(!sourceHub.live||sourceHub.loading)));
+ if(retry)retry.hidden=!sourceHub?.error;
+ if(note)note.textContent=sourceHub?.error||message;
+}
+function endSources(){
+ const h=sourceHub;sourceHub=null;
+ if(!h)return;
+ h.stop?.();
+ if(h.timer)clearTimeout(h.timer);
+ ++saveRequest;message='';
+}
+function connectSources(){
+ if(!cloud?.watchSources||!staff?.uid)return;
+ if(sourceHub?.uid===staff.uid)return;
+ endSources();
+ const saved=get('workspace','');
+ const root=staffSetup?staffBook:sheetIdPattern.test(saved)?saved:sheetReference(cfg.sheet)?.id;
+ if(!root||!sheetIdPattern.test(root))return;
+ const h=sourceHub={root,uid:staff.uid,live:false,cached:false,latest:null,active:null,
+  loading:null,prepared:null,saving:false,error:'',timer:0,attempt:0,generation:0};
+ listenSources(h);
+}
+function listenSources(h){
+ if(h!==sourceHub)return;
+ const gen=++h.generation;
+ h.stop?.();h.stop=null;
+ const fail=err=>{
+  if(h!==sourceHub||gen!==h.generation)return;
+  h.live=false;h.broken=true;
+  sourceFailure(h,err?.code==='permission-denied'
+   ?tr('Buka pautan asal pasukan atau gunakan APK Staf.','Open the original team link or use the Staff APK.')
+   :tr('Sumber pasukan belum dapat disambungkan.','Could not connect to team sources.'),err?.code!=='permission-denied');
+ };
+ try{
+  h.broken=false;
+  h.stop=cloud.watchSources(h.root,(remote,cached)=>{
+   if(h!==sourceHub||gen!==h.generation)return;
+   h.cached=cached;
+   if(cached){h.live=false;sourceUI();return;}
+   h.live=true;
+   receiveSources(h,remote||defaultSelection(h.root));
+  },fail);
+ }catch(error){fail(error);}
+}
+function sourceFailure(h,explanation,retry=true){
+ if(h!==sourceHub)return;
+ h.error=explanation;h.loading=null;
+ sourceUI();
+ if(retry&&!h.timer&&typeof setTimeout==='function'){
+  h.timer=setTimeout(()=>{
+   h.timer=0;
+   if(h===sourceHub&&!document.hidden)retrySources();
+  },Math.min(90000,3000*2**Math.min(5,h.attempt++)));
+ }
+}
+function retrySources(){
+ const h=sourceHub;
+ if(!h||!h.error||h.loading)return;
+ if(h.timer)clearTimeout(h.timer);
+ h.timer=0;h.error='';
+ if(h.broken||!h.live||!h.latest)listenSources(h);
+ else receiveSources(h,h.latest);
+ sourceUI();
+}
+async function prepareSources(pair){
+ const links=sourceLinks(pair);
+ const src={id:pair.scriptId,gid:pair.scriptTab==='named'?null:pair.scriptTab,
+  key:pair.scriptTab==='named'?pair.scriptId:pair.scriptId+':'+pair.scriptTab};
+ const [schedule,scripts]=await Promise.all([loadSheet(links.sheet),readScripts(src)]);
+ if(!schedule.length)throw Error(tr('Jadual kosong. Sumber lama dikekalkan.','Empty schedule. Previous source retained.'));
+ if(!schedule.some(row=>/^OM-[0-9][0-9A-Za-z._-]{0,62}$/.test(row[4]||'')))
+  throw Error(tr('Jadual memerlukan Content ID OM yang unik.','The schedule needs unique OM Content IDs.'));
+ return {pair,links,schedule,scripts};
+}
+function applySources(h,pair,data){
+ if(h!==sourceHub||h.latest!==pair)return;
+ const different=!sameSelection(currentSelection(),pair);
+ const editing=page==='Tetapan'&&settingsGroup==='sources'&&!h.saving&&
+  ($('#sheet').value!==(cfg.sheet||'')||$('#doc').value!==(cfg.scriptSheet||cfg.sheet||''));
+ const next=sourceLinks(pair),settings={...cfg,...next,doc:''};
+ const values={workspace:h.root,settings};
+ if(data)Object.assign(values,{rows:data.schedule,sheetScripts:data.scripts,
+  sheetSync:Date.now(),scriptSheetSync:Date.now(),scriptTabs:{},scriptCache:{},docSync:0});
+ commit(values);
+ const switched=different||cfg.sheet!==next.sheet||cfg.scriptSheet!==next.scriptSheet;
+ const before=h.active;
+ h.active=pair;h.loading=null;h.error='';h.attempt=0;
+ if(h.timer)clearTimeout(h.timer);
+ h.timer=0;
+ cfg=settings;
+ if(data){
+  ++refreshId;++scriptRequest;++readerRequest;
+  rows=data.schedule;sheetScripts=data.scripts;sheetFailed=scriptsFailed=false;
+  if(different){
+   host=kind=status=query=scriptQuery='';clearHomeFilters();undoMark=null;
+   for(const id of ['script-reader','filter-dialog']){const panel=$('#'+id);if(panel?.open)panel.close();}
+  }
+ }
+ const changes=switched||!!(before&&before.rev!==pair.rev)||!!h.prepared;
+ if(changes){
+  if(h.saving&&h.prepared&&!sameSelection(h.prepared.pair,pair))h.conflict=true;
+  message=editing&&before
+   ?tr('Staf lain menukar sumber semasa anda menaip. Pautan terkini dipaparkan.','Another staff member changed sources while you were editing. The latest links are shown.')
+   :tr('Pautan pasukan dikemas kini.','Team links updated.');
+  if(page==='Tetapan'){
+   $('#sheet').value=cfg.sheet;$('#doc').value=cfg.scriptSheet;
+   $('#msg').textContent=message;
+  }else if(before)showNotice(message);
+ }
+ connectTeam(!!h.retired);h.retired=false;
+ sourceUI();
+ if(switched&&!data)refreshSources(true);
+ if((data||switched)&&page!=='Tetapan')queueSyncRender();
+ flushTeamQueue();
+}
+async function receiveSources(h,pair){
+ if(h!==sourceHub||!Number.isSafeInteger(pair.rev)||pair.rev<0||pair.rev<(h.latest?.rev??0))return;
+ if(h.loading?.rev===pair.rev){sourceUI();return;}
+ if(h.active?.rev===pair.rev&&!h.error){
+  sourceUI();flushTeamQueue();return;
+ }
+ h.latest=pair;
+ h.error='';h.loading=pair;sourceUI();
+ try{
+  const prepared=h.prepared&&sameSelection(h.prepared.pair,pair)?h.prepared:null;
+  const data=prepared||(sameSelection(currentSelection(),pair)&&rows.length?null:await prepareSources(pair));
+  if(h!==sourceHub||h.latest!==pair)return;
+  applySources(h,pair,data);
+ }catch(error){
+  if(h===sourceHub&&h.latest===pair)
+   sourceFailure(h,tr('Gagal memuatkan sumber pasukan. Salinan terakhir dikekalkan.','Could not load team sources. Last copy retained.'));
+ }
+}
+async function saveSharedSources(h,sheet,scriptSheet){
+ if(h.saving)return;
+ if(!h.live||h.loading||!h.latest||syncBusy()||queuedTeamMarks()){
+  message=tr('Tunggu internet dan sync selesai sebelum menyimpan.','Wait for a connection and pending sync before saving.');
+  sourceUI();return;
+ }
+ const baseline=h.latest.rev,conflict=()=>Object.assign(Error(),{code:'source-conflict'});
+ h.saving=true;h.conflict=false;
+ message=tr('Menyemak kedua-dua pautan…','Checking both links…');sourceUI();
+ try{
+  const pair=teamSelection(sheet,scriptSheet);
+  const data=await prepareSources(pair);
+  if(h!==sourceHub)return;
+  if(h.latest.rev!==baseline)throw conflict();
+  if(!h.live||waiting||sending.has(activeSource)||queuedTeamMarks())
+   throw Error(tr('Sambung semula dan tunggu sync selesai.','Reconnect and wait for sync to finish.'));
+  h.prepared=data;
+  if(sameSelection(h.latest,pair)){
+   applySources(h,h.latest,data);
+   message=tr('Sumber pasukan disegarkan.','Team sources refreshed.');
+  }else{
+   const confirmed=await cloud.publishSources(h.root,h.uid,baseline,pair);
+   if(h!==sourceHub)return;
+   if(h.conflict||h.latest.rev>confirmed.rev)throw conflict();
+   await receiveSources(h,confirmed);
+   if(h===sourceHub&&h.active?.rev===confirmed.rev)
+    message=tr('Kedua-dua pautan disimpan untuk pasukan.','Both links saved for the team.');
+  }
+ }catch(error){
+  if(h!==sourceHub)return;
+  if(error?.code==='source-conflict'){
+   message=tr('Staf lain sudah menyimpan pautan baharu. Semak versi terkini.','Another staff member saved new links. Review the latest version.');
+   h.live=false;listenSources(h);
+  }else message=error?.code?tr('Gagal menyimpan untuk pasukan. Semak sambungan dan cuba lagi.','Could not save for the team. Check your connection and try again.'):
+    error.message||tr('Semak kedua-dua pautan.','Check both links.');
+ }finally{
+  h.saving=false;h.prepared=null;
+  if(h===sourceHub)sourceUI();
+ }
+}
+
 function teamSource(){
  const sheet=sheetReference(cfg.sheet);
  if(!cloud||!staff?.uid||!sheet)return null;
@@ -140,6 +381,7 @@ function queuedTeamMarks(){
 function teamLabel(){
  if(authLoading)return tr('Menyemak akaun…','Checking account…');
  if(!staff)return tr('Telefon ini sahaja','This phone only');
+ if(sourceHub&&!sourceReady())return sourceLabel();
  if(!cfg.sheet)return tr('Pilih sumber konten','Choose a content source');
  if((failed||writesPaused)&&retryable)return tr('Pasukan · Mencuba semula…','Team · Reconnecting…');
  if(failed)return tr('Sync gagal · Semak sumber PLAN KONTEN','Sync failed · Check the PLAN KONTEN source');
@@ -153,7 +395,7 @@ function teamLabel(){
 }
 function renderTeamBanner(){
  if(!cloud)return;
- const banner=$('#team-banner'),message=staff&&(!teamReady||waiting||offline||failed||writesPaused||queuedTeamMarks())?teamLabel():'';
+ const banner=$('#team-banner'),message=staff&&((sourceHub&&!sourceReady())||!teamReady||waiting||offline||failed||writesPaused||queuedTeamMarks())?teamLabel():'';
  if(banner.textContent!==message)banner.textContent=message;
  const label=page==='Tetapan'&&$('#team-label');
  if(label&&label.textContent!==teamLabel())label.textContent=teamLabel();
@@ -226,6 +468,8 @@ function bindTeam(){
 function sessionChanged(user){
  if(!authLoading&&(user?.uid||'')===(staff?.uid||''))return;
  const first=authLoading;
+ endSources();
+ ++saveRequest;
  staff=user;authLoading=false;showNotice('');
  const initialized=user&&useStaffSource();
  if(first&&!user&&staffSetup&&!cfg.sheet)go('Tetapan','team');
@@ -233,9 +477,9 @@ function sessionChanged(user){
   if(cfg.sheet)go('Utama');
   else go('Tetapan','sources');
  }else render();
- if(initialized)refreshSources(true);
+ if(initialized&&!sourceHub)refreshSources(true);
 }
-function syncBusy(){return waiting||sending.has(activeSource);}
+function syncBusy(){return !!sourceHub?.saving||waiting||sending.has(activeSource);}
 function renderTeamState(){
  // A disconnect should not erase URLs the user is editing in another panel.
  const body=page==='Tetapan'&&$('details[data-group="team"] .group-body');
@@ -259,7 +503,8 @@ function scheduleTeamRetry(error){
  },delay);
 }
 function connectTeam(force=false){
- const target=teamSource(),source=target?.key||'';
+ connectSources();
+ const target=sourceHub&&!sourceHub.active?null:teamSource(),source=target?.key||'';
  if(!force&&source===activeSource)return;
  if(retryTimer)clearTimeout(retryTimer);
  if(source!==activeSource)retryCount=0;
@@ -271,6 +516,10 @@ function connectTeam(force=false){
  if(!target)return;
  const denied=error=>{
   if(ticket!==epoch)return;
+  // The old stream may lose access during a legitimate schedule switch.
+  if(sourceHub?.loading&&(sourceHub.loading.bookId!==target.book||sourceHub.loading.tabId!==target.tab)){
+   sourceHub.retired=true;teamReady=waiting=false;return;
+  }
   failed=true;teamReady=waiting=false;shared=new Map();
   scheduleTeamRetry(error);renderTeamState();
   if(!retryable)showNotice(tr('Sync gagal. Semak sumber PLAN KONTEN dalam Tetapan.','Sync failed. Check the PLAN KONTEN source in Settings.'));
@@ -290,7 +539,7 @@ function connectTeam(force=false){
    renderTeamBanner();
    if(changed&&(page==='Utama'||page==='Konten'))queueSyncRender();
    flushTeamQueue();
-  },denied);
+  },denied,sourceHub?.root);
   flushTeamQueue();
  }catch(error){denied(error);}
 }
@@ -305,7 +554,7 @@ function saveTeamQueue(source,marks){
 
 async function flushTeamQueue(){
  const source=activeSource,sink=pipe,ticket=epoch;
- if(!sink||!teamReady||offline||failed||writesPaused||sending.has(source))return;
+ if((sourceHub&&!sourceReady())||!sink||!teamReady||offline||failed||writesPaused||sending.has(source))return;
  const entry=Object.entries(teamQueue[source]||{})[0];
  if(!entry)return;
  const [id,done]=entry,seen=snapshot;
@@ -340,13 +589,16 @@ function platformAction(kind,label,secondary=false){
   :`<a class="${name}" href="/${paths[kind]}">${label}</a>`;
 }
 function renderSettings(container){
+ const teamSettings=!!sourceHub;
  const sources=`<form id="sources-form">
+ ${teamSettings?`<p class="note">${tr('Perubahan kedua-dua pautan akan digunakan pada semua peranti pasukan.','Changes to both links apply to all team devices.')}</p>`:''}
  <label for="sheet">${tr('Pautan Google Sheets Konten','Content Google Sheets link')}</label>
- <input type="url" id="sheet" value="${esc(cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
+ <input type="url" id="sheet" autocapitalize="none" spellcheck="false" value="${esc(cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
  <label for="doc">${tr('Pautan Google Sheets Skrip','Script Google Sheets link')}</label>
- <input type="url" id="doc" value="${esc(cfg.scriptSheet||cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
- <button class="action">${tr('Simpan dan segarkan','Save and refresh')}</button>
- <p id="msg" role="status">${esc(message)}</p></form>
+ <input type="url" id="doc" autocapitalize="none" spellcheck="false" value="${esc(cfg.scriptSheet||cfg.sheet||'')}" placeholder="https://docs.google.com/spreadsheets/…">
+ <button type="submit" class="action" id="save-sources">${teamSettings?tr('Simpan untuk pasukan','Save for team'):tr('Simpan dan segarkan','Save and refresh')}</button>
+ <p id="msg" role="status">${esc(message)}</p>
+ <button type="button" class="action secondary" id="retry-sources" hidden>${tr('Cuba semula','Retry')}</button></form>
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
  <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>`;
@@ -359,7 +611,7 @@ function renderSettings(container){
  <h1>${tr('Tetapan','Settings')}</h1></div>
  <div class="settings-groups"><h2>${tr('Ruang kerja','Workspace')}</h2>
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
- ${group('sources',tr('Sumber Konten','Content Sources'),'Google Sheets','script',sources)}
+ ${group('sources',tr('Sumber Konten','Content Sources'),'<span id="source-label">'+(teamSettings?sourceLabel():'Google Sheets')+'</span>','script',sources)}
  <h2>${tr('Tetapan app','App preferences')}</h2>
  ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart 3D','palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
@@ -377,6 +629,8 @@ function renderSettings(container){
  }
  if(cloud)bindTeam();
  $('#sources-form').onsubmit=save;
+ $('#retry-sources').onclick=retrySources;
+ if(cloud)sourceUI();
  const language=$('#language');
  language.value=prefs.lang||'ms';
  language.onchange=()=>{
@@ -425,6 +679,9 @@ function makeItems(day){
  return refs.map(ref=>resolveItem(ref,team));
 }
 function toggleShoot(key){
+ if(sourceHub&&(sourceHub.loading||sourceHub.saving||sourceHub.error)){
+  showNotice(tr('Semak sync sumber sebelum menanda.','Check source sync before marking.'));return;
+ }
  if(authLoading||submitting){showNotice(tr('Sebentar, akaun sedang dimuatkan.','Please wait while your account loads.'));return;}
  const item=itemFor(key);
  if(!item?.row[4]){
@@ -1547,7 +1804,9 @@ function scheduleColumns(cols){
 }
 async function save(event){
  event.preventDefault();
+ if(authLoading||submitting)return;
  const sheet=$('#sheet').value.trim(),scriptSheet=$('#doc').value.trim(),button=event.target.querySelector('button');
+ if(sourceHub)return saveSharedSources(sourceHub,sheet,scriptSheet);
  button.disabled=true;
  $('#msg').textContent=tr('Menyemak pautan…','Checking links…');
  try{
@@ -1669,14 +1928,15 @@ if(cloud)cloud.observe(sessionChanged,()=>{
 });
 let lastAttempt=0;
 function refreshSources(force=false){
- if(document.hidden||(!force&&Date.now()-lastAttempt<300000))return;
+ if(document.hidden||sourceHub?.loading||(!force&&Date.now()-lastAttempt<300000))return;
  lastAttempt=Date.now();
  if(cfg.sheet)refresh('sheet',true);
  if(scriptSource()&&!cfg.doc)refresh('scripts',true);
 }
-globalThis.addEventListener?.('online',()=>{retryTeam();refreshSources(true);});
+globalThis.addEventListener?.('online',()=>{retrySources();retryTeam();refreshSources(true);});
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&retryable&&!retryTimer)retryTeam();
+ if(!document.hidden&&sourceHub?.error&&!sourceHub.timer)retrySources();
  refreshSources();
 });
 globalThis.addEventListener?.('pageshow',()=>refreshSources());
@@ -1692,6 +1952,10 @@ function restoreBackup(raw){
  try{
   if(syncBusy()){showNotice(tr('Tunggu sync selesai dahulu.','Wait for pending sync.'));return;}
   const data=JSON.parse(raw);
+  if(sourceHub&&data?.format==='om-sources-v1'){
+   showNotice(tr('Gunakan dua pautan Google Sheets dalam Sumber Konten untuk mengubah sumber pasukan.','Use the two Google Sheets links in Content Sources to change team sources.'));
+   return;
+  }
   if(data?.format==='om-sources-v1'){
    const {sheet,doc}=data.settings;
    const source=new URL(sheet);
@@ -1717,6 +1981,10 @@ function restoreBackup(raw){
   if(data?.format!==1||!data.settings||!data.preferences)throw Error();
   const {sheet='',doc='',scriptSheet=''}=data.settings;
   if(typeof sheet!=='string'||typeof doc!=='string')throw Error();
+  if(sourceHub&&(sheet!==cfg.sheet||doc!==(cfg.doc||'')||scriptSheet!==(cfg.scriptSheet||''))){
+   showNotice(tr('Sumber sandaran berbeza. Log keluar untuk pulihkan sandaran peribadi.','Backup sources differ. Sign out to restore a personal backup.'));
+   return;
+  }
   if(sheet){
    const url=new URL(sheet);
    if(url.protocol!=='https:'||url.hostname!=='docs.google.com'||!/^\/spreadsheets\/d\/[\w-]+/.test(url.pathname))throw Error();

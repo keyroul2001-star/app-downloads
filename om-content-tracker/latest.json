@@ -1,8 +1,8 @@
 {
-  "version": "1.9.0",
-  "versionCode": 34,
-  "apk": "OM-Content-Tracker-1.9.0.apk",
-  "sha256": "6f63c71fde57453bdf2af83623b8a5f3e80536b2c6888351864ff0ebc3aea901",
-  "size": 927786,
-  "notes": "Simpan pautan konten dan skrip sekali untuk semua peranti. Pautan disemak dan diselaraskan semula selepas internet pulih."
+  "version": "1.10.0",
+  "versionCode": 35,
+  "apk": "OM-Content-Tracker-1.10.0.apk",
+  "sha256": "05c7335189ccbc68bbacc7f484ba8546e5717d38ebd3e7291f3371b9ba62604d",
+  "size": 1063219,
+  "notes": "Panduan Google Sheets dan peringatan borang OT, cuti dan MC pada 27 haribulan. Benarkan notifikasi untuk menerima peringatan di telefon."
 }

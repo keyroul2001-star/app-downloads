@@ -1,8 +1,8 @@
 {
-  "version": "1.7.1",
-  "versionCode": 32,
-  "apk": "OM-Content-Tracker-1.7.1.apk",
-  "sha256": "e90853d34460cc5ca1c4d6623ffd2e6cd8acc864d4ae88b6c302f5b2944a3cbc",
-  "size": 915498,
-  "notes": "Gerakan kad 3D lebih lancar, pertukaran tab lebih stabil dan carian Content ID lebih pantas."
+  "version": "1.8.0",
+  "versionCode": 33,
+  "apk": "OM-Content-Tracker-1.8.0.apk",
+  "sha256": "7b44020797f5b571655a4a44cecfad0b6a8a1d0ba0de6dce41372186e7ff623b",
+  "size": 919594,
+  "notes": "Log masuk atau daftar terus tanpa pengesahan e-mel. Status shoot diselaraskan dengan pasukan secara automatik."
 }

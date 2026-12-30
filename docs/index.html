@@ -22,6 +22,23 @@
 <input id="backup-file" type="file" accept=".json,application/json" hidden>
 <aside id="due-notice" class="card row" aria-live="polite" hidden></aside>
 <div id="notice" role="status" hidden></div>
+<svg width="0" height="0" id="nav-paints" aria-hidden="true" focusable="false">
+<defs>
+  <linearGradient id="nav-blue" x2=".26" y2="1">
+    <stop stop-color="#80deff"/><stop offset=".22" stop-color="#2c9dff"/>
+    <stop offset=".65" stop-color="#1263db"/><stop offset="1" stop-color="#073794"/>
+  </linearGradient>
+  <linearGradient id="nav-deep" x2=".2" y2="1">
+    <stop stop-color="#62baff"/><stop offset=".4" stop-color="#2265c1"/><stop offset="1" stop-color="#102f77"/>
+  </linearGradient>
+  <linearGradient id="nav-edge" x2=".2" y2="1">
+    <stop stop-color="#2888ed"/><stop offset="1" stop-color="#062464"/>
+  </linearGradient>
+  <linearGradient id="nav-paper" x2=".25" y2="1">
+    <stop stop-color="#b3dcff"/><stop offset=".28" stop-color="#fff"/><stop offset="1" stop-color="#d4e8fc"/>
+  </linearGradient>
+</defs>
+</svg>
 <nav id="nav" aria-label="Menu utama">
 <button type="button" data-page="home"><span class="nav-icon" aria-hidden="true"></span><span data-label="Ringkasan">Ringkasan</span></button>
 <button type="button" data-page="entries"><span class="nav-icon" aria-hidden="true"></span><span data-label="Transaksi">Transaksi</span></button>

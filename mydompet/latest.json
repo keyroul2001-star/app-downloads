@@ -1,9 +1,9 @@
 {
-  "version": "1.4.1",
-  "versionCode": 13,
-  "apk": "MyDompet-1.4.1.apk",
-  "sha256": "ce0580f4228363f3852e179a37c248be1591c406b6160ef12a6c3f25e7afb236",
+  "version": "1.4.2",
+  "versionCode": 14,
+  "apk": "MyDompet-1.4.2.apk",
+  "sha256": "edf471eaff64098e748c0e58d289827a872bfe893e03a0a1adbcf539a4f5c0fd",
   "size": 370942,
-  "notes": "Peringatan komitmen pada 9 pagi dan 9 malam mengikut tarikh bayaran. Bayaran penuh menghentikan peringatan seterusnya. Semak kebenaran di Tetapan → Peringatan komitmen.",
-  "notes_en": "Get reminders at 9 AM and 9 PM on the due date while a payment is outstanding. Check permissions under Settings → Commitment reminders."
+  "notes": "Ikon 3D pada lima tab kini sama saiz dan berada di tengah bingkai. Label kekal sejajar apabila bertukar tab, termasuk pada skrin kecil.",
+  "notes_en": "All five navigation icons now share the same size and sit in the center of their tiles. Labels stay aligned when switching tabs, including on narrow screens."
 }

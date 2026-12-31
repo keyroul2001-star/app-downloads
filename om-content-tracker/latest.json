@@ -1,8 +1,8 @@
 {
-  "version": "1.11.0",
-  "versionCode": 36,
-  "apk": "OM-Content-Tracker-1.11.0.apk",
-  "sha256": "b30a9080e83cf9ee3480f1c77219fa0df842098da1ec38ead3278e21fbf30fcb",
-  "size": 1272506,
-  "notes": "Tema OneMart Sky 3D dengan pulau terapung, awan bergerak perlahan dan Mazda 3 OneMart. Pilih gerakan Tenang atau Statik di Tetapan \u2192 Paparan."
+  "version": "1.12.0",
+  "versionCode": 37,
+  "apk": "OM-Content-Tracker-1.12.0.apk",
+  "sha256": "3f0c2431f565eca0f21474c6ac56f1667fbddebc6f7fb4b1798590521d8c2c39",
+  "size": 3841833,
+  "notes": "Profil host automatik dan animasi 3D Amin bersama Fairuz. Mazda 3 dan lori OneMart bergilir di pulau. Gerakan berhenti apabila paparan tidak aktif."
 }

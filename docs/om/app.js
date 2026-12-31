@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.10.0';
+const version='1.11.0';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -588,6 +588,25 @@ function platformAction(kind,label,secondary=false){
  return webApp?`<button class="${name}" type="button" data-ios="${kind}">${label}</button>`
   :`<a class="${name}" href="/${paths[kind]}">${label}</a>`;
 }
+// All variants use one coordinate system. Both subjects stay on the island
+// during the gentle vertical translation. A new render rejoins the same phase.
+function islandArt(variant){
+ const isHome=variant==='home';
+ const phase=isHome?Math.round((document.timeline?.currentTime||0)%8000):0;
+ return `<div class="island-art island-${variant}" aria-hidden="true" style="--island-phase:-${phase}ms">
+  <img class="island-base" src="om-island.webp" width="900" height="750" alt="" draggable="false" decoding="async">
+  <img class="island-car" src="om-mazda.webp" width="440" height="220" alt="" draggable="false" decoding="async">
+ </div>`;
+}
+function sceneMode(){
+ const data=document.documentElement.dataset;
+ data.scene=page==='Utama'?'home':page==='Tetapan'?'settings':'list';
+ data.ambient=prefs.skyStill===true?'still':'calm';
+ data.sleeping=document.hidden?'yes':'no';
+}
+function visualPreferences(){
+ return {lang:prefs.lang||'ms',skyStill:prefs.skyStill===true};
+}
 function renderSettings(container){
  const teamSettings=!!sourceHub;
  const sources=`<button type="button" class="om-copy" data-open-group="guide">${icon('content')}${tr('Lihat panduan Google Sheets','View Google Sheets guide')}</button><form id="sources-form">
@@ -601,20 +620,23 @@ function renderSettings(container){
  <button type="button" class="action secondary" id="retry-sources" hidden>${tr('Cuba semula','Retry')}</button></form>
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
- <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>`;
+ <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
+ <label for="ambient">${tr('Gerakan awan dan pulau','Cloud and island motion')}</label>
+ <select id="ambient"><option value="calm">${tr('Tenang','Gentle')}</option><option value="still">${tr('Statik','Still')}</option></select>
+ <p class="motion-note note">${tr('Gerakan dihentikan jika Kurangkan Gerakan dihidupkan pada peranti.','Motion pauses when Reduce Motion is on for this device.')}</p>`;
  const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada telefon.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>
  ${platformAction('backup',tr('Eksport sandaran','Export backup'))}
  ${platformAction('restore',tr('Pulihkan sandaran','Restore backup'),true)}`;
  const update=platformAction('update',tr('Semak kemas kini','Check for updates'));
  container.innerHTML=`<div class="settings-hero">
- <img src="mart-front.jpg" width="1100" height="619" alt="" decoding="async">
+ ${islandArt('settings')}
  <h1>${tr('Tetapan','Settings')}</h1></div>
  <div class="settings-groups"><h2>${tr('Ruang kerja','Workspace')}</h2>
  ${cloud?group('team',tr('Sync Pasukan','Team Sync'),'<span id="team-label">'+teamLabel()+'</span>','content',teamPanel()):''}
  ${group('sources',tr('Sumber Konten','Content Sources'),'<span id="source-label">'+(teamSettings?sourceLabel():'Google Sheets')+'</span>','script',sources)}
  ${globalThis.omNotices?.settings()||''}
  <h2>${tr('Tetapan app','App preferences')}</h2>
- ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · One Mart 3D','palette',appearance)}
+ ${group('appearance',tr('Paparan','Appearance'),(prefs.lang==='en'?'English':'Bahasa Melayu')+' · OneMart Sky','palette',appearance)}
  ${group('storage',tr('Data pada Telefon','On-device Data'),tr('Sandaran dan pemulihan','Backup and restore'),'storage',storage)}
  ${group('updates',tr('Tentang & Kemas Kini','About & Updates'),tr('Versi','Version')+' '+version,'info',update)}
  <p class="creator-credit"><img src="creator.webp" width="36" height="36" alt=""><span>${tr('Dicipta oleh','Created by')} Khairul Al Amin</span></p></div>`;
@@ -633,12 +655,19 @@ function renderSettings(container){
  $('#sources-form').onsubmit=save;
  $('#retry-sources').onclick=retrySources;
  if(cloud)sourceUI();
+ const ambient=$('#ambient');
+ ambient.value=prefs.skyStill===true?'still':'calm';
+ ambient.onchange=()=>{
+  prefs.skyStill=ambient.value==='still';
+  sceneMode();
+  try{put('preferences',visualPreferences());}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
+ };
  const language=$('#language');
  language.value=prefs.lang||'ms';
  language.onchange=()=>{
   const draft=[$('#sheet').value,$('#doc').value];
   prefs.lang=language.value;
-  try{put('preferences',{lang:prefs.lang});}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
+  try{put('preferences',visualPreferences());}catch{showNotice(tr('Tetapan sementara sahaja.','Temporary settings only.'));}
   render();
   [$('#sheet').value,$('#doc').value]=draft;
  };
@@ -866,7 +895,7 @@ function previewFace(item){
  return `<div class="peek face">
   <button class="shot-copy" type="button" aria-expanded="true" data-detail="${esc(key)}">
    <b class="shot-title layer">${esc(rowTitle(row))}</b>${meta}
-   <img class="shot-camera layer" src="camera.webp" decoding="async" alt="" width="417" height="360" draggable="false">
+   <img class="shot-camera layer" src="om-studio.webp" decoding="async" alt="" width="576" height="384" draggable="false">
    <span class="shot-prompt layer">${tr('Ayat pembuka','Opening line')}</span>
    <span class="shot-line layer" aria-live="polite">${esc(openingLine(row))}</span>
   </button>
@@ -1066,7 +1095,7 @@ function schedule(items){
  return cards([...pending,...completed]);
 }
 function refreshControl(type,heading=''){
- const stamp=get(type+'Sync',0);
+ const stamp=get(type==='scripts'?'scriptSheetSync':type+'Sync',0);
  return `<div class="sync-bar"><div class="sync-meta">${heading}<span>${stamp?`${tr('Sync terakhir','Last synced')} · ${new Date(stamp).toLocaleString(tr('ms-MY','en-MY'),{hour:'numeric',minute:'2-digit',day:'numeric',month:'short',timeZone:'Asia/Kuala_Lumpur'})}`:''}</span></div>
  <button data-refresh="${type}">${tr('Segar semula','Refresh')}</button></div>`;
 }
@@ -1189,7 +1218,8 @@ function renderHome(container,daily,date){
  const title=daily.length?(left?tr('Baki '+left+' video',left+(left===1?' video left':' videos left')):tr('Semua siap','All done')):tr('Tiada video','No videos');
  const subtitle=daily.length?tr(done+' daripada '+daily.length+' siap',done+' of '+daily.length+' shot'):tr('Jadual hari ini','Today’s schedule');
  const banner=`<section class="home-card">
- <img class="storefront" src="mart.webp" width="1080" height="410" alt="" fetchpriority="high">
+ <div class="hero-clouds" aria-hidden="true" style="--drift-phase:-${Math.round((document.timeline?.currentTime||0)%96000)}ms"><i></i><i></i><i></i></div>
+ ${islandArt('home')}
  <div class="shoot-progress"><h2>${title}</h2><p>${subtitle}</p>
  <div class="progress-reading" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}">
   <span class="meter"><span style="width:${pct}%"></span></span><strong>${pct}%</strong>
@@ -1222,13 +1252,13 @@ function renderHome(container,daily,date){
   const loading=cfg.sheet&&!rows.length&&!sheetFailed&&!get('sheetSync',0);
   listing=empty(loading?tr('Memuatkan jadual…','Loading schedule…'):cfg.sheet?tr('Tiada konten hari ini.','No content today.'):tr('Sambungkan sumber jadual.','Connect your schedule source.'),cfg.sheet?'':'sheet');
  }
- container.innerHTML=pageHeading(shortDate(date,true),date,true)+weekStrip(date)+banner+listing+(cfg.sheet?refreshControl('sheet'):'');
+ container.innerHTML='<section class="week-panel">'+pageHeading(shortDate(date,true),date,true)+weekStrip(date)+'</section>'+banner+listing+(cfg.sheet?refreshControl('sheet'):'');
 }
 
 function renderContent(container){
  const date=dateFilters.Konten||listDate;
  const heading=pageHeading(tr('Konten','Content'),date);
- const art='<img class="content-art" src="mart-truck.jpg" width="1080" height="360" alt="" loading="lazy" decoding="async">';
+ const art=islandArt('end');
  if(!cfg.sheet){
   container.innerHTML=heading+empty(tr('Sumber jadual belum disediakan.','The schedule source has not been set.'),'sheet')+art;
   return;
@@ -1330,6 +1360,8 @@ function render(){
  const lang=prefs.lang||'ms',settings=page==='Tetapan',active=settings?previousPage:page;
  document.documentElement.lang=lang;
  document.documentElement.dataset.theme='one-mart';
+ sceneMode();
+ document.querySelectorAll?.('.dismiss button').forEach(btn=>btn.setAttribute('aria-label',tr('Tutup','Close')));
  const gear=$('#settings-button');
  if(!gear.firstElementChild)gear.innerHTML=faceIcon('settings');
  gear.setAttribute('aria-label',tr('Tetapan','Settings'));
@@ -1429,7 +1461,7 @@ function scriptEmpty(date,entries,term){
  const next=!term&&entries.map(entry=>entry.date).filter(day=>day>date).sort()[0];
  const title=term?tr('Tiada skrip sepadan','No matching scripts'):tr('Tiada skrip pada ','No scripts on ')+shortDate(date);
  return `<div class="empty empty-illustrated">
- <img src="mart-delivery.jpg" width="900" height="820" alt="" decoding="async">
+ ${islandArt('scripts')}
  <h2>${title}</h2>
  ${next?`<p>${tr('Skrip seterusnya pada ','Next scripts on ')}${shortDate(next,true)}.</p>`:''}
  ${next?`<button class="action" type="button" data-script-date="${next}">${tr('Lihat','View')} ${shortDate(next)}</button>`:''}
@@ -1443,6 +1475,8 @@ function displayScripts(box){
   [entry.title,entry.text,entry.note,entry.id].some(value=>String(value||'').toLowerCase().includes(term))));
  const card=(entry,index)=>`<button class="script-entry" type="button" data-reader-index="${index}" aria-haspopup="dialog">${icon('script')}<strong>${esc(entry.title)}</strong></button>`;
  box.innerHTML=matches.slice(0,scriptLimit).map(card).join('')||scriptEmpty(date,entries,term);
+ const studio=$('#script-art');
+ if(studio)studio.hidden=!matches.length||matches.length>4;
  box.onclick=event=>{
   const button=event.target.closest('[data-reader-index]');
   if(button){
@@ -1482,7 +1516,8 @@ function renderScripts(container){
  const imported=doc&&saved.document===doc[1]&&saved.tabs?.length;
  const source=usingSheet?refreshControl('scripts'):`<p class="script-source"><a href="${esc(cfg.doc)}">${doc?'Google Docs':'Google Drive'}</a></p>${doc&&!imported?refreshControl('doc'):''}`;
  container.innerHTML=heading+`<div class="search script-search">${icon('search')}<input id="script-search" type="search" value="${esc(scriptQuery)}" aria-label="${label}" placeholder="${label}"></div>
- <div id="scripts"></div><div class="script-tools">${source}</div>`;
+ <div id="scripts"></div><div class="script-tools">${source}</div>
+ <img hidden id="script-art" alt="" width="576" height="384" src="om-studio.webp" decoding="async" draggable="false">`;
  const box=$('#scripts'),input=$('#script-search');
  let scheduled=false;
  input.oninput=()=>{
@@ -1543,7 +1578,7 @@ function go(target,open='',offset=0,requestedDate=''){
  stopSlide();
  const direction=Math.sign(order.indexOf(target)-order.indexOf(from));
  const motion=from!=='Tetapan'&&direction!==0&&main.animate&&!reduced();
- const timing={duration:offset?205:250,easing:'cubic-bezier(.2,.75,.25,1)'};
+ const timing={duration:offset?245:310,easing:'cubic-bezier(.22,.77,.22,1)'};
  if(from!=='Tetapan')scrollPositions[from]=globalThis.scrollY||0;
  let width=0;
  if(motion){
@@ -1910,6 +1945,7 @@ function refreshListDate(){
  }
  if((page==='Utama'||page==='Konten')&&listDate!==today()){clearHomeFilters();render();refreshSources();}
 }
+document.addEventListener('visibilitychange',sceneMode);
 document.addEventListener('visibilitychange',refreshListDate);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){releaseDrag(false);stopSlide();finishCards();}
@@ -1921,7 +1957,7 @@ render();
 if(typeof Image==='function'){
  const warmCamera=()=>{
   const camera=new Image();
-  camera.src='camera.webp';
+  camera.src='om-studio.webp';
   camera.decode?.().catch(()=>{});
  };
  if(globalThis.requestIdleCallback)requestIdleCallback(warmCamera,{timeout:1200});
@@ -1948,7 +1984,7 @@ globalThis.addEventListener?.('pageshow',()=>refreshSources());
 refreshSources(true);
 
 function exportBackup(){
- return JSON.stringify({format:1,cache:{rows,sheetScripts,sheetSync:get("sheetSync",0),scriptSheetSync:get("scriptSheetSync",0)},checklist,settings:cfg,preferences:{lang:prefs.lang||'ms'}});
+ return JSON.stringify({format:1,cache:{rows,sheetScripts,sheetSync:get("sheetSync",0),scriptSheetSync:get("scriptSheetSync",0)},checklist,settings:cfg,preferences:visualPreferences()});
 }
 function backupResult(ok){
  showNotice(ok?tr('Sandaran disimpan.','Backup saved.'):tr('Sandaran gagal diproses.','Could not process the backup.'));
@@ -2000,7 +2036,7 @@ function restoreBackup(raw){
    const saved=data.checklist;
    if(!saved||typeof saved!=='object'||Array.isArray(saved)||Object.entries(saved).some(([k,v])=>!k.startsWith('[')||typeof v!=='boolean'))throw Error();
   }
-  const settings={sheet,doc,scriptSheet},preferences={lang:data.preferences.lang==='en'?'en':'ms'};
+  const settings={sheet,doc,scriptSheet},preferences={lang:data.preferences.lang==='en'?'en':'ms',skyStill:data.preferences.skyStill===true};
   const changes={settings,preferences,checklist:data.checklist??checklist};
   const changed=sheet!==cfg.sheet||doc!==cfg.doc||scriptSheet!==(cfg.scriptSheet||'');
   if(changed)Object.assign(changes,{rows:[],sheetScripts:{},scriptCache:{},scriptTabs:{},sheetSync:0,scriptSheetSync:0,docSync:0});

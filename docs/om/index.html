@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#edf5fc">
+  <meta name="theme-color" content="#079fe9">
   <title>OM Content Tracker</title>
   <link rel="icon" href="logo.png">
   <script>
@@ -23,15 +23,17 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="preload" as="image" href="camera.webp">
+  <link rel="preload" as="image" href="om-island.webp">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="notices.css">
+  <link rel="stylesheet" href="sky.css">
 </head>
 <body>
+  <div class="om-sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <header class="masthead">
     <div class="bar">
       <img class="logo" src="mark.png" width="48" height="48" alt="One Mart">
-      <span class="app-name">OM Content Tracker</span>
+      <span class="app-name" role="img" aria-label="OM Content Tracker"><img width="244" height="24" alt="OM Content Tracker" src="om-title.svg"></span>
       <button type="button" class="icon-button" id="settings-button" data-page="Tetapan" aria-label="Tetapan" aria-haspopup="dialog"></button>
     </div>
   </header>
@@ -42,22 +44,26 @@
   <div id="notice" role="status"></div>
 
   <dialog id="settings-dialog" class="settings-dialog" aria-label="Tetapan">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
     <div id="settings-content"></div>
     <p class="panel-notice" role="status"></p>
   </dialog>
   <dialog id="filter-dialog" aria-labelledby="filter-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
     <section class="dialog-body">
       <h2 id="filter-title"></h2>
       <form id="content-filters"></form>
     </section>
   </dialog>
   <dialog id="calendar-dialog" aria-labelledby="calendar-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
     <section class="dialog-body">
       <h2 id="calendar-title"></h2>
       <div id="calendar"></div>
     </section>
   </dialog>
   <dialog id="script-reader" class="reader-dialog" aria-labelledby="reader-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
     <section class="dialog-body">
       <h2 id="reader-title"></h2>
       <p class="note" id="reader-date"></p>

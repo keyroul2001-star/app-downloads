@@ -1,6 +1,6 @@
-const version='om-ios-1.10.0';
+const version='om-ios-1.11.0';
 const root=self.registration.scope;
-const shell=['amin-merc.webp','notices.css','notices.js','om-27.ics','app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'camera.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'mart-delivery.jpg', 'mart-front.jpg', 'mart-truck.jpg', 'mart.webp', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
+const shell=['amin-merc.webp','notices.css','notices.js','om-27.ics','app.css', 'app.js', 'apple-touch-icon.png', 'body.woff', 'om-studio.webp', 'creator.webp', 'heading.woff', 'icon-512.png', 'index.html', 'ios.js', 'logo.png', 'manifest.webmanifest', 'mark.png', 'om-title.svg', 'om-island.webp', 'om-mazda.webp', 'om-cloud.webp', 'sky.css', 'team.js', 'ui-box.webp', 'ui-calendar.webp', 'ui-filter.webp', 'ui-home.webp', 'ui-paper.webp', 'ui-script.webp', 'ui-settings.webp', 'ui-tick.webp', 'ui-video.webp'];
 const urls=new Set([...shell,'staff.webmanifest'].map(file=>new URL(file,root).href));
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{

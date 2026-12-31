@@ -1,8 +1,8 @@
 {
-  "version": "1.10.0",
-  "versionCode": 35,
-  "apk": "OM-Content-Tracker-1.10.0.apk",
-  "sha256": "05c7335189ccbc68bbacc7f484ba8546e5717d38ebd3e7291f3371b9ba62604d",
-  "size": 1063219,
-  "notes": "Panduan Google Sheets dan peringatan borang OT, cuti dan MC pada 27 haribulan. Benarkan notifikasi untuk menerima peringatan di telefon."
+  "version": "1.11.0",
+  "versionCode": 36,
+  "apk": "OM-Content-Tracker-1.11.0.apk",
+  "sha256": "b30a9080e83cf9ee3480f1c77219fa0df842098da1ec38ead3278e21fbf30fcb",
+  "size": 1272506,
+  "notes": "Tema OneMart Sky 3D dengan pulau terapung, awan bergerak perlahan dan Mazda 3 OneMart. Pilih gerakan Tenang atau Statik di Tetapan \u2192 Paparan."
 }

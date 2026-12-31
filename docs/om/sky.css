@@ -61,15 +61,44 @@ body{isolation:isolate;min-height:100vh}
  background:radial-gradient(ellipse 65.6% 46% at 6.2% 50%,#0461c9ed 0%,#037bd7bc 36%,#038fe322 76%,transparent)
 }
 .island-art{position:relative;pointer-events:none;isolation:isolate;aspect-ratio:6/5;flex:none;margin:auto}
-.island-art img.island-base,.island-art img.island-car{
- image-rendering:auto;height:auto;border-radius:0;object-fit:contain;aspect-ratio:auto;
- -webkit-user-drag:none;user-select:none
+/* 3D cast and vehicle use the same coordinate space as the floating base. */
+.island-art img.island-base{width:100%;height:auto;aspect-ratio:6/5;position:relative;object-fit:contain;border-radius:0}
+.island-art :is(img,canvas){user-select:none;-webkit-user-drag:none;pointer-events:none}
+.island-art img.om-poster,.island-art om-take{
+ display:block;position:absolute;left:4%;width:92%;top:5.7%;height:auto;aspect-ratio:352/208;object-fit:contain;border-radius:0
 }
-.island-art img.island-base{width:100%;aspect-ratio:6/5;position:relative}
-.island-art img.island-car{position:absolute;aspect-ratio:2/1;left:13%;top:47.5%;width:calc(60% * .60);z-index:2}
-.island-art::after{
- content:"";position:absolute;left:13%;top:64.5%;width:36%;height:5.8%;transform:rotate(-4deg);
- background:radial-gradient(ellipse,#242600ba 4%,#39390070 45%,transparent 72%)
+om-take canvas{display:block;width:100%;height:auto}
+.om-playing .om-poster,.island-art:not(.om-playing) om-take canvas{visibility:hidden}
+.om-road{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.om-road img.island-car,.om-road img.island-truck{
+ position:absolute;left:32%;width:36%;top:51.5%;height:auto;object-fit:contain;aspect-ratio:2/1;
+ border-radius:0;filter:drop-shadow(0 2px 1px #1d290d57)
+}
+.om-road img.island-truck{opacity:0;top:49.5%;aspect-ratio:480/264}
+.island-home:has(om-take.offscreen){animation-play-state:paused!important}
+.om-cast{display:inline-flex;align-items:center;flex-shrink:0;--head:32px;vertical-align:middle}
+.om-cast img.om-head{
+ display:block;flex:none;position:relative;width:var(--head);height:var(--head);aspect-ratio:1;
+ border:1.5px solid white;border-radius:50%;background:#fffdf9;object-fit:cover;
+ box-shadow:0 0 0 1px #bdd6ed,0 2px 4px #1445702e;pointer-events:none
+}
+.om-cast .om-head+.om-head{margin-left:calc(var(--head)*-.32)}
+.om-cast:has(.om-head:nth-child(3)){--head:24px}
+.host-heading .om-cast{--head:41px}
+.owner-line{display:flex;align-items:center;gap:7px;max-width:100%;overflow-wrap:anywhere}
+.owner-line .om-cast{--head:27px}
+.owner-line>span:last-child,.host>span:last-child{min-width:0;overflow-wrap:anywhere}
+.item-title .owner-line{font-weight:600;color:#345676;margin-block:3px}
+.shot-copy .owner-line{color:#ecf9ff}
+.host .om-cast{--head:32px}
+.b-host .om-cast{--head:36px}
+@media(max-width:365px){
+ .host-heading .om-cast{--head:36px}
+ .owner-line .om-cast{--head:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ .island-art om-take canvas,.island-art img.island-truck{visibility:hidden}
+ .island-art img.om-poster,.island-art img.island-car{visibility:visible;opacity:1!important;transform:none!important}
 }
 .island-home{grid-row:1;grid-column:2;width:102%;max-width:343px;justify-self:end;margin:0 .5% 0 0}
 .hero-clouds{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}

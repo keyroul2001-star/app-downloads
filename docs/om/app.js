@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.11.0';
+const version='1.12.0';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -588,6 +588,7 @@ function platformAction(kind,label,secondary=false){
  return webApp?`<button class="${name}" type="button" data-ios="${kind}">${label}</button>`
   :`<a class="${name}" href="/${paths[kind]}">${label}</a>`;
 }
+const hostFaces=name=>globalThis.omSky?.faces(name)||'';
 // All variants use one coordinate system. Both subjects stay on the island
 // during the gentle vertical translation. A new render rejoins the same phase.
 function islandArt(variant){
@@ -595,7 +596,7 @@ function islandArt(variant){
  const phase=isHome?Math.round((document.timeline?.currentTime||0)%8000):0;
  return `<div class="island-art island-${variant}" aria-hidden="true" style="--island-phase:-${phase}ms">
   <img class="island-base" src="om-island.webp" width="900" height="750" alt="" draggable="false" decoding="async">
-  <img class="island-car" src="om-mazda.webp" width="440" height="220" alt="" draggable="false" decoding="async">
+  ${globalThis.omSky?.stage(isHome)||''}
  </div>`;
 }
 function sceneMode(){
@@ -621,7 +622,7 @@ function renderSettings(container){
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
  <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
- <label for="ambient">${tr('Gerakan awan dan pulau','Cloud and island motion')}</label>
+ <label for="ambient">${tr('Gerakan awan, watak dan kenderaan','Cloud, character and vehicle motion')}</label>
  <select id="ambient"><option value="calm">${tr('Tenang','Gentle')}</option><option value="still">${tr('Statik','Still')}</option></select>
  <p class="motion-note note">${tr('Gerakan dihentikan jika Kurangkan Gerakan dihidupkan pada peranti.','Motion pauses when Reduce Motion is on for this device.')}</p>`;
  const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada telefon.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>
@@ -878,7 +879,7 @@ function openingLine(row){
 function compactFace(item,grouped){
  const {row,key,state,queued}=item;
  const done=state==='done';
- const extra=!grouped&&row[3]?`<span class="meta">${esc(row[3])}</span>`:'';
+ const extra=!grouped&&row[3]?`<span class="meta owner-line">${hostFaces(row[3])}<span>${esc(row[3])}</span></span>`:'';
  const stateLine=(!row[4]||queued||done||!grouped)?`<span class="card-state ${done?'done':''}">${markLabel(item)}</span>`:'';
  return `<div class="compact face">
   <button type="button" class="item-title" data-detail="${esc(key)}" aria-expanded="false">
@@ -891,7 +892,7 @@ function compactFace(item,grouped){
 function previewFace(item){
  const {row,key,state}=item,done=state==='done';
  const mark=done?tr('Batal siap','Undo shot'):tr('Tanda siap','Mark as shot');
- const meta=page==='Konten'&&row[3]?`<span class="shot-owner layer">${esc(row[3])}</span>`:'';
+ const meta=page==='Konten'&&row[3]?`<span class="shot-owner owner-line layer">${hostFaces(row[3])}<span>${esc(row[3])}</span></span>`:'';
  return `<div class="peek face">
   <button class="shot-copy" type="button" aria-expanded="true" data-detail="${esc(key)}">
    <b class="shot-title layer">${esc(rowTitle(row))}</b>${meta}
@@ -1207,7 +1208,7 @@ function hostGroup(name,items){
  const initial=Array.from(title.trim())[0]?.toUpperCase()||'–';
  return `<section class="host-group">
   <button type="button" data-host-group="${esc(name)}" class="host-heading" aria-expanded="${visible}">
-   <span class="initial" aria-hidden="true">${esc(initial)}</span>
+   ${hostFaces(name)||`<span class="initial" aria-hidden="true">${esc(initial)}</span>`}
    <span class="host-details"><b>${esc(title)}</b><small>${shotCount(items.length)}</small></span>${icon('chevron')}</button>
   ${visible?cards(items,true):''}</section>`;
 }
@@ -1439,7 +1440,7 @@ function availableScripts(){
  if(!source||sheetScripts.sheet!==source.key)return [];
  return rows.flatMap(row=>{
   const item=row[4]&&sheetScripts.items?.[row[4]];
-  return item?[{title:item.title||row[2],date:row[0],text:item.body,note:item.note,id:row[4]}]:[];
+  return item?[{title:item.title||row[2],date:row[0],text:item.body,note:item.note,id:row[4],host:row[3]}]:[];
  });
 }
 function showReader(entry){
@@ -1473,7 +1474,7 @@ function displayScripts(box){
  const date=scriptDate(),term=scriptQuery.trim().toLowerCase(),entries=availableScripts();
  const matches=entries.filter(entry=>entry.date===date&&(!term||
   [entry.title,entry.text,entry.note,entry.id].some(value=>String(value||'').toLowerCase().includes(term))));
- const card=(entry,index)=>`<button class="script-entry" type="button" data-reader-index="${index}" aria-haspopup="dialog">${icon('script')}<strong>${esc(entry.title)}</strong></button>`;
+ const card=(entry,index)=>`<button class="script-entry" type="button" data-reader-index="${index}" aria-haspopup="dialog">${hostFaces(entry.host)||icon('script')}<strong>${esc(entry.title)}</strong></button>`;
  box.innerHTML=matches.slice(0,scriptLimit).map(card).join('')||scriptEmpty(date,entries,term);
  const studio=$('#script-art');
  if(studio)studio.hidden=!matches.length||matches.length>4;

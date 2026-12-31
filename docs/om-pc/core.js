@@ -1,6 +1,6 @@
 'use strict';
 // OM Desktop. Sheets parsing, source revisions, queues, account controls,
-// notices and backup format follow the OM 1.11.0 web client.
+// notices and backup format follow the OM 1.12.0 web client.
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let storageWarning=false,sheetFailed=false,scriptsFailed=false,scriptRequest=0,saveRequest=0;
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -62,7 +62,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.11.0 · Desktop 1';
+const version='1.12.0 · Desktop 2';
 const webApp=true;
 const googleOrigin='https://docs.google.com';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -556,6 +556,7 @@ function platformAction(kind,label,secondary=false){
  const name='action'+(secondary?' secondary':'');
  return `<button class="${name}" type="button" data-pc="${kind}">${label}</button>`;
 }
+const hostFaces=name=>globalThis.omSky?.faces(name)||'';
 // All variants use one coordinate system. Both subjects stay on the island
 // during the gentle vertical translation. A new render rejoins the same phase.
 function islandArt(variant){
@@ -563,7 +564,7 @@ function islandArt(variant){
  const phase=isHome?Math.round((document.timeline?.currentTime||0)%8000):0;
  return `<div class="island-art island-${variant}" aria-hidden="true" style="--island-phase:-${phase}ms">
   <img class="island-base" src="om-island.webp" width="900" height="750" alt="" draggable="false" decoding="async">
-  <img class="island-car" src="om-mazda.webp" width="440" height="220" alt="" draggable="false" decoding="async">
+  ${globalThis.omSky?.stage(isHome)||''}
  </div>`;
 }
 function sceneMode(){
@@ -589,7 +590,7 @@ function renderSettings(container){
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
  <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
- <label for="ambient">${tr('Gerakan awan dan pulau','Cloud and island motion')}</label>
+ <label for="ambient">${tr('Gerakan awan, watak dan kenderaan','Cloud, character and vehicle motion')}</label>
  <select id="ambient"><option value="calm">${tr('Tenang','Gentle')}</option><option value="still">${tr('Statik','Still')}</option></select>
  <p class="motion-note note">${tr('Gerakan dihentikan jika Kurangkan Gerakan dihidupkan pada peranti.','Motion pauses when Reduce Motion is on for this device.')}</p>`;
  const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada PC.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>

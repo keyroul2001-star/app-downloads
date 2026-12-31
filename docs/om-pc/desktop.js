@@ -29,14 +29,14 @@ const iconButton=(cmd,s,g)=>`<button type="button" class="square" data-cmd="${cm
 const installLabel=()=>tr('Pasang di PC','Install app');
 function sample(){
  const examples=[
-  ['Kopi ais tiga lapis','Demonstrasi','Nisa','Macam mana nak bagi kopi nampak tiga lapis?','Tuang gula melaka ke dalam gelas. Masukkan ais, kemudian susu segar. Akhir sekali, tuang kopi perlahan-lahan di atas ais.','Simpan resipi ni untuk minum petang nanti.'],
-  ['Cabaran bakul RM20','Interaksi','Adam','Dengan dua puluh ringgit, apa yang korang akan pilih?','Beri peserta masa seminit untuk isi bakul. Tunjuk setiap pilihan dan semak jumlahnya di kaunter.','Korang pula nak pilih apa?'],
-  ['Tip simpan sayur segar','Tip dapur','Mira','Baru beli semalam, hari ni sayur dah layu?','Tunjuk cara mengasingkan daun yang rosak. Lap lebihan air dan susun sayur dalam bekas beralas tisu.','Cuba masa kemas barang dapur nanti.'],
-  ['Pilihan snek waktu petang','Ulasan','Nisa','Team rangup atau team lembut?','Buka dua jenis biskut. Rakam tekstur setiap satu dari dekat dan buat perbandingan rasa.','Komen snek kegemaran korang.'],
-  ['Di sebalik tabir OneMart','Vlog','Dani','Apa yang berlaku sebelum kedai dibuka?','Rakam susunan stok baharu, semak tanda harga dan tunjuk persediaan kaunter.','Ikut kami untuk tengok rutin pasukan seterusnya.'],
-  ['Kenali buah tempatan','Temu bual','Mira','Boleh teka buah ni dengan mata tertutup?','Beri tiga petunjuk dan rakam reaksi peserta sebelum tunjuk jawapannya.','Berapa banyak yang korang teka betul?'],
-  ['Menu sarapan lima minit','Demonstrasi','Adam','Nak sarapan cepat sebelum masuk kerja?','Sapukan mentega kacang pada roti bakar, tambah hirisan pisang dan potong dua.','Simpan idea ni untuk pagi esok.'],
-  ['Pilihan barang dapur minggu ini','Vlog','Dani','Apa yang patut kita tambah dalam senarai dapur?','Ambil bakul dan cari tiga bahan yang boleh digunakan untuk beberapa menu.','Kongsi menu pilihan korang.']
+  ['Kopi ais tiga lapis','Demonstrasi','Fairuz','Macam mana nak bagi kopi nampak tiga lapis?','Tuang gula melaka ke dalam gelas. Masukkan ais, kemudian susu segar. Akhir sekali, tuang kopi perlahan-lahan di atas ais.','Simpan resipi ni untuk minum petang nanti.'],
+  ['Cabaran bakul RM20','Interaksi','Asraf','Dengan dua puluh ringgit, apa yang korang akan pilih?','Beri peserta masa seminit untuk isi bakul. Tunjuk setiap pilihan dan semak jumlahnya di kaunter.','Korang pula nak pilih apa?'],
+  ['Tip simpan sayur segar','Tip dapur','Mimi','Baru beli semalam, hari ni sayur dah layu?','Tunjuk cara mengasingkan daun yang rosak. Lap lebihan air dan susun sayur dalam bekas beralas tisu.','Cuba masa kemas barang dapur nanti.'],
+  ['Pilihan snek waktu petang','Ulasan','Fairuz','Team rangup atau team lembut?','Buka dua jenis biskut. Rakam tekstur setiap satu dari dekat dan buat perbandingan rasa.','Komen snek kegemaran korang.'],
+  ['Di sebalik tabir OneMart','Vlog','Amin','Apa yang berlaku sebelum kedai dibuka?','Rakam susunan stok baharu, semak tanda harga dan tunjuk persediaan kaunter.','Ikut kami untuk tengok rutin pasukan seterusnya.'],
+  ['Kenali buah tempatan','Temu bual','Mimi','Boleh teka buah ni dengan mata tertutup?','Beri tiga petunjuk dan rakam reaksi peserta sebelum tunjuk jawapannya.','Berapa banyak yang korang teka betul?'],
+  ['Menu sarapan lima minit','Demonstrasi','Asraf','Nak sarapan cepat sebelum masuk kerja?','Sapukan mentega kacang pada roti bakar, tambah hirisan pisang dan potong dua.','Simpan idea ni untuk pagi esok.'],
+  ['Pilihan barang dapur minggu ini','Vlog','Amin','Apa yang patut kita tambah dalam senarai dapur?','Ambil bakul dan cari tiga bahan yang boleh digunakan untuk beberapa menu.','Kongsi menu pilihan korang.']
  ];
  cfg={sheet:'https://docs.google.com/spreadsheets/d/OM_DEMO_OFFLINE_1/edit#gid=0',scriptSheet:'https://docs.google.com/spreadsheets/d/OM_DEMO_OFFLINE_1/edit#gid=1'};
  rows=[];sheetScripts={sheet:scriptSource().key,items:{}};
@@ -117,7 +117,7 @@ function landing(){
       <div class="join-actions"><button ${locked?'hidden':''} data-open="sources">${icon('sheets')}${sheet}${icon('right')}</button>
       <a href="?demo">${icon('play')}${tr('Cuba demo','Try demo')}${icon('right')}</a></div>`}
    </section></div>
-  <footer>${icon('pc')} OM Desktop &nbsp; · &nbsp; 1.11.0</footer>`;
+  <footer>${icon('pc')} OM Desktop &nbsp; · &nbsp; 1.12.0</footer>`;
  if(account&&cloud)bindTeam();
  if(account&&!cloud)$('#welcome .connect').insertAdjacentHTML('beforeend','<p role="alert">'+tr('Sync gagal dimuatkan. Muat semula laman.','Could not load sync. Reload this page.')+'</p>');
  const form=$('#invitation');
@@ -223,7 +223,7 @@ function hostChip(name){
  if(!name)return '—';
  const v=Array.from(name.trim());
  const idx=v.reduce((n,c)=>n+c.codePointAt(0),0)%6;
- return `<span class="host"><i class="color-${idx}">${esc(v[0]?.toUpperCase()||'–')}</i><span>${esc(name)}</span></span>`;
+ return `<span class="host">${hostFaces(name)||`<i class="color-${idx}">${esc(v[0]?.toUpperCase()||'–')}</i>`}<span>${esc(name)}</span></span>`;
 }
 function statusControl(item){
  const done=item.state==='done',key=item.key,disabled=!item.row[4];
@@ -293,7 +293,7 @@ function renderDetail(){
   `<div class="missing"><img src="om-studio.webp" width="170" height="113" alt=""><p>${row[4]?tr('Skrip belum tersedia untuk ID ini.','No script for this ID yet.'):tr('Semak Content ID pada jadual.','Check the Content ID in your schedule.')}</p>${jump}</div>`;
  const pos=el.scrollTop,changed=focusKey!==item.key;
  putHTML(el,`<div class="detail-head"><span>${faceIcon('script')} ${tr('Pratonton skrip','Script preview')}</span>${iconButton('close',tr('Tutup','Close'),'close')}</div>
-  <h2 id="detail-title">${esc(heading)}</h2><p class="metadata">${meta}</p>${text}
+  <h2 id="detail-title">${esc(heading)}</h2><p class="metadata owner-line">${hostFaces(row[3])}<span>${meta}</span></p>${text}
   ${doc?'':`<div class="detail-foot"><b>${tr('Status shoot','Shoot status')}</b>${statusControl(item)}</div>`}`);
  el.scrollTop=changed?0:pos;
  if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.1,transform:'perspective(900px) translateX(12px) rotateY(-5deg)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});

@@ -53,7 +53,7 @@ function boardLine(item,mode){
  const meta=mode==='scripts'?[row[4],row[3]]:mode==='daily'?[row[1],row[4]]:[row[1],row[3],row[4]];
  const active=deskState.selected===key;
  const titleButton=`<button class="b-topic" data-b-key="${esc(key)}" data-from="${mode}" aria-pressed="${active}" aria-label="${esc([title,row[4]].filter(Boolean).join(' · '))}">
-   ${mode==='scripts'?`<span class="doc-icon">${icon('script')}</span>`:''}
+   ${mode==='daily'?'':hostFaces(row[3])||(mode==='scripts'?`<span class="doc-icon">${icon('script')}</span>`:'')}
    <span class="b-title"><strong>${esc(title)}</strong><small>${meta.filter(Boolean).map(esc).join(' · ')}</small></span>
    ${mode==='scripts'?icon('right'):''}</button>`;
  return `<div class="b-line ${active?'chosen':''}">${titleButton}${mode==='scripts'?'':statusControl(item)}</div>`;
@@ -150,7 +150,7 @@ function drawScripts(updateInputs=true){
  const title=entry?.title||row[2],other=row[5]&&validDoc(row[5])?`<a class="action" target="_blank" rel="noopener noreferrer" href="${esc(row[5])}">${tr('Buka dokumen','Open document')}</a>`:'';
  const text=entry?`<div class="detail-actions"><button data-cmd="copy">${icon('copy')}${tr('Salin','Copy')}</button><button data-cmd="expand">${icon('expand')}${tr('Skrip penuh','Full script')}</button></div>
  <article class="body-text" tabindex="0">${esc(entry.text)}</article>${entry.note?`<section class="remarks"><strong>${tr('Nota','Notes')}</strong><p>${esc(entry.note)}</p></section>`:''}`:blankBoard(row[4]?tr('Skrip belum tersedia untuk ID ini.','No script for this ID yet.'):tr('Semak Content ID pada jadual.','Check the Content ID in your schedule.'),other);
- putHTML(body,`<div class="b-reading"><h3>${esc(title)}</h3><p class="metadata">${[row[4],row[3],row[1]].filter(Boolean).map(esc).join(' · ')}</p>${text}
+ putHTML(body,`<div class="b-reading"><h3>${esc(title)}</h3><p class="metadata owner-line">${hostFaces(row[3])}<span>${[row[4],row[3],row[1]].filter(Boolean).map(esc).join(' · ')}</span></p>${text}
  ${doc?'':`<div class="detail-foot"><b>${tr('Status shoot','Shoot status')}</b>${statusControl(match)}</div>`}</div>`);
 }
 

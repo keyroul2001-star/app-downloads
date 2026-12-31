@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="488" height="48" viewBox="-1 -1 105 10.5">
+  <title>OM Content Tracker</title>
+  <defs>
+    <!-- Block lettering with open counters for small screens. -->
+    <path id="O" fill-rule="evenodd" d="M1 0H5V1H6V6H5V7H1V6H0V1H1ZM1.8 1.6V5.4H4.2V1.6Z"/>
+    <path id="M" d="M0 7V0H2V1.3H3V2.6H4V1.3H5V0H7V7H5.3V3H4.3V4.7H2.7V3H1.7V7Z"/>
+    <path id="C" d="M1 0H6V1.6H1.8V5.4H6V7H1V6H0V1H1Z"/>
+    <path id="o" fill-rule="evenodd" d="M1 1.6H4.5V2.5H5.4V6.1H4.5V7H1V6.1H0V2.5H1ZM1.6 3V5.6H3.8V3Z"/>
+    <path id="n" d="M0 7V1.6H4.5V2.5H5.4V7H3.7V3H1.7V7Z"/>
+    <path id="t" d="M1 0H2.6V1.6H4.4V3H2.6V5.6H4.4V7H1.8V6.2H1V3H0V1.6H1Z"/>
+    <path id="e" fill-rule="evenodd" d="M.9 1.6H4.5V2.45H5.4V4.95H1.6V5.8H5.2V7H.9V6.2H0V2.5H.9ZM1.6 2.8V3.8H3.9V2.8Z"/>
+    <path id="T" d="M0 0H6V1.65H3.9V7H2.1V1.65H0Z"/>
+    <path id="r" d="M0 7V1.6H1.65V2.45H2.55V1.6H4.4V3.1H2.55V4H1.65V7Z"/>
+    <path id="a" fill-rule="evenodd" d="M.6 1.6H4.5V2.45H5.4V7H.9V6.2H0V4.3H.9V3.6H3.8V2.85H.6ZM1.6 4.8V5.8H3.8V4.8Z"/>
+    <path id="c" d="M1 1.6H4.9V3H1.65V5.6H4.9V7H1V6.1H0V2.5H1Z"/>
+    <path id="k" d="M0 0H1.65V3.65H2.35V2.65H3.35V1.6H5.3V2.8H4.35V3.75H3.5V4.85H4.4V5.75H5.35V7H3.35V5.95H2.35V5H1.65V7H0Z"/>
+    <g id="brand">
+      <use xlink:href="#O"/><use xlink:href="#M" x="7"/>
+      <use xlink:href="#C" x="17.5"/><use xlink:href="#o" x="24.25"/><use xlink:href="#n" x="30.5"/><use xlink:href="#t" x="36.7"/>
+      <use xlink:href="#e" x="41.9"/><use xlink:href="#n" x="48.1"/><use xlink:href="#t" x="54.3"/>
+      <use xlink:href="#T" x="62"/><use xlink:href="#r" x="68.75"/><use xlink:href="#a" x="74"/><use xlink:href="#c" x="80.2"/>
+      <use xlink:href="#k" x="85.95"/><use xlink:href="#e" x="92.1"/><use xlink:href="#r" x="98.3"/>
+    </g>
+  </defs>
+  <use xlink:href="#brand" y="1.35" fill="#034184" stroke="#034184" stroke-width=".32"/>
+  <use xlink:href="#brand" y=".83" fill="#357bd1" stroke="#357bd1" stroke-width=".28"/>
+  <use xlink:href="#brand" y=".42" fill="#acd3ff"/>
+  <use xlink:href="#brand" fill="#fffefa" stroke="#fffefa" stroke-width=".085"/>
+</svg>

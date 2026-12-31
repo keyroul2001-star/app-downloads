@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ms" data-platform="desktop" data-ambient="calm" data-scene="home">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0766d8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>OM Content Tracker · Desktop</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="logo.png">
+  <link rel="preload" as="font" type="font/woff" href="heading.woff" crossorigin>
+  <link rel="preload" as="image" href="om-island.webp">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="notices.css">
+  <link rel="stylesheet" href="sky.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="launch.js"></script>
+</head>
+<body>
+  <div id="start" role="status"><img src="mark.png" width="52" height="52" alt="">OM Content Tracker
+    <noscript>Aktifkan JavaScript untuk membuka OM.</noscript></div>
+  <div id="welcome" hidden></div>
+  <main id="board" hidden>
+    <header id="board-top"></header>
+    <div id="board-flags"></div>
+    <nav id="board-jump" aria-label="Panel"></nav>
+    <div id="columns">
+      <section class="pane" id="plan" aria-labelledby="plan-title">
+        <div id="plan-head"></div>
+        <div id="plan-filter"></div>
+        <div class="pane-scroll" id="plan-body"></div>
+      </section>
+      <section class="pane" id="daily" aria-labelledby="daily-title">
+        <div id="daily-head"></div>
+        <div id="daily-hero"></div>
+        <div id="daily-filter"></div>
+        <div class="pane-scroll" id="daily-body"></div>
+      </section>
+      <section class="pane" id="scripts-pane" aria-labelledby="scripts-title">
+        <div id="scripts-head"></div>
+        <div id="scripts-filter"></div>
+        <div class="pane-scroll" id="scripts-body"></div>
+      </section>
+    </div>
+  </main>
+  <div id="workspace" hidden>
+    <aside id="rail">
+      <div class="brand"><img src="mark.png" width="44" height="44" alt=""><span><strong>OneMart</strong>Content Tracker</span></div>
+      <nav id="sections" aria-label="Menu utama"></nav>
+      <div id="mini"></div>
+      <div id="utilities"></div>
+      <div id="profile"></div>
+    </aside>
+    <main id="desk">
+      <div id="toolbar"></div>
+      <div id="team-banner" role="status"></div>
+      <div id="health" role="status"></div>
+      <div id="summary"></div>
+      <div id="split">
+        <section id="panel" aria-labelledby="list-title">
+          <div id="tools"></div>
+          <div id="results"></div>
+        </section>
+        <aside id="detail" aria-labelledby="detail-title" hidden></aside>
+      </div>
+    </main>
+  </div>
+  <div id="notice" role="status"></div>
+  <dialog id="settings-dialog" class="settings-dialog" aria-label="Tetapan">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
+    <div id="settings-content"></div>
+    <p class="panel-notice" role="status"></p>
+  </dialog>
+  <dialog id="calendar-dialog" aria-labelledby="calendar-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
+    <section class="dialog-body">
+      <h2 id="calendar-title">Pilih tarikh</h2>
+      <div id="calendar"></div>
+    </section>
+  </dialog>
+  <dialog id="script-reader" class="reader-dialog" aria-labelledby="reader-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
+    <section class="dialog-body">
+      <h2 id="reader-title"></h2>
+      <p id="reader-date"></p>
+      <article id="reader-body" tabindex="0"></article>
+      <p class="reader-note" id="reader-note"></p>
+      <a class="action secondary" id="reader-source" target="_blank" rel="noopener noreferrer" hidden></a>
+      <div id="read-tools"></div>
+    </section>
+  </dialog>
+  <dialog id="update-dialog" aria-labelledby="update-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
+    <section class="dialog-body update-body">
+      <img src="logo.png" width="52" height="52" alt="">
+      <h2 id="update-title"></h2><p id="update-text"></p>
+      <button type="button" class="action" id="update-apply"></button>
+    </section>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <form method="dialog" class="dismiss"><button type="submit" aria-label="Tutup">×</button></form>
+    <section class="dialog-body"><h2 id="help-title"></h2><div id="help-body"></div></section>
+  </dialog>
+</body>
+</html>

@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.12.0';
+const version='1.12.1';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -595,7 +595,7 @@ function islandArt(variant){
  const isHome=variant==='home';
  const phase=isHome?Math.round((document.timeline?.currentTime||0)%8000):0;
  return `<div class="island-art island-${variant}" aria-hidden="true" style="--island-phase:-${phase}ms">
-  <img class="island-base" src="om-island.webp" width="900" height="750" alt="" draggable="false" decoding="async">
+  <img class="island-base" src="om-island.webp" width="1120" height="896" alt="" draggable="false" decoding="async">
   ${globalThis.omSky?.stage(isHome)||''}
  </div>`;
 }

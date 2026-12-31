@@ -49,8 +49,7 @@ body{isolation:isolate;min-height:100vh}
 .week-strip button[aria-current=date],.calendar-grid button[aria-pressed=true],.initial,.action:not(.secondary){
  background:var(--ocean);color:#fff;box-shadow:var(--gloss);border:1px solid #1684e2;text-shadow:0 1px 1px #034ca5
 }
-/* Home. The island's footprint is 61.2% of the full screen. The original
-   car occupied ~60% of that width. Render at 60% of its previous size. */
+/* Reserve a stable column for the island and a separate one for progress. */
 .home-card{
  position:relative;display:grid;isolation:isolate;grid-template-columns:40% 60%;
  margin:0 -11px;padding:10px 0 9px;align-items:center;aspect-ratio:auto;
@@ -60,21 +59,23 @@ body{isolation:isolate;min-height:100vh}
  content:"";position:absolute;inset:-50% 0 -42%;z-index:-2;pointer-events:none;
  background:radial-gradient(ellipse 65.6% 46% at 6.2% 50%,#0461c9ed 0%,#037bd7bc 36%,#038fe322 76%,transparent)
 }
-.island-art{position:relative;pointer-events:none;isolation:isolate;aspect-ratio:6/5;flex:none;margin:auto}
-/* 3D cast and vehicle use the same coordinate space as the floating base. */
-.island-art img.island-base{width:100%;height:auto;aspect-ratio:6/5;position:relative;object-fit:contain;border-radius:0}
+.island-art{position:relative;pointer-events:none;isolation:isolate;aspect-ratio:5/4;flex:none;margin:auto}
+.island-art img.island-base{display:block;width:100%;height:auto;aspect-ratio:5/4;position:relative;object-fit:contain;border-radius:0}
 .island-art :is(img,canvas){user-select:none;-webkit-user-drag:none;pointer-events:none}
+/* Shop roof to ground is 606 units. On the lawn the cast is 234–253 units tall. */
 .island-art img.om-poster,.island-art om-take{
- display:block;position:absolute;left:4%;width:92%;top:5.7%;height:auto;aspect-ratio:352/208;object-fit:contain;border-radius:0
+ display:block;position:absolute;left:30%;width:40%;top:34.8%;height:auto;aspect-ratio:360/198;object-fit:contain;border-radius:0
 }
 om-take canvas{display:block;width:100%;height:auto}
-.om-playing .om-poster,.island-art:not(.om-playing) om-take canvas{visibility:hidden}
+.om-playing .om-poster,.island-art:not(.om-playing) :is(om-take,.om-road) canvas{visibility:hidden}
 .om-road{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.om-road canvas{display:block;position:absolute;left:0;top:59.18%;width:100%;height:21.39%}
 .om-road img.island-car,.om-road img.island-truck{
- position:absolute;left:32%;width:36%;top:51.5%;height:auto;object-fit:contain;aspect-ratio:2/1;
- border-radius:0;filter:drop-shadow(0 2px 1px #1d290d57)
+ position:absolute;left:41%;width:18%;top:66.82%;height:auto;object-fit:contain;aspect-ratio:2/1;
+ border-radius:0;filter:drop-shadow(0 1px 1px #1d290d5c)
 }
-.om-road img.island-truck{opacity:0;top:49.5%;aspect-ratio:480/264}
+.om-playing img.island-car,.om-road img.island-truck{opacity:0}
+.om-road img.island-truck{left:40.75%;width:18.5%;top:61.97%;aspect-ratio:480/264}
 .island-home:has(om-take.offscreen){animation-play-state:paused!important}
 .om-cast{display:inline-flex;align-items:center;flex-shrink:0;--head:32px;vertical-align:middle}
 .om-cast img.om-head{
@@ -97,7 +98,7 @@ om-take canvas{display:block;width:100%;height:auto}
  .owner-line .om-cast{--head:24px}
 }
 @media(prefers-reduced-motion:reduce){
- .island-art om-take canvas,.island-art img.island-truck{visibility:hidden}
+ .island-art :is(om-take,.om-road) canvas,.island-art img.island-truck{visibility:hidden}
  .island-art img.om-poster,.island-art img.island-car{visibility:visible;opacity:1!important;transform:none!important}
 }
 .island-home{grid-row:1;grid-column:2;width:102%;max-width:343px;justify-self:end;margin:0 .5% 0 0}

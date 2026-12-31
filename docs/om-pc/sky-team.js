@@ -13,7 +13,7 @@
   ).join('')}</span>`;
  }
  function stage(home){
-  return `<img class="om-poster" src="om-duo.webp" alt="" width="352" height="208" decoding="async" draggable="false">
+  return `<img class="om-poster" src="om-duo.webp" alt="" width="360" height="198" decoding="async" draggable="false">
   <span class="om-road"><img class="island-car" src="om-mazda.webp" width="440" height="220" alt="" decoding="async" draggable="false">
   ${home?'<img class="island-truck" src="om-truck.webp" width="480" height="264" alt="" decoding="async" draggable="false">':''}</span>
   ${home?'<om-take></om-take>':''}`;
@@ -23,9 +23,9 @@
  if(!globalThis.customElements||!globalThis.IntersectionObserver||!globalThis.matchMedia)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const sheets=new Map(),visible=new Set();
- const W=352,H=208,period=10800,interval=period/240;
+ const W=360,H=198,period=10800,interval=period/240;
  let current=null,frameId=0,time=0,prev=null,waiting=null;
- // At most two decoded 1408x1248 sheets (13.4 MiB). Only start the next
+ // At most two decoded 1440x1188 sheets (13.1 MiB). Only start the next
  // decode after the first one is usable. Never stall a task list for the film.
  function getSheet(i){
   let data=sheets.get(i);
@@ -35,7 +35,7 @@
   data={img,ready:false};
   sheets.set(i,data);
   const success=()=>{
-   if(data.ready||sheets.get(i)!==data)return;
+   if(data.failed||data.ready||sheets.get(i)!==data)return;
    if(img.naturalWidth!==W*4||img.naturalHeight!==H*6){failed();return;}
    data.ready=true;
    if(i===waiting){waiting=null;schedule();}
@@ -92,7 +92,7 @@
   // Keep the flash small and local to the phone. One pulse per photo.
   const flash=Math.max(0,1-Math.abs(t-24)/4);
   if(flash){
-   c.save();c.translate(214,72);c.globalAlpha=flash;
+   c.save();c.translate(231,86);c.globalAlpha=flash;
    const glow=c.createRadialGradient(0,0,0,0,0,43);
    glow.addColorStop(0,'white');glow.addColorStop(.26,'#fffbd6ee');glow.addColorStop(1,'#fffbdd00');
    c.fillStyle=glow;c.fillRect(-43,-43,86,86);
@@ -105,7 +105,7 @@
   }
   if(frame>=6&&frame<40){
    const v=(frame-6)/34;
-   c.save();c.translate(39+12*v,84-48*v);c.rotate(-.19);
+   c.save();c.translate(26+12*v,90-54*v);c.rotate(-.19);
    const s=Math.min(1,v*5)*(1+.1*Math.sin(v*12));
    c.scale(s,s);c.globalAlpha=Math.min(1,(1-v)*4);
    c.beginPath();c.moveTo(0,10);c.bezierCurveTo(-23,-3,-8,-17,0,-7);c.bezierCurveTo(9,-17,22,-3,0,10);
@@ -114,16 +114,102 @@
    c.fillStyle=g;c.fill();c.fillStyle='white';c.beginPath();c.arc(-6,-6,1.8,0,7);c.fill();c.restore();
   }
  }
- // Car heads left, truck heads right. Clear the path for the hand-off.
- function drive(el,t,sign){
-  const x=Math.max(-1,Math.min(1,t<56?(t-14)/25:(t-119)/26));
-  const dx=t<56?Math.max(0,x):Math.min(0,x);
-  const shift=sign*dx*Math.abs(dx);
-  const opacity=Math.max(0,Math.min(1,(1-Math.abs(shift))*1.95));
-  if(el._shift===shift)return;
-  el._shift=shift;
-  el.style.opacity=opacity;
-  el.style.transform='translate3d('+(shift*190)+'%,0,0)';
+ // All distances use the 1402 x 1122 island artwork. The canvas only spans
+ // the 240 units containing the roadway. Clip at the front lip of each tunnel.
+ function roadPose(frame){
+  const phase=(frame+38)%240,truck=phase>=120,u=(phase%120)/120;
+  const direction=truck?1:-1,angle=2*Math.PI*u;
+  // Integrate a positive speed curve. Slow near the storefront without
+  // reversing, then pull away. Both end points lie behind the tunnel walls.
+  const progress=u+.92*Math.sin(angle)/(2*Math.PI);
+  const x=701+direction*1550*(progress-.5);
+  const verge=Math.min(1,Math.max(0,(Math.abs(x-701)-360)/225));
+  const entry=verge*verge*(3-2*verge);
+  const w=(truck?259:252)*(1-(truck?.204:.116)*entry);
+  const height=w*(truck?264/480:.5);
+  const y=truck?838+16*entry:876-12*entry;
+  const brake=Math.max(0,Math.sin(angle));
+  const speed=1+.92*Math.cos(angle);
+  return {x,y,w,height,truck,brake,speed,
+   pitch:direction*(.008*Math.sin(angle)+.002*speed*Math.sin(.036*x)),
+   distance:direction*1550*progress};
+ }
+ function wheel(c,img,x,y,rx,ry,r,distance){
+  // Spin the rim about its axle in the wheel's perspective ellipse.
+  c.save();c.translate(x,y);c.scale(rx,ry);c.beginPath();
+  c.arc(0,0,1,0,2*Math.PI);c.clip();c.rotate(distance/r);
+  c.drawImage(img,x-rx,y-ry,2*rx,2*ry,-1,-1,2,2);
+  c.restore();
+ }
+ function cab(c,truck){
+  // A small, tinted profile and hands behind the side window.
+  c.save();
+  if(truck){
+   c.beginPath();c.moveTo(315,75);c.lineTo(359,73);c.lineTo(376,116);c.lineTo(315,111);c.closePath();
+   c.clip();c.translate(335,91);
+  }else{
+   c.beginPath();c.moveTo(254,80);c.lineTo(284,45);c.lineTo(299,39);c.lineTo(313,75);c.closePath();
+   c.clip();c.translate(296,57);c.scale(-.84,.84);
+  }
+  c.globalAlpha=truck?.70:.52;
+  c.fillStyle='#12233d';c.beginPath();c.ellipse(-2,1,11,13,0,0,7);c.fill();
+  c.beginPath();c.ellipse(-6,22,17,14,-.1,0,7);c.fill();
+  c.fillStyle='#af8e82';c.beginPath();c.ellipse(2,3,7.5,9,-.12,0,7);c.fill();
+  c.fillStyle='#192338';c.beginPath();c.ellipse(-1,-5,11,6,-.12,0,7);c.fill();
+  c.strokeStyle='#13233d';c.lineWidth=4;c.beginPath();c.moveTo(15,27);c.lineTo(24,12);c.stroke();
+  c.strokeStyle='#46668c';c.lineWidth=6;c.beginPath();c.moveTo(-2,16);c.lineTo(18,15);c.stroke();
+  c.fillStyle='#d9ae90';c.beginPath();c.arc(20,15,3.2,0,7);c.fill();c.restore();
+ }
+ function lamp(c,x,y,r,level,red){
+  c.save();c.translate(x,y);c.scale(1,.76);c.globalAlpha=level;
+  const light=c.createRadialGradient(0,0,0,0,0,r);
+  light.addColorStop(0,red?'#ffdc81':'white');
+  light.addColorStop(.28,red?'#ff3021':'#fffbd1d9');
+  light.addColorStop(1,red?'#ff110000':'#ffecac00');
+  c.fillStyle=light;c.fillRect(-r,-r,r*2,r*2);c.restore();
+ }
+ function paintRoad(c,car,van,f){
+  const p=roadPose(f),img=p.truck?van:car;
+  const {width,height}=c.canvas;
+  c.clearRect(0,0,width,height);
+  if(!img?.naturalWidth)return;
+  c.save();
+  c.scale(width/1402,height/240);c.translate(0,-664);
+  c.beginPath();
+  c.moveTo(89,879);c.bezierCurveTo(84,771,99,738,140,732);
+  c.lineTo(179,666);c.lineTo(1223,666);c.lineTo(1262,732);
+  c.bezierCurveTo(1303,738,1318,771,1313,879);
+  c.quadraticCurveTo(700,904,89,879);c.closePath();c.clip();
+  c.save();c.translate(p.x,p.y-8);c.scale(p.w*.56,15);
+  const shadow=c.createRadialGradient(0,0,0,0,0,1);
+  shadow.addColorStop(0,'rgba(9,10,24,.68)');shadow.addColorStop(.64,'rgba(9,10,24,.45)');
+  shadow.addColorStop(1,'rgba(9,10,24,0)');c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore();
+  c.translate(p.x,p.y);c.rotate(p.pitch);
+  const scale=p.w/img.naturalWidth;
+  c.scale(scale,scale);c.translate(-img.naturalWidth/2,-img.naturalHeight);
+  c.drawImage(img,0,0);cab(c,p.truck);
+  // Measure travel in the same units as the tyre radius. The angle is not
+  // accumulated across frames, so the wheels stay in sync after a pause.
+  const distance=p.distance*img.naturalWidth/(p.truck?259:252);
+  if(p.truck){
+   wheel(c,img,87,219,19,23,40,distance);
+   wheel(c,img,320,224,21,24,40,distance);
+   lamp(c,407,182,25,.66,false);lamp(c,22,181,20,.16+.83*p.brake,true);
+  }else{
+   wheel(c,img,230,161,20,33,45,distance);
+   wheel(c,img,404,144,15,28,38,distance);
+   lamp(c,169,120,31,.65,false);lamp(c,28,117,16,.44,false);
+   lamp(c,406,82,23,.08+.92*p.brake,true);
+  }
+  c.restore();
+  // Ambient shade at the two mouths applies to the vehicle only.
+  if(p.x<362||p.x>1040){
+   c.save();c.globalCompositeOperation='source-atop';
+   const shade=c.createLinearGradient(0,0,width,0);
+   for(const [s,a] of [[0,.95],[.065,.86],[.117,.38],[.17,0],[.83,0],[.883,.38],[.935,.86],[1,.95]])
+    shade.addColorStop(s,'rgba(24,17,25,'+a+')');
+   c.fillStyle=shade;c.fillRect(0,0,width,height);c.restore();
+  }
  }
  const observer=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
@@ -145,7 +231,14 @@
    const art=this.parentElement;
    this.car=art.querySelector('.island-car');
    this.truck=art.querySelector('.island-truck');
-   if(this.car&&this.truck&&this.ctx)observer.observe(this);
+   const strip=art.querySelector('.om-road');
+   if(!strip||!this.car||!this.truck||!this.ctx)return;
+   this.road=strip.querySelector('canvas')||document.createElement('canvas');
+   this.road.width=1120;this.road.height=192;
+   this.lane=this.road.getContext('2d');
+   if(!this.lane)return;
+   if(!this.road.parentElement)strip.append(this.road);
+   observer.observe(this);
   }
   disconnectedCallback(){
    observer.unobserve(this);visible.delete(this);
@@ -153,9 +246,7 @@
   }
   reset(){
    this.parentElement?.classList.remove('om-playing');this.last=-1;
-   for(const vehicle of [this.car,this.truck])if(vehicle){
-    vehicle.style.removeProperty('transform');vehicle.style.removeProperty('opacity');vehicle._shift=null;
-   }
+   this.lane?.clearRect(0,0,this.road.width,this.road.height);
   }
   draw(img,f){
    const c=this.ctx;
@@ -166,10 +257,7 @@
    this.parentElement.classList.add('om-playing');
   }
   drive(f){
-   const first=f<120,t=f%120;
-   const active=first?this.car:this.truck,other=first?this.truck:this.car;
-   if(t<56){drive(active,t,first?-1:1);drive(other,56,first?1:-1);}
-   else{drive(active,56,first?-1:1);drive(other,t,first?1:-1);}
+   paintRoad(this.lane,this.car,this.truck,f);
   }
  }
  customElements.define('om-take',Take);

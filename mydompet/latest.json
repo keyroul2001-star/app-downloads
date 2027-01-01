@@ -1,9 +1,9 @@
 {
-  "version": "1.4.2",
-  "versionCode": 14,
-  "apk": "MyDompet-1.4.2.apk",
-  "sha256": "edf471eaff64098e748c0e58d289827a872bfe893e03a0a1adbcf539a4f5c0fd",
-  "size": 370942,
-  "notes": "Ikon 3D pada lima tab kini sama saiz dan berada di tengah bingkai. Label kekal sejajar apabila bertukar tab, termasuk pada skrin kecil.",
-  "notes_en": "All five navigation icons now share the same size and sit in the center of their tiles. Labels stay aligned when switching tabs, including on narrow screens."
+  "version": "1.5.0",
+  "versionCode": 15,
+  "apk": "MyDompet-1.5.0.apk",
+  "sha256": "564d0dd1d6a43a486f2a080943cfc7dd3af290aec1279b6374442a119a7e7721",
+  "size": 379134,
+  "notes": "Muat turun penyata PDF bulanan di Komitmen. Tekan nama untuk melihat butiran atau pilih Edit untuk membatalkan rekod bayaran. Petak akaun di Ringkasan kini lebih kecil.",
+  "notes_en": "Download a monthly PDF in Commitments. Tap a name to see details or choose Edit to undo an individual payment. Account tiles in Overview are more compact."
 }

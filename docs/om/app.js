@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.12.2';
+const version='1.13.1';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -621,9 +621,9 @@ function renderSettings(container){
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
  <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
- <label for="ambient">${tr('Gerakan awan, watak dan kenderaan','Cloud, character and vehicle motion')}</label>
+ <label for="ambient">${tr('Gerakan intro, awan dan pulau','Intro, cloud and island motion')}</label>
  <select id="ambient"><option value="calm">${tr('Tenang','Gentle')}</option><option value="still">${tr('Statik','Still')}</option></select>
- <p class="motion-note note">${tr('Gerakan dihentikan jika Kurangkan Gerakan dihidupkan pada peranti.','Motion pauses when Reduce Motion is on for this device.')}</p>`;
+ <p class="motion-note note">${tr('Ketik intro untuk langkau. Pilih Statik atau aktifkan Kurangkan Gerakan pada peranti untuk mematikan intro dan animasi latar.','Tap to skip the intro. Choose Still or enable Reduce Motion on your device to turn off the intro and background motion.')}</p>`;
  const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada telefon.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>
  ${platformAction('backup',tr('Eksport sandaran','Export backup'))}
  ${platformAction('restore',tr('Pulihkan sandaran','Restore backup'),true)}`;
@@ -1217,13 +1217,14 @@ function renderHome(container,daily,date){
  const pct=daily.length?Math.round(done*100/daily.length):0;
  const title=daily.length?(left?tr('Baki '+left+' video',left+(left===1?' video left':' videos left')):tr('Semua siap','All done')):tr('Tiada video','No videos');
  const subtitle=daily.length?tr(done+' daripada '+daily.length+' siap',done+' of '+daily.length+' shot'):tr('Jadual hari ini','Today’s schedule');
+ const progress=`<div class="shoot-progress"><h2>${title}</h2><p>${subtitle}</p>
+ <div class="progress-reading" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}">
+  <span class="meter"><span style="transform:scaleX(${pct/100})"></span></span><strong>${pct}%</strong>
+ </div></div>`;
  const banner=`<section class="home-card">
  <div class="hero-clouds" aria-hidden="true" style="--drift-phase:-${Math.round((document.timeline?.currentTime||0)%96000)}ms"><i></i><i></i><i></i></div>
  ${islandArt('home')}
- <div class="shoot-progress"><h2>${title}</h2><p>${subtitle}</p>
- <div class="progress-reading" role="progressbar" aria-label="${tr('Kemajuan shoot','Shooting progress')}" aria-valuenow="${pct}">
-  <span class="meter"><span style="width:${pct}%"></span></span><strong>${pct}%</strong>
- </div></div></section>`;
+ ${progress}</section>`;
  let listing='';
  if(daily.length){
   const matching=daily.filter(({row})=>(!homeHost||row[3]===homeHost)&&(!homeKind||row[1]===homeKind));
@@ -1252,7 +1253,24 @@ function renderHome(container,daily,date){
   const loading=cfg.sheet&&!rows.length&&!sheetFailed&&!get('sheetSync',0);
   listing=empty(loading?tr('Memuatkan jadual…','Loading schedule…'):cfg.sheet?tr('Tiada konten hari ini.','No content today.'):tr('Sambungkan sumber jadual.','Connect your schedule source.'),cfg.sheet?'':'sheet');
  }
- container.innerHTML='<section class="week-panel">'+pageHeading(shortDate(date,true),date,true)+weekStrip(date)+'</section>'+banner+listing+(cfg.sheet?refreshControl('sheet'):'');
+ const weekId=date+'-'+(prefs.lang==='en'?'en':'ms');
+ const week=()=>'<section class="week-panel" data-week="'+weekId+'">'+pageHeading(shortDate(date,true),date,true)+weekStrip(date)+'</section>';
+ const content=listing+(cfg.sheet?refreshControl('sheet'):'');
+ const hero=container.querySelector?.(':scope > .home-card');
+ if(hero){
+  // Keep the original video and cloud nodes playing through a live staff update.
+  const strip=hero.previousElementSibling;
+  if(strip.dataset.week!==weekId)strip.outerHTML=week();
+  const meter=hero.querySelector('.progress-reading');
+  hero.querySelector('h2').textContent=title;
+  hero.querySelector('p').textContent=subtitle;
+  meter.setAttribute('aria-label',tr('Kemajuan shoot','Shooting progress'));
+  meter.setAttribute('aria-valuenow',String(pct));
+  meter.querySelector('.meter span').style.transform='scaleX('+(pct/100)+')';
+  meter.querySelector('strong').textContent=pct+'%';
+  while(hero.nextSibling)hero.nextSibling.remove();
+  hero.insertAdjacentHTML('afterend',content);
+ }else container.innerHTML=week()+banner+content;
 }
 
 function renderContent(container){
@@ -1578,18 +1596,21 @@ function go(target,open='',offset=0,requestedDate=''){
  stopSlide();
  const direction=Math.sign(order.indexOf(target)-order.indexOf(from));
  const motion=from!=='Tetapan'&&direction!==0&&main.animate&&!reduced();
- const timing={duration:offset?245:310,easing:'cubic-bezier(.22,.77,.22,1)'};
+ const timing={duration:offset?218:276,easing:'cubic-bezier(.22,.72,.2,1)'};
  if(from!=='Tetapan')scrollPositions[from]=globalThis.scrollY||0;
  let width=0;
  if(motion){
   const rect=main.getBoundingClientRect();
   width=rect.width;
+  // Keep the outgoing page local to its own scroll position during a slide.
   ghost=document.createElement('main');
   ghost.className='page-ghost';
   ghost.inert=true;
   ghost.setAttribute('aria-hidden','true');
   ghost.style.cssText='position:fixed;top:'+rect.top+'px;left:'+(rect.left-offset)+'px;width:'+width+'px';
-  while(main.firstChild)ghost.append(main.firstChild);
+  const range=document.createRange();
+  range.selectNodeContents(main);
+  ghost.append(range.extractContents());
   ghost.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
   document.body.append(ghost);
  }
@@ -1603,8 +1624,8 @@ function go(target,open='',offset=0,requestedDate=''){
  if(motion){
   const outgoing=ghost;
   outgoing.animate([{transform:'translate3d('+offset+'px,0,0)',opacity:1},
-   {transform:'translate3d('+(-direction*width)+'px,0,0)',opacity:.75}],{...timing,fill:'forwards'});
-  trackSlide(main.animate([{transform:'translate3d('+(direction*width+offset)+'px,0,0)',opacity:.8},
+   {transform:'translate3d('+(-direction*width*.87)+'px,0,0) scale(.985)',opacity:0}],{...timing,fill:'forwards'});
+  trackSlide(main.animate([{transform:'translate3d('+(direction*width+offset)+'px,0,0)',opacity:.9},
    {transform:'translate3d(0,0,0)',opacity:1}],timing),timing.duration);
  }
 }
@@ -1674,6 +1695,7 @@ document.addEventListener('click',event=>{
 },true);
 
 function closeTopPanel(){
+ if(globalThis.omOpening?.skip())return true;
  if(globalThis.omNotices?.active())return true;
  const panels=document.querySelectorAll('dialog[open]');
  const dialog=panels[panels.length-1];

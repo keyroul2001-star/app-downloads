@@ -2,7 +2,7 @@
 
 // All dates are in Kuala Lumpur. Neither acknowledgement goes into backups or team data.
 globalThis.omNotices=(()=>{
- const launch='2027-01-10',letterKey='om.pc.letter.20270110',formKey='om.pc.forms.ack',systemKey='om.pc.forms.notified';
+ const launch='2027-01-10',letterKey='om.letter.20270110',formKey='om.forms.ack',systemKey='om.forms.notified';
  const memory=new Map();
  const read=key=>{if(memory.has(key))return memory.get(key);try{return localStorage.getItem(key);}catch{return null;}};
  function remember(key,value){
@@ -85,15 +85,15 @@ globalThis.omNotices=(()=>{
   const opt=container.querySelector('#om-web-opt');
   if(opt){
    const report=()=>{
-    const enabled=read('om.pc.forms.web')==='yes'&&Notification.permission==='granted';
+    const enabled=read('om.forms.web')==='yes'&&Notification.permission==='granted';
     opt.textContent=enabled?tr('Matikan notifikasi web','Disable web notifications'):tr('Aktifkan notifikasi web','Enable web notifications');
     $('#om-web-state').textContent=Notification.permission==='denied'?tr('Notifikasi disekat dalam tetapan peranti.','Notifications are blocked by this device.'):
      tr('Pilihan tambahan semasa PWA aktif. Pilih satu kaedah untuk elak dua notifikasi.','Optional while the PWA is open. Choose one method to avoid duplicate alerts.');
    };
    opt.onclick=async()=>{
-    if(Notification.permission==='granted'&&read('om.pc.forms.web')==='yes')remember('om.pc.forms.web','no');
+    if(Notification.permission==='granted'&&read('om.forms.web')==='yes')remember('om.forms.web','no');
     else{
-     try{if(await Notification.requestPermission()==='granted')remember('om.pc.forms.web','yes');}
+     try{if(await Notification.requestPermission()==='granted')remember('om.forms.web','yes');}
      catch{$('#om-web-state').textContent=tr('Gunakan Kalendar pada peranti ini.','Use Calendar on this device.');return;}
     }
     report();evaluate();
@@ -157,7 +157,7 @@ globalThis.omNotices=(()=>{
  }
  async function notify(date){
   if(!webApp||sending||!date.endsWith('-27')||Date.now()<Date.parse(date+'T09:00:00+08:00')||
-     read('om.pc.forms.web')!=='yes'||read(systemKey)===date||globalThis.Notification?.permission!=='granted'||!navigator.serviceWorker)return;
+     read('om.forms.web')!=='yes'||read(systemKey)===date||globalThis.Notification?.permission!=='granted'||!navigator.serviceWorker)return;
   sending=true;
   try{
    const service=await navigator.serviceWorker.getRegistration();
@@ -178,13 +178,19 @@ globalThis.omNotices=(()=>{
   const next=date.endsWith('-27')&&Date.now()<nine?nine:tomorrow;
   timer=setTimeout(evaluate,Math.max(500,next-Date.now()+150));
   notify(date);
-  if(!kind||panel||$('#update-dialog')?.open)return;
+  if(!kind||panel||globalThis.omOpening?.active()||$('#update-dialog')?.open)return;
   show(kind,date);
  }
  function start(){
   document.addEventListener('visibilitychange',evaluate);
   globalThis.addEventListener('pageshow',evaluate);
   globalThis.addEventListener('focus',evaluate);
+  globalThis.addEventListener('om-opening-done',()=>{
+   evaluate();
+   if(!panel&&!webApp&&location.origin==='https://appassets.androidplatform.net'){
+    const a=document.createElement('a');a.href='/forms-ready';a.click();
+   }
+  });
   document.addEventListener('close',event=>{if(event.target.id==='update-dialog')evaluate();},true);
   evaluate();
  }

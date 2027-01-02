@@ -2,29 +2,34 @@
 :root{
  --ink:#0e2040;--blue:#0665d5;--blue-deep:#064b9a;--muted:#425671;
  --canvas:#b3efff;--surface:#fffdf9;--line:#d7e1ed;--radius:19px;
- --cream:linear-gradient(165deg,#fff 1%,#fffdfa 39%,#faf8f1);
- --tile:linear-gradient(160deg,#fff 20%,#fffefa 80%,#fbfaf5);
- --ocean:linear-gradient(150deg,#25aaff 1%,#0071e5 48%,#054bb8);
+ --cream:linear-gradient(163deg,#fff 5%,#fffef9 58%,#f8f6ef);
+ --tile:linear-gradient(162deg,#fff 18%,#fffefa 72%,#f8f6ed);
+ --ocean:linear-gradient(160deg,#29b4ff 0%,#097df1 35%,#075bc6 83%,#074bac);
  --ice:inset 0 2px 3px white,inset 0 -4px 5px #d0cfc033,0 2.5px #d1d9d7,0 5px 7px #083e732b;
- --shadow:inset 0 2px 3px white,inset 0 -3px 4px #b7a58d0c,0 2px #deded8,0 4px 6px #1735581c;
- --slab:inset 0 2px 3px #fff,inset 0 -4px 7px #d4c9b023,0 4px #d9e3dc,0 8px 13px #00569435;
+ --shadow:inset 0 2px 2px #fff,inset 0 -3px 4px #bdab9017,0 2.5px #c5d7de,0 5px 8px #1c56821c;
+ --slab:inset 0 2px 3px white,inset 0 -4px 7px #c5b2921a,0 3px #d5e4e9,0 5px #a9cadd,0 10px 14px #00599430;
  --gloss:inset 0 2px 2px #b7edffb3,inset 0 -3px 5px #0436935c,0 2.5px #053c91,0 4px 6px #0e579f45;
  --nav-gap:calc(101px + env(safe-area-inset-bottom));
 }
 body{isolation:isolate;min-height:100vh}
 .om-sky{
  position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-2;
- background:linear-gradient(175deg,#079fe9 2%,#23b9fa 28%,#6edaff 54%,#baf3ff 86%,#d9f9ff);
+ background:linear-gradient(172deg,#099ee6 1%,#2bbaf6 29%,#76d9fc 58%,#b7f1fe 83%,#d9f8ff);
 }
 .om-sky i,.hero-clouds i,.settings-hero::before,.empty-illustrated::before,.empty-illustrated::after{
  display:block;position:absolute;background:url('om-cloud.webp') center/contain no-repeat;
  aspect-ratio:3/1;width:33%;pointer-events:none
 }
-.om-sky i:nth-child(1){top:6%;left:-17%;width:37%;--travel:18vw;--pace:33s}
-.om-sky i:nth-child(2){top:18%;right:-18%;width:36%;--travel:-15vw;--pace:28s;opacity:.87}
-.om-sky i:nth-child(3){bottom:9%;left:-21%;width:58%;--travel:29vw;--pace:37s}
-.om-sky i:nth-child(4){bottom:4%;right:-23%;width:70%;--travel:-17vw;--pace:26s}
-.masthead{padding:calc(10px + env(safe-area-inset-top)) 14px 9px;background:linear-gradient(#079fe9 0%,#0ba4ed 74%,#0ba4ed00)}
+.om-sky i:nth-child(1){top:7.8%;left:-17%;width:37%;--travel:48vw;--pace:22s;--delay:-5s;opacity:.87}
+.om-sky i:nth-child(2){top:19%;right:-18%;width:36%;--travel:-38vw;--pace:26s;--delay:-7s;opacity:.84}
+.om-sky i:nth-child(3){bottom:12%;left:-21%;width:54%;--travel:65vw;--pace:29s;--delay:-9s}
+.om-sky i:nth-child(4){bottom:3%;right:-23%;width:66%;--travel:-44vw;--pace:25s;--delay:-12s}
+.om-sky::before,.om-sky::after{
+ content:"";display:block;position:absolute;width:clamp(39px,12vw,110px);aspect-ratio:196/262;
+ background:url('om-grove.webp') center/contain no-repeat;left:-2.6%;top:55%;opacity:.5;--voyage:10vw
+}
+.om-sky::after{left:auto;top:31%;right:-1.6%;width:clamp(32px,9vw,86px);--voyage:-8vw;opacity:.54}
+.masthead{padding:calc(10px + env(safe-area-inset-top)) 14px 9px;background:linear-gradient(#099ee6 0%,#099ee6f8 63%,#109fe600)}
 .bar{padding:0;min-height:47px;gap:clamp(7px,3vw,15px);background:none;border:0;box-shadow:none}
 .logo,#settings-button{
  width:46px;height:46px;min-width:46px;min-height:46px;border-radius:13px;border:1px solid #fff;
@@ -97,10 +102,10 @@ body{isolation:isolate;min-height:100vh}
 }
 .island-home{grid-row:1;grid-column:2;width:100%;max-width:343px;justify-self:end;margin:0 .5% 0 0}
 .hero-clouds{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.hero-clouds i{left:0;width:26%;height:auto;--cloud-loop:48s;--offset:-5s}
-.hero-clouds i:nth-child(1){top:1%;width:24%;--offset:-9s;opacity:.96}
+.hero-clouds i{left:0;width:26%;height:auto;--cloud-loop:32s;--offset:-5s}
+.hero-clouds i:nth-child(1){top:2%;width:24%;--offset:-7s;opacity:.95}
 .hero-clouds i:nth-child(2){bottom:2%;width:31%;--offset:-19s}
-.hero-clouds i:nth-child(3){bottom:8%;width:17%;--cloud-loop:32s;--offset:-5s;opacity:.78}
+.hero-clouds i:nth-child(3){bottom:8%;width:17%;--cloud-loop:24s;--offset:-5s;opacity:.78}
 .shoot-progress{
  grid-area:1 / 1;width:99%;min-width:0;position:relative;padding:0 0 0 clamp(12px,4vw,22px);margin-top:-4%;
  text-shadow:0 2px 2px #04356b66,0 2px 8px #0557a633;z-index:1
@@ -112,17 +117,31 @@ body{isolation:isolate;min-height:100vh}
 .meter>span{background:linear-gradient(#e6ff86,#aff715 32%,#80d506 95%);box-shadow:inset 0 1px #f5ffc4,inset 0 -2px 1px #61ad04,0 2px 3px #004f5552}
 /* Each moving layer is composited independently. No timers, scroll listeners or layout changes. */
 @media(prefers-reduced-motion:no-preference){
- [data-ambient="calm"] .island-home{animation:om-hover 8s ease-in-out var(--island-phase) infinite}
+ [data-ambient="calm"] .island-home{animation:om-hover 8s cubic-bezier(.37,0,.63,1) var(--island-phase) infinite}
  [data-ambient="calm"] .hero-clouds i{animation:om-drift var(--cloud-loop) linear calc(var(--drift-phase) + var(--offset)) infinite}
- [data-ambient="calm"] .om-sky i{animation:om-breeze var(--pace) ease-in-out -8s infinite alternate}
- :root:not([data-scene="home"]) .om-sky i,[data-sleeping="yes"] :is(.om-sky i,.hero-clouds i,.island-home),
+ [data-ambient="calm"] .om-sky i{animation:om-breeze var(--pace) cubic-bezier(.37,0,.63,1) var(--delay) infinite alternate}
+ [data-ambient="calm"] .om-sky::before,[data-ambient="calm"] .om-sky::after{animation:om-grove 16s ease-in-out -6s infinite alternate}
+ [data-ambient="calm"] .om-sky::after{animation-duration:19s;animation-delay:-13s}
+ [data-ambient="calm"] :is(.island-settings,.island-end,.island-scripts){animation:om-hover 8s ease-in-out -1.2s infinite}
+ [data-ambient="calm"] :is(.settings-hero,.empty-illustrated)::before,[data-ambient="calm"] .empty-illustrated::after{
+  animation:om-breeze 19s ease-in-out -9s infinite alternate;--travel:51%
+ }
+ [data-ambient="calm"] .empty-illustrated::after{animation-delay:-12s;--travel:-55%}
+ :root[data-sleeping=yes] .om-sky::before,:root[data-sleeping=yes] .om-sky::after,
+ :root[data-sleeping=yes] :is(.settings-hero,.empty-illustrated)::before,:root[data-sleeping=yes] .empty-illustrated::after,
+ body:has(dialog[open]) .om-sky::before,body:has(dialog[open]) .om-sky::after,
+ :root[data-sleeping="yes"] :is(.om-sky i,.hero-clouds i,.island-art),
  body:has(dialog[open]) :is(.hero-clouds i,.island-home,.om-sky i){animation-play-state:paused}
  .dock .tab-icon{transition:transform .25s ease-out}
  .dock button:active .tab-icon{transform:translateY(2px) scale(.96)}
  .group summary>.line-icon{transition:transform .22s ease-out}
- @keyframes om-hover{0%,100%{transform:translate3d(0,1.15%,0)}50%{transform:translate3d(0,-1.15%,0)}}
+ @keyframes om-hover{
+  0%,100%{transform:translate3d(-.38%,2.18%,0)}
+  50%{transform:translate3d(.38%,-2.18%,0)}
+ }
+ @keyframes om-grove{from{transform:translate3d(0,-6%,0)}to{transform:translate3d(var(--voyage),12%,0)}}
  @keyframes om-drift{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(min(102vw,608px),0,0)}}
- @keyframes om-breeze{to{transform:translate3d(var(--travel),0,0)}}
+ @keyframes om-breeze{from{transform:translate3d(0,-3%,0)}to{transform:translate3d(var(--travel),4%,0)}}
 }
 .home-sheet{position:relative;margin:0 -4px 15px;padding:0 9px 13px;border-radius:21px}
 .home-tabs{grid-template-columns:1.33fr 1.12fr .92fr 42px;margin:0;gap:2px;min-height:47px;border-bottom-color:#e1dfd7}
@@ -272,6 +291,7 @@ dialog::backdrop{background:#002b5378;backdrop-filter:blur(3px);-webkit-backdrop
 @media(min-width:595px){
  .om-sky i{max-width:420px}
  .om-sky i:nth-child(1),.om-sky i:nth-child(3){left:-6%}
+ .om-sky::before{left:2%}.om-sky::after{right:1%}
  .om-sky i:nth-child(2),.om-sky i:nth-child(4){right:-8%}
 }
 @media(max-height:500px) and (orientation:landscape){
@@ -284,9 +304,6 @@ dialog::backdrop{background:#002b5378;backdrop-filter:blur(3px);-webkit-backdrop
 .hero-clouds i:nth-child(1){transform:translateX(20%)}
 .hero-clouds i:nth-child(2){transform:translateX(60%)}
 .hero-clouds i:nth-child(3){transform:translateX(200%)}
-:root[data-scene="list"] .om-sky i:first-child{top:14%}
-:root[data-scene="list"] .om-sky i:nth-child(2){top:12%}
-:root[data-scene="list"] .om-sky i:nth-child(3){bottom:19%}
 @media(max-height:700px){
  .home-card{padding-block:7px}
  .home-tabs{min-height:43px}
@@ -309,3 +326,116 @@ dialog::backdrop{background:#002b5378;backdrop-filter:blur(3px);-webkit-backdrop
 :root[data-platform="desktop"] #daily-hero .island-home{max-width:235px}
 :root[data-platform="desktop"] #summary .island-home{max-height:100%;height:95%;aspect-ratio:1;width:auto}
 :root[data-platform="desktop"] .illustration .island-home{max-height:60vh;width:min(98%,60vh)}
+
+/* The intro has its own top layer, independent of page slides and safe areas. */
+#om-opening[open]{
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;
+ display:grid;place-items:center;border:0;border-radius:0;box-shadow:none;animation:none;
+ background:linear-gradient(#011436,#063a78,#06619f);overflow:hidden;touch-action:manipulation;
+ cursor:pointer;opacity:1;transition:opacity 160ms ease-out;isolation:isolate
+}
+#om-opening::backdrop{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#om-opening.om-exit{opacity:0}
+#om-opening video{display:block;position:absolute;inset:0;margin:auto;object-fit:cover;pointer-events:none;opacity:0}
+#om-opening.om-ready video{opacity:1}
+#om-opening .om-first{position:relative;display:flex;align-items:center;gap:1.1em;font-size:clamp(12px,4.5vmin,30px)}
+#om-opening .om-first i{
+ width:1.22em;height:1.22em;display:block;border-radius:22%;background:linear-gradient(145deg,#d6ff82,#8dd310);
+ box-shadow:0 3px #5e9c20,0 1px 27px #aeff6561;animation:om-first .84s ease-in-out infinite alternate
+}
+#om-opening .om-first i:nth-child(2){background:linear-gradient(145deg,#ffd679,#ff9611);animation-delay:-.38s;box-shadow:0 3px #e58412,0 1px 27px #ffc76359}
+#om-opening .om-first i:last-child{background:linear-gradient(145deg,#fff,#a2e5ff);animation-delay:-.74s;box-shadow:0 3px #6dbce8,0 1px 27px #b3f0ff66}
+#om-opening.om-ready .om-first{display:none}
+#om-opening.om-fallback .om-first::after{content:"";position:absolute;top:180%;width:min(65vw,320px);height:42px;left:50%;transform:translateX(-50%);background:url('om-title.svg') center/contain no-repeat}
+@keyframes om-first{from{transform:rotate(-12deg) scale(.79)}to{transform:translateY(-.6em) rotate(32deg)}}
+#om-opening.om-tall video{width:min(100%,68vh);height:min(100%,221vw)}
+#om-opening.om-wide video{width:min(100%,225vh);height:min(100%,62vw)}
+#om-opening button{
+ position:absolute;z-index:1;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));
+ font:600 14px/1.2 OM,system-ui,sans-serif;color:white;text-shadow:0 1px 1px #014280;
+ border:1px solid #dcfaff9c;border-radius:14px;min-height:43px;min-width:76px;padding:0 17px;
+ box-shadow:inset 0 2px 3px #abe9ff39,0 3px 0 #00316c80;background:#02487ab8
+}
+#om-opening button:focus-visible{outline:3px solid white;outline-offset:3px}
+/* Keep all art inside portrait and tablet bounds. Extend the sky behind the
+   edges in sync with the clap so the daytime frame never falls onto navy. */
+#om-opening.om-ready::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(#0999e5,#29baf6,#61dafa,#a0ebff,#d8f7ff);
+ animation:om-daylight .26s ease-out 1.72s both
+}
+@keyframes om-daylight{from{opacity:0}to{opacity:1}}
+@media(min-aspect-ratio:68/100) and (max-aspect-ratio:1/1),(min-aspect-ratio:225/100){
+ #om-opening.om-tall video,#om-opening.om-wide video{mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+}
+@media(max-aspect-ratio:46/100),(min-aspect-ratio:1/1) and (max-aspect-ratio:162/100){
+ #om-opening.om-tall video,#om-opening.om-wide video{mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+}
+/* A single dock surface slides beneath the pressed tab. All three hitboxes stay fixed. */
+.dock{isolation:isolate;--slot:1;--tile-size:calc((100% - 16px)/3);--rail-y:5px}
+.dock[data-state^=Konten]{--slot:0}
+.dock[data-state^=Skrip]{--slot:2}
+.dock::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset-block:var(--rail-y);left:6px;
+ width:var(--tile-size);border-radius:15px;
+ transform:translate3d(calc(var(--slot) * (100% + 2px)),0,0);
+ background:linear-gradient(158deg,#e7f9ff 5%,#cfecff 70%,#bde4ff);
+ box-shadow:inset 0 1px 3px #35a7ec66,inset 0 -2px 4px #fff9,0 1px white
+}
+.dock button.on:not(.home-tab) .tab-icon{background:none;box-shadow:none}
+.dock .on{color:#004f9d}
+.dock .on .tab-icon::after{
+ content:"";position:absolute;right:1px;top:1px;width:9px;height:9px;border-radius:3px;
+ background:linear-gradient(#d2ff68,#88d527);box-shadow:0 1px #5a9210,0 2px 2px #13457140;border:1px solid #fff
+}
+.dock .tab-icon{position:relative}
+.week-panel{background:linear-gradient(165deg,#fff 28%,#f5fcff 83%,#eff8ff)}
+.week-strip button:not([aria-current]){background:linear-gradient(#fff,#f2f9fe);box-shadow:inset 0 1px white,0 2px #d3e5ee}
+.week-strip{gap:4px}
+.week-strip button[aria-current=date]{box-shadow:var(--gloss),inset 0 -3px #b5ed4c}
+.week-panel h1{color:#10335a;font-size:clamp(1.25rem,5.85vw,1.73rem)}
+.home-sheet,.date-group{background:linear-gradient(162deg,#fffefb 2%,#f0f9ff 220px,#eaf6fe)}
+.home-tabs{border-bottom:1px solid #bfdcec;min-height:48px;gap:3px}
+.home-tabs button[aria-pressed=true]{color:#0054a9}
+.home-tabs button[aria-pressed=true]::after{height:4px;background:linear-gradient(#36b3ff,#0870e3)}
+.host-heading{border-radius:12px}
+.host-heading .om-head,.owner-line .om-head,.script-entry .om-head,.b-host .om-head,.b-topic .om-head{
+ border-radius:32%;box-shadow:0 1.5px 0 #adc9de,0 3px 5px #0d568629
+}
+.host-group+.host-group{margin-top:9px}
+.compact{border-radius:14px;box-shadow:var(--shadow)}
+.compact:has(.is-shot){background:linear-gradient(145deg,#fff,#f3ffe7)}
+.script-entry{box-shadow:var(--slab);border-radius:16px}
+.script-entry::after{border-color:#0669ba}
+#reader-body{border:1px solid #e2f0fa;line-height:1.69}
+#reader-body:focus-visible{outline-offset:-3px}
+#settings-dialog .group,.calendar-grid button{border-radius:13px}
+#calendar button.has-content::after{border-radius:2px}
+#app>.sync-bar,.script-tools>.sync-bar,#content-list>.sync-bar{background:#f4fcfff0}
+:root:not([data-platform=desktop]) .shoot-progress h2{text-wrap:balance;text-shadow:0 2px #0356a2,0 4px 6px #063a7355}
+.om-sky i:first-child{transition:opacity .24s ease-out}
+:root[data-scene="list"] .om-sky i:first-child{opacity:.45}
+main>.screen-heading h1{
+ position:relative;text-shadow:0 2px #1365a9,0 3px #094a85,0 4px 7px #014681aa,0 0 3px #07528c85
+}
+.sync-bar:has(.sync-meta:empty),.sync-bar:has(.sync-meta>span:only-child:empty){justify-content:flex-end}
+#app>.sync-bar:has(.sync-meta>span:only-child:empty),
+.script-tools>.sync-bar:has(.sync-meta>span:only-child:empty),
+#content-list>.sync-bar:has(.sync-meta>span:only-child:empty){background:none;padding:3px 0 6px}
+.meter span{transform-origin:left center;transition:transform .32s cubic-bezier(.22,.72,.21,1)}
+main>.screen-heading h1::after{
+ content:"";display:inline-block;width:.3em;height:.3em;border-radius:.07em;
+ margin-left:.2em;background:linear-gradient(#d2fc66,#97d318);box-shadow:0 2px #699610,0 4px 4px #1b447043
+}
+@media(max-height:740px){.dock{--rail-y:3px}}
+@media(max-width:365px){.week-strip{gap:2px}.home-tabs{gap:1px}}
+@media(prefers-reduced-motion:no-preference){
+ .dock::before{transition:transform 270ms cubic-bezier(.22,.72,.19,1)}
+ .dock .on .tab-icon{animation:om-select .34s cubic-bezier(.2,.8,.2,1)}
+ .host-heading .line-icon{transition:transform .2s ease-out}
+ @keyframes om-select{
+  0%{transform:perspective(420px) translate3d(0,2px,-16px) rotateX(-8deg)}
+  53%{transform:perspective(420px) translate3d(0,-2px,7px) rotateX(3deg)}
+  100%{transform:perspective(420px) translateZ(0)}
+ }
+}

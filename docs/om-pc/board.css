@@ -190,3 +190,37 @@
 }
 @media(max-width:415px){.board-actions .installer{display:none}.b-brand{font-size:13px}}
 
+
+/* Keep each working column readable against the same moving sky as mobile. */
+#board{isolation:isolate;background:transparent}
+#board-top{
+ color:white;background:linear-gradient(172deg,#0583d6eb,#086bcfd9);
+ border:0;box-shadow:0 2px #ffffff69,0 6px 15px #00509120
+}
+.b-brand .board-title{width:clamp(165px,17vw,274px);height:auto;box-shadow:none;border-radius:0;filter:drop-shadow(0 2px 2px #08416f66)}
+#board-connection,#stamp{color:white;border-color:#fff7}
+#board-connection::before{background:#d4e7f9;box-shadow:0 0 0 3px #ffffff44}
+#board-connection.linked::before{background:#c5fc4c;box-shadow:0 0 0 3px #e3ff8c45}
+.board-actions .square,.board-user,.board-actions .leave{background:var(--cream);color:#085695;box-shadow:var(--ice);border-radius:11px}
+.board-actions .b-sync{border-color:#98deff;box-shadow:var(--gloss)}
+.pane,#daily{background:linear-gradient(#e2f6ff,#fff 105px);border-color:#fff;box-shadow:var(--slab)}
+.pane-top{position:relative;isolation:isolate;overflow:hidden}
+.pane-top::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;width:35%;height:100%;left:14%;top:6%;
+ background:url('om-cloud.webp') center/contain no-repeat;opacity:.69
+}
+.pane-top .b-date{color:#284e72}
+.pane-top button.b-date,.pane-top .square,.b-search .square{background:var(--cream);border-color:white;box-shadow:var(--ice);border-radius:10px}
+.b-day{background:#ebf7ff}
+.b-group .b-line{background:var(--tile);box-shadow:var(--shadow);margin-bottom:9px}
+.b-group .b-line.chosen{background:#e8f6ff}
+#daily-hero{box-shadow:0 3px #c2dfed,inset 0 1px 2px #fff7}
+#board-jump button{box-shadow:var(--ice)}
+@media(max-width:735px){.b-brand .board-title{width:clamp(110px,34vw,180px)}}
+@media(prefers-reduced-motion:no-preference){
+ [data-ambient=calm] .pane-top::before{animation:pc-horizon 19s ease-in-out -6s infinite alternate}
+ [data-ambient=calm] #plan .pane-top::before{animation-duration:23s;animation-delay:-12s}
+ [data-ambient=calm] #daily .pane-top::before{animation-duration:26s;animation-delay:-18s}
+ :root[data-sleeping=yes] .pane-top::before,body:has(dialog[open]) .pane-top::before{animation-play-state:paused}
+ @keyframes pc-horizon{from{transform:translate3d(-68%,3%,0)}to{transform:translate3d(121%,-7%,0)}}
+}

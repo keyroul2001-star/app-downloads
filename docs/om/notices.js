@@ -178,13 +178,19 @@ globalThis.omNotices=(()=>{
   const next=date.endsWith('-27')&&Date.now()<nine?nine:tomorrow;
   timer=setTimeout(evaluate,Math.max(500,next-Date.now()+150));
   notify(date);
-  if(!kind||panel||$('#update-dialog')?.open)return;
+  if(!kind||panel||globalThis.omOpening?.active()||$('#update-dialog')?.open)return;
   show(kind,date);
  }
  function start(){
   document.addEventListener('visibilitychange',evaluate);
   globalThis.addEventListener('pageshow',evaluate);
   globalThis.addEventListener('focus',evaluate);
+  globalThis.addEventListener('om-opening-done',()=>{
+   evaluate();
+   if(!panel&&!webApp&&location.origin==='https://appassets.androidplatform.net'){
+    const a=document.createElement('a');a.href='/forms-ready';a.click();
+   }
+  });
   document.addEventListener('close',event=>{if(event.target.id==='update-dialog')evaluate();},true);
   evaluate();
  }

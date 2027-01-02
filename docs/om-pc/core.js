@@ -1,6 +1,6 @@
 'use strict';
 // OM Desktop. Sheets parsing, source revisions, queues, account controls,
-// notices and backup format follow the OM 1.12.2 web client.
+// notices and backup format follow the OM 1.13.1 web client.
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let storageWarning=false,sheetFailed=false,scriptsFailed=false,scriptRequest=0,saveRequest=0;
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -62,7 +62,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.12.2 · Desktop 3';
+const version='1.13.1 · Desktop 4';
 const webApp=true;
 const googleOrigin='https://docs.google.com';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -589,9 +589,9 @@ function renderSettings(container){
  ${platformAction('restore',tr('Import fail Sumber OM','Import OM source file'),true)}`;
  const appearance=`<label for="language">${tr('Bahasa','Language')}</label>
  <select id="language"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
- <label for="ambient">${tr('Gerakan awan, watak dan kenderaan','Cloud, character and vehicle motion')}</label>
+ <label for="ambient">${tr('Gerakan intro, awan dan pulau','Intro, cloud and island motion')}</label>
  <select id="ambient"><option value="calm">${tr('Tenang','Gentle')}</option><option value="still">${tr('Statik','Still')}</option></select>
- <p class="motion-note note">${tr('Gerakan dihentikan jika Kurangkan Gerakan dihidupkan pada peranti.','Motion pauses when Reduce Motion is on for this device.')}</p>`;
+ <p class="motion-note note">${tr('Ketik intro untuk langkau. Pilih Statik atau aktifkan Kurangkan Gerakan pada peranti untuk mematikan intro dan animasi latar.','Tap to skip the intro. Choose Still or enable Reduce Motion on your device to turn off the intro and background motion.')}</p>`;
  const storage=`<p class="note">${tr('Sandaran menyimpan tetapan, salinan jadual dan skrip serta tanda pada PC.','Backups include settings, saved schedules and scripts, and local shoot marks.')}</p>
  ${platformAction('backup',tr('Eksport sandaran','Export backup'))}
  ${platformAction('restore',tr('Pulihkan sandaran','Restore backup'),true)}`;

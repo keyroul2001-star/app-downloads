@@ -13,7 +13,7 @@ function boardTop(){
  const account=demo?`<a class="leave" href="./" ${labelAttr(tr('Keluar demo','Exit demo'))}>${icon('exit')}<span>${tr('Keluar demo','Exit demo')}</span></a>`:
   `<button class="board-user" data-open="team" ${labelAttr(staff?.email||tr('Log masuk staf','Staff login'))}>${staff?esc(staff.email?.[0]?.toUpperCase()||'OM'):icon('person')}</button>`;
  const last=get('sheetSync',0),lastSync=last?tr('Sync terakhir','Last synced')+' · '+new Date(last).toLocaleString(lang(),{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'';
- putHTML($('#board-top'),`<div class="b-brand"><img src="mark.png" alt="OneMart"><strong>OM Content Tracker</strong></div>
+ putHTML($('#board-top'),`<div class="b-brand"><img src="mark.png" alt="OneMart"><img class="board-title" src="om-title.svg" alt="OM Content Tracker"></div>
   <button id="board-connection" ${demo?'data-cmd="demo"':'data-open="team"'}></button>
   <div class="board-actions"><span id="stamp">${esc(lastSync)}</span>
   <button class="b-sync" data-cmd="refresh" ${labelAttr(tr('Segar semula','Refresh')+(lastSync?' · '+lastSync:''))} ${refreshing?'disabled':''}>${icon('refresh')}<span>${tr('Segar semula','Refresh')}</span></button>
@@ -96,11 +96,13 @@ function drawToday(){
  const hero=$('#daily-hero'),id=[n,done,lang()].join('|');
  if(hero.dataset.progress!==id||!hero.firstElementChild){
   hero.dataset.progress=id;
-  hero.innerHTML=`<div class="clouds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="today-copy"><strong>${tr('Shoot hari ini','Today’s shoot')}</strong>
+  const copy=`<div class="today-copy"><strong>${tr('Shoot hari ini','Today’s shoot')}</strong>
   <div class="ratio">${done}<small> / ${n}</small></div><p>${tr('konten siap shoot','videos shot')}</p>
-  <div class="reading"><div class="track" role="progressbar" aria-label="${tr('Kemajuan shoot','Shoot progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><b>${pct}%</b></div></div>
-  ${islandArt('home')}`;
+  <div class="reading"><div class="track" role="progressbar" aria-label="${tr('Kemajuan shoot','Shoot progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><b>${pct}%</b></div></div>`;
+  const previous=hero.querySelector('.today-copy');
+  if(previous)previous.outerHTML=copy;
+  else hero.innerHTML=`<div class="clouds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  ${copy}${islandArt('home')}`;
  }
  putHTML($('#daily-filter'),statusTabs('daily',all));
  const groups=new Map();

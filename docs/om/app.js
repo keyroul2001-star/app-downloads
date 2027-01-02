@@ -57,7 +57,7 @@ async function readText(url,options){
  }finally{if(timer)clearTimeout(timer);}
 }
 const prefs=get('preferences',{}), tr=(ms,en)=>prefs.lang==='en'?en:ms;
-const version='1.12.1';
+const version='1.12.2';
 const webApp=document.documentElement.dataset.platform==='ios';
 const googleOrigin=webApp?'https://docs.google.com':'';
 const dateInMalaysia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
@@ -589,14 +589,13 @@ function platformAction(kind,label,secondary=false){
   :`<a class="${name}" href="/${paths[kind]}">${label}</a>`;
 }
 const hostFaces=name=>globalThis.omSky?.faces(name)||'';
-// All variants use one coordinate system. Both subjects stay on the island
-// during the gentle vertical translation. A new render rejoins the same phase.
+// Keep the same first frame and 1:1 bounds in every view.
 function islandArt(variant){
- const isHome=variant==='home';
- const phase=isHome?Math.round((document.timeline?.currentTime||0)%8000):0;
+ const home=variant==='home';
+ const phase=home?Math.round((document.timeline?.currentTime||0)%8000):0;
  return `<div class="island-art island-${variant}" aria-hidden="true" style="--island-phase:-${phase}ms">
-  <img class="island-base" src="om-island.webp" width="1120" height="896" alt="" draggable="false" decoding="async">
-  ${globalThis.omSky?.stage(isHome)||''}
+  <img class="island-base" src="om-island-1122.webp" width="720" height="720" alt="" draggable="false" decoding="async">
+  ${home?'<om-island></om-island>':''}
  </div>`;
 }
 function sceneMode(){

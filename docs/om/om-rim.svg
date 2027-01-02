@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" width="720" height="720">
+  <defs>
+    <filter id="sky" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <path fill="#fff" filter="url(#sky)" d="M12 396 Q3 303 53 279 L65 229 Q83 194 147 212 L148 179 259 158 292 119 337 144 391 142 423 118 459 155 490 157 Q500 84 584 90 Q663 89 679 160 L684 214 623 265 Q703 269 710 360 Q725 492 630 535 L574 574 498 608 418 645 397 681 359 692 306 679 293 648 200 598 132 567 76 510 24 474Z"/>
+</svg>

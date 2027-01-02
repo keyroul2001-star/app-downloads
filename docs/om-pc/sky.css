@@ -59,24 +59,22 @@ body{isolation:isolate;min-height:100vh}
  content:"";position:absolute;inset:-50% 0 -42%;z-index:-2;pointer-events:none;
  background:radial-gradient(ellipse 65.6% 46% at 6.2% 50%,#0461c9ed 0%,#037bd7bc 36%,#038fe322 76%,transparent)
 }
-.island-art{position:relative;pointer-events:none;isolation:isolate;aspect-ratio:5/4;flex:none;margin:auto}
-.island-art img.island-base{display:block;width:100%;height:auto;aspect-ratio:5/4;position:relative;object-fit:contain;border-radius:0}
-.island-art :is(img,canvas){user-select:none;-webkit-user-drag:none;pointer-events:none}
-/* Shop roof to ground is 606 units. On the lawn the cast is 234–253 units tall. */
-.island-art img.om-poster,.island-art om-take{
- display:block;position:absolute;left:30%;width:40%;top:34.8%;height:auto;aspect-ratio:360/198;object-fit:contain;border-radius:0
+/* The movie and its first frame always share the exact same square. */
+.island-art{
+ position:relative;pointer-events:none;isolation:isolate;aspect-ratio:1;flex:none;margin:auto;
+ -webkit-mask:url('om-rim.svg') center/100% 100% no-repeat;
+ mask:url('om-rim.svg') center/100% 100% no-repeat
 }
-om-take canvas{display:block;width:100%;height:auto}
-.om-playing .om-poster,.island-art:not(.om-playing) :is(om-take,.om-road) canvas{visibility:hidden}
-.om-road{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-.om-road canvas{display:block;position:absolute;left:0;top:59.18%;width:100%;height:21.39%}
-.om-road img.island-car,.om-road img.island-truck{
- position:absolute;left:41%;width:18%;top:66.82%;height:auto;object-fit:contain;aspect-ratio:2/1;
- border-radius:0;filter:drop-shadow(0 1px 1px #1d290d5c)
+.island-art img.island-base,.island-art video{
+ display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;
+ border-radius:0;user-select:none;-webkit-user-drag:none;pointer-events:none
 }
-.om-playing img.island-car,.om-road img.island-truck{opacity:0}
-.om-road img.island-truck{left:40.75%;width:18.5%;top:61.97%;aspect-ratio:480/264}
-.island-home:has(om-take.offscreen){animation-play-state:paused!important}
+.island-art om-island{display:block;position:absolute;inset:0}
+.island-art video{position:absolute;inset:0;opacity:0}
+.island-art video.om-playing{opacity:1}
+:root[data-ambient="still"] .island-art video{display:none}
+@media(prefers-reduced-motion:reduce){.island-art video{display:none}}
+.island-home:has(om-island.offscreen){animation-play-state:paused!important}
 .om-cast{display:inline-flex;align-items:center;flex-shrink:0;--head:32px;vertical-align:middle}
 .om-cast img.om-head{
  display:block;flex:none;position:relative;width:var(--head);height:var(--head);aspect-ratio:1;
@@ -97,11 +95,7 @@ om-take canvas{display:block;width:100%;height:auto}
  .host-heading .om-cast{--head:36px}
  .owner-line .om-cast{--head:24px}
 }
-@media(prefers-reduced-motion:reduce){
- .island-art :is(om-take,.om-road) canvas,.island-art img.island-truck{visibility:hidden}
- .island-art img.om-poster,.island-art img.island-car{visibility:visible;opacity:1!important;transform:none!important}
-}
-.island-home{grid-row:1;grid-column:2;width:102%;max-width:343px;justify-self:end;margin:0 .5% 0 0}
+.island-home{grid-row:1;grid-column:2;width:100%;max-width:343px;justify-self:end;margin:0 .5% 0 0}
 .hero-clouds{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .hero-clouds i{left:0;width:26%;height:auto;--cloud-loop:48s;--offset:-5s}
 .hero-clouds i:nth-child(1){top:1%;width:24%;--offset:-9s;opacity:.96}
@@ -126,7 +120,7 @@ om-take canvas{display:block;width:100%;height:auto}
  .dock .tab-icon{transition:transform .25s ease-out}
  .dock button:active .tab-icon{transform:translateY(2px) scale(.96)}
  .group summary>.line-icon{transition:transform .22s ease-out}
- @keyframes om-hover{0%,100%{transform:translate3d(0,2.15%,0)}50%{transform:translate3d(0,-2.15%,0)}}
+ @keyframes om-hover{0%,100%{transform:translate3d(0,1.15%,0)}50%{transform:translate3d(0,-1.15%,0)}}
  @keyframes om-drift{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(min(102vw,608px),0,0)}}
  @keyframes om-breeze{to{transform:translate3d(var(--travel),0,0)}}
 }
@@ -229,7 +223,7 @@ dialog::backdrop{background:#002b5378;backdrop-filter:blur(3px);-webkit-backdrop
 .settings-hero{aspect-ratio:3.18;min-height:88px;border-radius:20px 20px 0 0;background:linear-gradient(145deg,#068ce4,#2fbdfd 47%,#acf5ff)}
 .settings-hero::before{top:auto;left:-7%;bottom:-5%;width:66%}
 .settings-hero h1{padding:0;left:5%;top:27%;background:none;font-size:clamp(1.3rem,6.45vw,1.85rem)}
-.island-settings{width:36%;position:absolute;right:14%;top:2%}
+.island-settings{width:31%;position:absolute;right:14%;top:0}
 .settings-groups{padding:2px 10px 15px}
 .settings-groups h2{margin:12px 4px 7px;font-size:.8rem;color:#193e64}
 .group{border-radius:15px;margin-bottom:9px;box-shadow:var(--ice)}
@@ -309,3 +303,9 @@ dialog::backdrop{background:#002b5378;backdrop-filter:blur(3px);-webkit-backdrop
 .leaving .layer.shot-camera{animation-direction:reverse}
 @keyframes studio-in{from{opacity:0;transform:translateY(-45%) scale(.93)}to{opacity:1;transform:translateY(-50%) scale(1)}}
 @media(max-width:365px){.shot-camera{width:44%;right:-4%}}
+
+/* Keep the entire silhouette inside the desktop summary at compact heights. */
+:root[data-platform="desktop"] #daily-hero{min-height:clamp(160px,48cqi,251px)}
+:root[data-platform="desktop"] #daily-hero .island-home{max-width:235px}
+:root[data-platform="desktop"] #summary .island-home{max-height:100%;height:95%;aspect-ratio:1;width:auto}
+:root[data-platform="desktop"] .illustration .island-home{max-height:60vh;width:min(98%,60vh)}

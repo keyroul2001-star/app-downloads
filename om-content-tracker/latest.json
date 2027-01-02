@@ -1,8 +1,8 @@
 {
-  "version": "1.13.1",
-  "versionCode": 41,
-  "apk": "OM-Content-Tracker-1.13.1.apk",
-  "sha256": "2fc2a82bff06ca20d763554c54908451361a5ec1c876e4c7a55d6c177f69f2d9",
-  "size": 8351072,
-  "notes": "Intro Jom shoot! selama 4.4 saat. Ketik untuk langkau. Awan bergerak di semua tab, pulau terapung lebih lancar dan kad serta menu menggunakan gaya blok 3D."
+  "version": "1.13.2",
+  "versionCode": 42,
+  "apk": "OM-Content-Tracker-1.13.2.apk",
+  "sha256": "73b25050a15b4e3c8236839b3cb057d9db211b5a55beed0ac09ac0330a5cfedb",
+  "size": 6450533,
+  "notes": "Pulau OneMart bergerak dalam satu ayunan. Latar lutsinar membolehkan awan kelihatan di celah pokok dan bumbung. Hanya jalan, kenderaan dan watak menggunakan video."
 }

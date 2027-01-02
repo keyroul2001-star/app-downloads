@@ -74,7 +74,7 @@
 .b-line .state svg{width:14px;height:14px}
 #plan-body .state{min-width:107px}
 #daily-hero{display:flex;align-items:center;min-height:clamp(158px,42cqi,225px);position:relative;overflow:hidden;isolation:isolate;border-radius:17px;margin:0 calc(var(--pad) - 3px) 4px;padding:16px 0 17px 5%;background:radial-gradient(ellipse 62% 115% at 97% 105%,#c1f8ff,transparent 90%),linear-gradient(116deg,#055cce 0%,#048ff2 51%,#50ccfd 100%);box-shadow:0 3px #d7edf9,inset 0 1px #a2e0ff}
-#daily-hero .island-home{position:absolute;width:49%;right:1%;top:50%;translate:0 -50%;margin:0;max-width:252px;filter:drop-shadow(0 8px 7px #0478ad2b)}
+#daily-hero .island-home{position:absolute;width:49%;right:1%;top:50%;translate:0 -50%;margin:0;max-width:252px}
 .today-copy{width:47%;color:white;text-shadow:0 1px 2px #024b9166;z-index:1}
 .today-copy>strong{font-size:clamp(15px,4.2cqi,23px);letter-spacing:-.035em}
 .ratio{font-size:clamp(32px,9.3cqi,55px);line-height:1.15;letter-spacing:-.045em;font-weight:700;margin:8px 0 1px}
@@ -83,10 +83,10 @@
 .today-copy .reading{gap:9px;margin-top:12px}
 .today-copy .reading b{font-size:clamp(13px,3.1cqi,16px)}
 .today-copy .track{height:11px}
-#daily-hero .clouds i:nth-child(1){top:9%;left:38%;width:29%}
-#daily-hero .clouds i:nth-child(2){top:11%;right:-11%;width:37%}
-#daily-hero .clouds i:nth-child(3){left:42%;width:33%;bottom:-5%;opacity:.73}
-#daily-hero .clouds i:nth-child(4){width:39%;bottom:0}
+#daily-hero .clouds i:nth-child(1){top:8%;left:41%;width:27%;opacity:.86}
+#daily-hero .clouds i:nth-child(2){top:12%;right:-8%;width:34%;opacity:.93}
+#daily-hero .clouds i:nth-child(3){left:42%;width:32%;bottom:-2%;opacity:.78}
+#daily-hero .clouds i:nth-child(4){width:36%;bottom:-1%;opacity:.9}
 .b-group{padding:0 calc(var(--pad) - 5px) 0 var(--pad);margin-bottom:4px}
 .b-host{width:100%;gap:10px;text-align:left;min-height:50px;padding:11px 0 6px;color:#193656}
 .b-host .host{font:650 14px system-ui,sans-serif;overflow-wrap:anywhere}
@@ -218,6 +218,11 @@
 #board-jump button{box-shadow:var(--ice)}
 @media(max-width:735px){.b-brand .board-title{width:clamp(110px,34vw,180px)}}
 @media(prefers-reduced-motion:no-preference){
+ /* Stagger the four banks so they do not travel as a single sheet. */
+ [data-ambient=calm] #daily-hero .clouds i:nth-child(1){animation-duration:20s;animation-delay:-13s}
+ [data-ambient=calm] #daily-hero .clouds i:nth-child(2){animation-duration:27s;animation-delay:-19s}
+ [data-ambient=calm] #daily-hero .clouds i:nth-child(3){animation-duration:24s;animation-delay:-5s}
+ [data-ambient=calm] #daily-hero .clouds i:nth-child(4){animation-duration:32s;animation-delay:-25s}
  [data-ambient=calm] .pane-top::before{animation:pc-horizon 19s ease-in-out -6s infinite alternate}
  [data-ambient=calm] #plan .pane-top::before{animation-duration:23s;animation-delay:-12s}
  [data-ambient=calm] #daily .pane-top::before{animation-duration:26s;animation-delay:-18s}

@@ -64,22 +64,27 @@ body{isolation:isolate;min-height:100vh}
  content:"";position:absolute;inset:-50% 0 -42%;z-index:-2;pointer-events:none;
  background:radial-gradient(ellipse 65.6% 46% at 6.2% 50%,#0461c9ed 0%,#037bd7bc 36%,#038fe322 76%,transparent)
 }
-/* The movie and its first frame always share the exact same square. */
+/* A single transform carries the transparent island and its road. The
+   silhouette belongs to the WebP, so the sky can show through the trees. */
 .island-art{
- position:relative;pointer-events:none;isolation:isolate;aspect-ratio:1;flex:none;margin:auto;
- -webkit-mask:url('om-rim.svg') center/100% 100% no-repeat;
- mask:url('om-rim.svg') center/100% 100% no-repeat
+ position:relative;pointer-events:none;isolation:isolate;aspect-ratio:1;flex:none;margin:auto
 }
-.island-art img.island-base,.island-art video{
- display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;
- border-radius:0;user-select:none;-webkit-user-drag:none;pointer-events:none
+.island-art .island-base,.island-art video{
+ display:block;width:100%;border-radius:0;user-select:none;-webkit-user-drag:none;pointer-events:none
 }
-.island-art om-island{display:block;position:absolute;inset:0}
-.island-art video{position:absolute;inset:0;opacity:0}
+.island-art img.island-base{height:auto;aspect-ratio:1}
+/* Locked camera. Only rows [232,488) of the original 720px scene move.
+   The mask feathers into the pavement, never into the sky. */
+.island-art om-island{
+ display:block;position:absolute;inset:calc(100% * 232 / 720) 0;
+ -webkit-mask:url('om-road-1132.webp') center/100% 100% no-repeat;
+ mask:url('om-road-1132.webp') center/100% 100% no-repeat
+}
+.island-art video{position:absolute;inset:0;height:100%;object-fit:fill;opacity:0}
 .island-art video.om-playing{opacity:1}
 :root[data-ambient="still"] .island-art video{display:none}
 @media(prefers-reduced-motion:reduce){.island-art video{display:none}}
-.island-home:has(om-island.offscreen){animation-play-state:paused!important}
+.island-home:has(om-island.offscreen){animation-play-state:paused!important;will-change:auto}
 .om-cast{display:inline-flex;align-items:center;flex-shrink:0;--head:32px;vertical-align:middle}
 .om-cast img.om-head{
  display:block;flex:none;position:relative;width:var(--head);height:var(--head);aspect-ratio:1;
@@ -117,12 +122,12 @@ body{isolation:isolate;min-height:100vh}
 .meter>span{background:linear-gradient(#e6ff86,#aff715 32%,#80d506 95%);box-shadow:inset 0 1px #f5ffc4,inset 0 -2px 1px #61ad04,0 2px 3px #004f5552}
 /* Each moving layer is composited independently. No timers, scroll listeners or layout changes. */
 @media(prefers-reduced-motion:no-preference){
- [data-ambient="calm"] .island-home{animation:om-hover 8s cubic-bezier(.37,0,.63,1) var(--island-phase) infinite}
+ [data-ambient="calm"] .island-home{animation:om-hover 8s cubic-bezier(.3642,0,.6358,1) var(--island-phase,0s) infinite;will-change:transform}
  [data-ambient="calm"] .hero-clouds i{animation:om-drift var(--cloud-loop) linear calc(var(--drift-phase) + var(--offset)) infinite}
  [data-ambient="calm"] .om-sky i{animation:om-breeze var(--pace) cubic-bezier(.37,0,.63,1) var(--delay) infinite alternate}
  [data-ambient="calm"] .om-sky::before,[data-ambient="calm"] .om-sky::after{animation:om-grove 16s ease-in-out -6s infinite alternate}
  [data-ambient="calm"] .om-sky::after{animation-duration:19s;animation-delay:-13s}
- [data-ambient="calm"] :is(.island-settings,.island-end,.island-scripts){animation:om-hover 8s ease-in-out -1.2s infinite}
+ [data-ambient="calm"] :is(.island-settings,.island-end,.island-scripts){animation:om-hover 8s cubic-bezier(.3642,0,.6358,1) -1.2s infinite}
  [data-ambient="calm"] :is(.settings-hero,.empty-illustrated)::before,[data-ambient="calm"] .empty-illustrated::after{
   animation:om-breeze 19s ease-in-out -9s infinite alternate;--travel:51%
  }
@@ -136,8 +141,8 @@ body{isolation:isolate;min-height:100vh}
  .dock button:active .tab-icon{transform:translateY(2px) scale(.96)}
  .group summary>.line-icon{transition:transform .22s ease-out}
  @keyframes om-hover{
-  0%,100%{transform:translate3d(-.38%,2.18%,0)}
-  50%{transform:translate3d(.38%,-2.18%,0)}
+  0%,100%{transform:translate3d(0,1.95%,0)}
+  50%{transform:translate3d(0,-1.95%,0)}
  }
  @keyframes om-grove{from{transform:translate3d(0,-6%,0)}to{transform:translate3d(var(--voyage),12%,0)}}
  @keyframes om-drift{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(min(102vw,608px),0,0)}}

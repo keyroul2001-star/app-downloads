@@ -117,7 +117,7 @@ function landing(){
       <div class="join-actions"><button ${locked?'hidden':''} data-open="sources">${icon('sheets')}${sheet}${icon('right')}</button>
       <a href="?demo">${icon('play')}${tr('Cuba demo','Try demo')}${icon('right')}</a></div>`}
    </section></div>
-  <footer>${icon('pc')} OM Desktop &nbsp; · &nbsp; 1.13.1</footer>`;
+  <footer>${icon('pc')} OM Desktop &nbsp; · &nbsp; 1.13.2</footer>`;
  if(account&&cloud)bindTeam();
  if(account&&!cloud)$('#welcome .connect').insertAdjacentHTML('beforeend','<p role="alert">'+tr('Sync gagal dimuatkan. Muat semula laman.','Could not load sync. Reload this page.')+'</p>');
  const form=$('#invitation');

@@ -13,10 +13,13 @@
   ).join('')}</span>`;
  }
  globalThis.omSky=Object.freeze({faces});
- // The first frame is already in the page. It remains visible if the decoder,
+ // The transparent island already shows frame zero. It remains visible if the decoder,
  // motion support or autoplay is unavailable.
  if(!globalThis.customElements||!globalThis.IntersectionObserver||!globalThis.matchMedia||
     !globalThis.fetch||!URL.createObjectURL)return;
+ // The narrow road film relies on a transparent window. Keep the complete
+ // still on engines without CSS masks, even when autoplay is available.
+ if(!globalThis.CSS?.supports?.('(mask-image: url("a")) or (-webkit-mask-image: url("a"))'))return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const visible=new Set();
  const video=document.createElement('video');
@@ -57,7 +60,7 @@
   loading=request;
   const timeout=setTimeout(()=>request.abort(),30000);
   try{
-   const media=await fetch('./om-island-1122.mp4',{signal:request.signal,credentials:'same-origin'});
+   const media=await fetch('./om-road-1132.mp4',{signal:request.signal,credentials:'same-origin'});
    if(media.status!==200)throw Error('Incomplete film');
    const file=await media.blob();
    if(!file.size)throw Error('Empty film');

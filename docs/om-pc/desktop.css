@@ -45,7 +45,7 @@ kbd{font:600 11px/1.3 system-ui,sans-serif;color:#526985;letter-spacing:0;border
 .welcome-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(390px,.88fr);align-items:center;gap:clamp(35px,6vw,120px);padding:16px 0 36px;max-width:1140px;flex:1}
 .illustration{display:flex;flex-direction:column;align-items:center;gap:clamp(15px,3vh,38px)}
 .title-art{width:min(100%,61vh);height:auto;filter:drop-shadow(0 4px 5px #00387233)}
-.illustration .island-home{margin:0;width:min(98%,64vh);max-width:555px;filter:drop-shadow(0 17px 15px #0367a428)}
+.illustration .island-home{margin:0;width:min(98%,64vh);max-width:555px}
 .connect{background:linear-gradient(165deg,#fff,#fbfdff);padding:clamp(26px,3vw,44px);box-shadow:0 6px 0 #d1e4ee,0 22px 55px #04559138;border-radius:28px;border:2px solid white;width:100%;max-width:466px;justify-self:center}
 .connect h1{font-size:clamp(26px,2.2vw,32px);line-height:1.23;color:#0d2b50}
 .connect>p,.connect .note,#join-error{font:15px/1.52 system-ui,sans-serif;color:var(--muted);letter-spacing:0;margin:10px 0 22px}
@@ -149,7 +149,7 @@ kbd{font:600 11px/1.3 system-ui,sans-serif;color:#526985;letter-spacing:0;border
 .reading b{font-size:16px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .track{height:14px;border-radius:12px;flex:1;background:linear-gradient(#80c7ffab,#98d8ff9c);box-shadow:inset 0 2px 4px #044a9773,0 1px #96dafb}
 .track span{display:block;border-radius:inherit;background:linear-gradient(#e6ff86,#aff715 32%,#80d506 95%);box-shadow:inset 0 1px #f5ffc4,inset 0 -2px 1px #61ad04,0 2px 3px #004f5552;height:100%;transition:width .3s ease-out}
-#summary .island-home{position:absolute;width:clamp(200px,16.3vw,275px);max-width:38%;right:10%;top:50%;translate:0 -50%;margin:0;filter:drop-shadow(0 9px 9px #007caf33)}
+#summary .island-home{position:absolute;width:clamp(200px,16.3vw,275px);max-width:38%;right:10%;top:50%;translate:0 -50%;margin:0}
 .clouds i:nth-child(1){width:20%;left:50%;top:10%;opacity:.84}
 .clouds i:nth-child(2){width:24%;right:-8%;top:3%}
 .clouds i:nth-child(3){width:29%;left:45%;bottom:-19%;opacity:.88}
